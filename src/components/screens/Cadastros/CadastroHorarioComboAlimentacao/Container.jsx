@@ -6,7 +6,9 @@ import {
 } from "../../../../services/cadastroTipoAlimentacao.service";
 import { montaVinculosDeHorariosInicial } from "./helper";
 
-import CadastroHorarioComboAlimentacao from ".";
+import CadastroHorarioComboAlimentacaoAntigo from ".";
+import CadastroHorarioComboAlimentacaoNovo from "./index_development";
+import { ENVIRONMENT } from "src/constants/config";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "../../../../services/escola.service";
 
 class Container extends Component {
@@ -67,7 +69,7 @@ class Container extends Component {
           vinculosPeriodoEscolarUnidadeEscolar,
           horarioDosAlimentos,
           uuidEscola,
-          periodosEQuantidadeAlunos
+          periodosEQuantidadeAlunos,
         );
         this.setState({ vinculosDeHorarios });
       }
@@ -100,8 +102,16 @@ class Container extends Component {
     });
   };
 
+  SelecionaATela = () => {
+    const Componente = ENVIRONMENT.includes("production")
+      ? CadastroHorarioComboAlimentacaoAntigo
+      : CadastroHorarioComboAlimentacaoNovo;
+
+    return <Componente {...this.state} />;
+  };
+
   render() {
-    return <CadastroHorarioComboAlimentacao {...this.state} />;
+    return this.SelecionaATela();
   }
 }
 
