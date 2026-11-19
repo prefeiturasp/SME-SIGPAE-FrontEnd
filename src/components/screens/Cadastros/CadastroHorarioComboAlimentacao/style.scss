@@ -14,12 +14,6 @@
     color: #42474a;
   }
 
-  header.titulo-verde {
-    color: $greenDark;
-    font-size: 16px;
-    margin-bottom: 10px;
-  }
-
   .wizard {
     margin-top: 1.5em;
   }
@@ -68,7 +62,7 @@
           column-gap: 4%;
 
           .quantidade-alunos-box {
-            background: #d9d9d9;
+            background: #ffffff;
             border: 1px solid #ced4da;
             box-sizing: border-box;
             border-radius: 4px;
@@ -111,14 +105,14 @@
         line-height: 16px;
         /* identical to box height */
 
-        color: #ffffff;
+        color: #42474a;
       }
 
       .combo-tipo-alimentacao {
         border: 1px solid transparent;
         box-sizing: border-box;
-        border-radius: 8px;
-        height: 39px;
+        border-radius: 4px;
+        height: 38px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -126,16 +120,16 @@
       }
 
       .combo-atual {
-        background: #2f80ed;
+        background: #ffffff;
         border-color: #82b7e8;
         font-weight: 500;
         font-size: 14px;
         line-height: 16px;
-        color: #142c3b;
+        color: #42474a;
       }
 
       .proximo-combo {
-        background: #2f80ed;
+        background: #f5f6f8;
         border-color: #dadada;
 
         font-weight: 500;
@@ -143,7 +137,7 @@
         line-height: 16px;
 
         nav {
-          color: #ffffff !important;
+          color: #dadada !important;
         }
       }
 
@@ -172,6 +166,8 @@
       margin: 0;
       padding: 0;
       min-height: 38px;
+      color: $greenDark;
+      font-size: 16px;
     }
   }
 
@@ -236,6 +232,10 @@
     .numero-alunos {
       width: 100%;
       max-width: 320px;
+
+      .form-qtd-alunos .grid-form-alunos .quantidade-alunos-box {
+        background: #d9d9d9;
+      }
     }
 
     .horarios-alimentacao {
@@ -244,6 +244,12 @@
       .combo-tipo-alimentacao {
         background-color: var(--cor-periodo);
         border-color: var(--cor-periodo);
+        border-radius: 8px;
+        height: 39px;
+
+        nav {
+          color: #ffffff;
+        }
       }
 
       > nav {
