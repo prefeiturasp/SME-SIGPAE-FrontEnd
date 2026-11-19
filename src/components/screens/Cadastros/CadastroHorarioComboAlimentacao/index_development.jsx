@@ -311,6 +311,7 @@ class CadastroHorarioComboAlimentacao extends Component {
           {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
             <article
               className="cartao-periodo"
+              data-periodo={vinculo.periodo_escolar.nome.toUpperCase()}
               key={vinculo.periodo_escolar.uuid}
             >
               <h2 className="titulo-periodo">{vinculo.periodo_escolar.nome}</h2>

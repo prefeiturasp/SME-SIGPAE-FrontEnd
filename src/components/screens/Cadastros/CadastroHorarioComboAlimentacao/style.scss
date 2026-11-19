@@ -176,17 +176,41 @@
   }
 
   .cartao-periodo {
+    --cor-periodo: #{$blueMI};
+
     margin-top: 16px;
     padding: 20px;
     border: 1px solid #e8e8e8;
     border-radius: 4px;
     box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
     min-width: 0;
+
+    &[data-periodo="MANHA"],
+    &[data-periodo="MANHÃ"] {
+      --cor-periodo: #{$green};
+    }
+
+    &[data-periodo="TARDE"] {
+      --cor-periodo: #{$orange};
+    }
+
+    &[data-periodo="NOITE"] {
+      --cor-periodo: #{$red};
+    }
+
+    &[data-periodo="INTERMEDIARIO"],
+    &[data-periodo="INTERMEDIÁRIO"] {
+      --cor-periodo: #3209b3;
+    }
+
+    &[data-periodo="VESPERTINO"] {
+      --cor-periodo: #b3094d;
+    }
   }
 
   .titulo-periodo {
     margin: 0;
-    color: $blueMI;
+    color: var(--cor-periodo);
     font-size: 16px;
     line-height: 20px;
     font-weight: bold;
@@ -216,6 +240,11 @@
 
     .horarios-alimentacao {
       margin-left: 0;
+
+      .combo-tipo-alimentacao {
+        background-color: var(--cor-periodo);
+        border-color: var(--cor-periodo);
+      }
 
       > nav {
         color: #42474a;
