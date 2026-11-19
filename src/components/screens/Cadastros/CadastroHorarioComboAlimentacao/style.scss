@@ -173,7 +173,17 @@
     }
   }
 
+  .cartao-periodo {
+    margin-top: 16px;
+    padding: 20px;
+    border: 1px solid #e8e8e8;
+    border-radius: 4px;
+    box-shadow: 0 1px 4px rgba(0, 0, 0, 0.1);
+    min-width: 0;
+  }
+
   .wizard {
+    margin-top: 0;
     flex-wrap: wrap;
     gap: 16px;
 

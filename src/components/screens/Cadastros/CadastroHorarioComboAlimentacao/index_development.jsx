@@ -468,94 +468,96 @@ class CadastroHorarioComboAlimentacao extends Component {
               )}
             </section>
           </div>
-          <Wizard
-            arrayOfObjects={vinculosDeHorarios}
-            currentStep={periodoEscolar}
-            nameItem="nome"
-            outerParam="periodo_escolar"
-          />
-          <section className="conteudo-wizard">
-            <article className="numero-alunos">
-              <section className="form-qtd-alunos">
-                <header className="mb-2">N° de alunos</header>
-                <article className="grid-form-alunos">
-                  <div className="quantidade-alunos-box">
-                    {quantidadeAlunos}
-                  </div>
-                </article>
-              </section>
-            </article>
-            <article className="horarios-alimentacao">
-              <nav className="mb-2">Tipo de alimentação</nav>
-              <nav className="mb-2">Horário Início</nav>
-              <nav className="mb-2">Horário de Término </nav>
-              {vinculosDeHorarios[periodoEscolar].horarios_alimentacao.map(
-                (horario, index) => {
-                  return (
-                    <Fragment key={index}>
-                      <div
-                        className={`combo-tipo-alimentacao mb-3
-                        ${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-atual"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-passado"
-                              : "proximo-combo"
-                        }`}
-                      >
-                        <nav>{horario.label}</nav>{" "}
+          <div className="cartao-periodo">
+            <Wizard
+              arrayOfObjects={vinculosDeHorarios}
+              currentStep={periodoEscolar}
+              nameItem="nome"
+              outerParam="periodo_escolar"
+            />
+            <section className="conteudo-wizard">
+              <article className="numero-alunos">
+                <section className="form-qtd-alunos">
+                  <header className="mb-2">N° de alunos</header>
+                  <article className="grid-form-alunos">
+                    <div className="quantidade-alunos-box">
+                      {quantidadeAlunos}
+                    </div>
+                  </article>
+                </section>
+              </article>
+              <article className="horarios-alimentacao">
+                <nav className="mb-2">Tipo de alimentação</nav>
+                <nav className="mb-2">Horário Início</nav>
+                <nav className="mb-2">Horário de Término </nav>
+                {vinculosDeHorarios[periodoEscolar].horarios_alimentacao.map(
+                  (horario, index) => {
+                    return (
+                      <Fragment key={index}>
                         <div
-                          className={
-                            horarioAlimentacaoAtual > index
-                              ? "checado-item-ok"
-                              : ""
-                          }
+                          className={`combo-tipo-alimentacao mb-3
+                          ${
+                            horarioAlimentacaoAtual === index
+                              ? "combo-atual"
+                              : horarioAlimentacaoAtual > index
+                                ? "combo-passado"
+                                : "proximo-combo"
+                          }`}
                         >
-                          {horarioAlimentacaoAtual > index && (
-                            <i className="fas fa-check" />
-                          )}
+                          <nav>{horario.label}</nav>{" "}
+                          <div
+                            className={
+                              horarioAlimentacaoAtual > index
+                                ? "checado-item-ok"
+                                : ""
+                            }
+                          >
+                            {horarioAlimentacaoAtual > index && (
+                              <i className="fas fa-check" />
+                            )}
+                          </div>
                         </div>
-                      </div>
-                      <Field
-                        name={`hora_inicial_${index}`}
-                        className={`${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-ativo"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-inativo horario-confirmado"
-                              : "combo-inativo"
-                        }`}
-                        placeholder={"Hora Inicial"}
-                        horaAtual={horario.hora_inicial}
-                        component={InputHorario}
-                        onChange={(date) => this.obterHoraInicio(date)}
-                        disabled={
-                          horarioAlimentacaoAtual !== index ? true : false
-                        }
-                      />
-                      <Field
-                        name={`hora_final_${index}`}
-                        className={`${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-ativo"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-inativo horario-confirmado"
-                              : "combo-inativo"
-                        }`}
-                        placeholder={"Hora Término"}
-                        horaAtual={horario.hora_final}
-                        component={InputHorario}
-                        onChange={(date) => this.obterHoraFim(date)}
-                        disabled={
-                          horarioAlimentacaoAtual !== index ? true : false
-                        }
-                      />
-                    </Fragment>
-                  );
-                },
-              )}
-            </article>
-          </section>
+                        <Field
+                          name={`hora_inicial_${index}`}
+                          className={`${
+                            horarioAlimentacaoAtual === index
+                              ? "combo-ativo"
+                              : horarioAlimentacaoAtual > index
+                                ? "combo-inativo horario-confirmado"
+                                : "combo-inativo"
+                          }`}
+                          placeholder={"Hora Inicial"}
+                          horaAtual={horario.hora_inicial}
+                          component={InputHorario}
+                          onChange={(date) => this.obterHoraInicio(date)}
+                          disabled={
+                            horarioAlimentacaoAtual !== index ? true : false
+                          }
+                        />
+                        <Field
+                          name={`hora_final_${index}`}
+                          className={`${
+                            horarioAlimentacaoAtual === index
+                              ? "combo-ativo"
+                              : horarioAlimentacaoAtual > index
+                                ? "combo-inativo horario-confirmado"
+                                : "combo-inativo"
+                          }`}
+                          placeholder={"Hora Término"}
+                          horaAtual={horario.hora_final}
+                          component={InputHorario}
+                          onChange={(date) => this.obterHoraFim(date)}
+                          disabled={
+                            horarioAlimentacaoAtual !== index ? true : false
+                          }
+                        />
+                      </Fragment>
+                    );
+                  },
+                )}
+              </article>
+            </section>
+          </div>
         </article>
       </form>
     );
