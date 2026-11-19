@@ -318,7 +318,7 @@ class CadastroHorarioComboAlimentacao extends Component {
               <section className="conteudo-wizard">
                 <article className="numero-alunos">
                   <section className="form-qtd-alunos">
-                    <header className="mb-2">N° de alunos</header>
+                    <header className="mb-2">N° de estudantes</header>
                     <article className="grid-form-alunos">
                       <div className="quantidade-alunos-box">
                         {vinculo.quantidade_alunos.quantidade_alunos_anterior ??
@@ -330,7 +330,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                 </article>
                 <article className="horarios-alimentacao">
                   <nav className="mb-2">Tipo de alimentação</nav>
-                  <nav className="mb-2">Horário Início</nav>
+                  <nav className="mb-2">Horário de Início</nav>
                   <nav className="mb-2">Horário de Término </nav>
                   {vinculo.horarios_alimentacao.map(
                     (horario, indiceHorario) => (
