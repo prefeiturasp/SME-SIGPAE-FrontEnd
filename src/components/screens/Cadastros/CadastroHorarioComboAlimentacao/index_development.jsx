@@ -421,8 +421,53 @@ class CadastroHorarioComboAlimentacao extends Component {
       </section>
     ) : (
       <form className="card mt-3" onSubmit={this.props.handleSubmit}>
-        <article className="grid-box">
-          <header>Cruzamento das possibilidades</header>
+        <article className="grid-box cadastro-horarios-novo">
+          <div className="cabecalho-periodos">
+            <header className="titulo-verde">Períodos</header>
+            <section className="acoes-periodos">
+              {todosOsCamposValidos(
+                vinculosDeHorarios,
+                periodoEscolar,
+                horarioAlimentacaoAtual,
+              ) ? (
+                ultimoHorarioDisponivel(
+                  vinculosDeHorarios,
+                  periodoEscolar,
+                  horarioAlimentacaoAtual,
+                ) ? (
+                  ultimoPeriodoDaEscola(vinculosDeHorarios, periodoEscolar) ? (
+                    <Botao
+                      texto={"Finalizar"}
+                      type={BUTTON_TYPE.BUTTON}
+                      style={BUTTON_STYLE.GREEN_OUTLINE}
+                      onClick={() => this.enviarEFinalizar()}
+                    />
+                  ) : (
+                    <Botao
+                      texto={"Próximo"}
+                      type={BUTTON_TYPE.BUTTON}
+                      style={BUTTON_STYLE.GREEN_OUTLINE}
+                      onClick={() => this.enviarETrocaDePeriodo()}
+                    />
+                  )
+                ) : (
+                  <Botao
+                    texto={"Confirmar"}
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.GREEN_OUTLINE}
+                    onClick={() => this.enviarComboDeHorarios()}
+                  />
+                )
+              ) : (
+                <Botao
+                  texto={"Salvar"}
+                  disabled={true}
+                  type={BUTTON_TYPE.BUTTON}
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                />
+              )}
+            </section>
+          </div>
           <Wizard
             arrayOfObjects={vinculosDeHorarios}
             currentStep={periodoEscolar}
@@ -440,7 +485,6 @@ class CadastroHorarioComboAlimentacao extends Component {
                 </article>
               </section>
             </article>
-            <div className="borda" />
             <article className="horarios-alimentacao">
               <nav className="mb-2">Tipo de alimentação</nav>
               <nav className="mb-2">Horário Início</nav>
@@ -511,49 +555,6 @@ class CadastroHorarioComboAlimentacao extends Component {
                 },
               )}
             </article>
-          </section>
-          <section className="mt-5 footer-botoes">
-            {todosOsCamposValidos(
-              vinculosDeHorarios,
-              periodoEscolar,
-              horarioAlimentacaoAtual,
-            ) ? (
-              ultimoHorarioDisponivel(
-                vinculosDeHorarios,
-                periodoEscolar,
-                horarioAlimentacaoAtual,
-              ) ? (
-                ultimoPeriodoDaEscola(vinculosDeHorarios, periodoEscolar) ? (
-                  <Botao
-                    texto={"Finalizar"}
-                    type={BUTTON_TYPE.BUTTON}
-                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                    onClick={() => this.enviarEFinalizar()}
-                  />
-                ) : (
-                  <Botao
-                    texto={"Próximo"}
-                    type={BUTTON_TYPE.BUTTON}
-                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                    onClick={() => this.enviarETrocaDePeriodo()}
-                  />
-                )
-              ) : (
-                <Botao
-                  texto={"Confirmar"}
-                  type={BUTTON_TYPE.BUTTON}
-                  style={BUTTON_STYLE.GREEN_OUTLINE}
-                  onClick={() => this.enviarComboDeHorarios()}
-                />
-              )
-            ) : (
-              <Botao
-                texto={"Confirmar"}
-                disabled={true}
-                type={BUTTON_TYPE.BUTTON}
-                style={BUTTON_STYLE.GREEN_OUTLINE}
-              />
-            )}
           </section>
         </article>
       </form>

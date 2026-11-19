@@ -1,3 +1,5 @@
+@use "src/styles/variables.scss" as *;
+
 .grid-box {
   display: grid;
   padding: 1em !important;
@@ -10,6 +12,12 @@
     align-items: center;
 
     color: #42474a;
+  }
+
+  header.titulo-verde {
+    color: $greenDark;
+    font-size: 16px;
+    margin-bottom: 10px;
   }
 
   .wizard {
@@ -148,6 +156,71 @@
           }
         }
       }
+    }
+  }
+}
+
+.grid-box.cadastro-horarios-novo {
+  .cabecalho-periodos {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 16px;
+
+    header.titulo-verde {
+      margin-bottom: 0;
+    }
+  }
+
+  .wizard {
+    flex-wrap: wrap;
+    gap: 16px;
+
+    li {
+      flex-grow: 0;
+      height: auto;
+      border: 0;
+      border-radius: 0;
+      background: transparent;
+
+      &::before,
+      &::after {
+        display: none;
+      }
+
+      div {
+        color: $blueMI;
+        font-size: 16px;
+        line-height: 20px;
+        font-weight: bold;
+        opacity: 1;
+        text-transform: lowercase;
+
+        &::first-letter {
+          text-transform: uppercase;
+        }
+      }
+    }
+  }
+
+  .acoes-periodos {
+    display: flex;
+    align-items: center;
+  }
+
+  .conteudo-wizard {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+    margin-top: 16px;
+
+    .numero-alunos {
+      width: 100%;
+      max-width: 320px;
+    }
+
+    .horarios-alimentacao {
+      margin-left: 0;
     }
   }
 }
