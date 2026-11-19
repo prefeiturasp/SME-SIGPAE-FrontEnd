@@ -33,9 +33,11 @@ class CadastroHorarioComboAlimentacao extends Component {
   componentDidUpdate(prevProps) {
     const { vinculosDeHorarios, meusDados } = this.props;
     if (prevProps.vinculosDeHorarios !== vinculosDeHorarios) {
-      const todosOsHorariosSalvos = vinculosDeHorarios.every((vinculo) =>
-        vinculo.horarios_alimentacao.every((horario) => horario.uuid),
-      );
+      const todosOsHorariosSalvos =
+        vinculosDeHorarios.length > 0 &&
+        vinculosDeHorarios.every((vinculo) =>
+          vinculo.horarios_alimentacao.every((horario) => horario.uuid),
+        );
       this.setState({
         vinculosDeHorarios,
         meusDados,
@@ -190,6 +192,23 @@ class CadastroHorarioComboAlimentacao extends Component {
     const { vinculosDeHorarios, salvando, meusDados, exibirRelatorio } =
       this.state;
     const { naoPermitido } = this.props;
+
+    if (vinculosDeHorarios?.length === 0) {
+      return (
+        <section className="card mt-3">
+          <article className="grid-box cadastro-horarios-novo">
+            <div className="cabecalho-periodos">
+              <header className="titulo-verde">Períodos</header>
+            </div>
+            <p className="mt-3 mb-0" role="status">
+              Não há períodos disponíveis para cadastrar os horários de
+              alimentação desta Unidade Educacional.
+            </p>
+          </article>
+        </section>
+      );
+    }
+
     return !vinculosDeHorarios ? (
       !naoPermitido && !meusDados ? (
         <div>Carregando...</div>
