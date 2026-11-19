@@ -68,7 +68,7 @@
           column-gap: 4%;
 
           .quantidade-alunos-box {
-            background: #ffffff;
+            background: #d9d9d9;
             border: 1px solid #ced4da;
             box-sizing: border-box;
             border-radius: 4px;
@@ -111,14 +111,14 @@
         line-height: 16px;
         /* identical to box height */
 
-        color: #42474a;
+        color: #ffffff;
       }
 
       .combo-tipo-alimentacao {
         border: 1px solid transparent;
         box-sizing: border-box;
-        border-radius: 4px;
-        height: 38px;
+        border-radius: 8px;
+        height: 39px;
         display: flex;
         align-items: center;
         justify-content: space-between;
@@ -126,16 +126,16 @@
       }
 
       .combo-atual {
-        background: #ffffff;
+        background: #2f80ed;
         border-color: #82b7e8;
         font-weight: 500;
         font-size: 14px;
         line-height: 16px;
-        color: #42474a;
+        color: #142c3b;
       }
 
       .proximo-combo {
-        background: #f5f6f8;
+        background: #2f80ed;
         border-color: #dadada;
 
         font-weight: 500;
@@ -143,7 +143,7 @@
         line-height: 16px;
 
         nav {
-          color: #dadada !important;
+          color: #ffffff !important;
         }
       }
 
@@ -169,7 +169,9 @@
     gap: 16px;
 
     header.titulo-verde {
-      margin-bottom: 0;
+      margin: 0;
+      padding: 0;
+      min-height: 38px;
     }
   }
 
@@ -217,6 +219,8 @@
   .acoes-periodos {
     display: flex;
     align-items: center;
+    margin: 0;
+    padding: 0;
   }
 
   .conteudo-wizard {
@@ -231,6 +235,15 @@
 
     .horarios-alimentacao {
       margin-left: 0;
+
+      > nav {
+        color: #42474a;
+      }
+
+      .input-horario,
+      .input-horario .ant-picker {
+        height: 38px;
+      }
     }
   }
 }

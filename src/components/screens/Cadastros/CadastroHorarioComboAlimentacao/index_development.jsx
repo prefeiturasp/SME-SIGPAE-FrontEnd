@@ -460,7 +460,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                 )
               ) : (
                 <Botao
-                  texto={"Salvar"}
+                  texto={"Salvar e enviar"}
                   disabled={true}
                   type={BUTTON_TYPE.BUTTON}
                   style={BUTTON_STYLE.GREEN_OUTLINE}
@@ -530,9 +530,6 @@ class CadastroHorarioComboAlimentacao extends Component {
                           horaAtual={horario.hora_inicial}
                           component={InputHorario}
                           onChange={(date) => this.obterHoraInicio(date)}
-                          disabled={
-                            horarioAlimentacaoAtual !== index ? true : false
-                          }
                         />
                         <Field
                           name={`hora_final_${index}`}
@@ -547,9 +544,6 @@ class CadastroHorarioComboAlimentacao extends Component {
                           horaAtual={horario.hora_final}
                           component={InputHorario}
                           onChange={(date) => this.obterHoraFim(date)}
-                          disabled={
-                            horarioAlimentacaoAtual !== index ? true : false
-                          }
                         />
                       </Fragment>
                     );
