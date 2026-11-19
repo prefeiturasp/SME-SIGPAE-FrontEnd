@@ -4,7 +4,10 @@ import {
   getHorariosCombosPorEscola,
   getVinculosTipoAlimentacaoPorEscola,
 } from "../../../../services/cadastroTipoAlimentacao.service";
-import { montaVinculosDeHorariosInicial } from "./helper";
+import {
+  montaVinculosDeHorariosInicial,
+  montarVinculosDeHorariosPorPeriodo,
+} from "./helper";
 
 import CadastroHorarioComboAlimentacaoAntigo from ".";
 import CadastroHorarioComboAlimentacaoNovo from "./index_development";
@@ -65,7 +68,10 @@ class Container extends Component {
         uuidEscola &&
         periodosEQuantidadeAlunos
       ) {
-        vinculosDeHorarios = montaVinculosDeHorariosInicial(
+        const montarVinculos = ENVIRONMENT.includes("production")
+          ? montaVinculosDeHorariosInicial
+          : montarVinculosDeHorariosPorPeriodo;
+        vinculosDeHorarios = montarVinculos(
           vinculosPeriodoEscolarUnidadeEscolar,
           horarioDosAlimentos,
           uuidEscola,

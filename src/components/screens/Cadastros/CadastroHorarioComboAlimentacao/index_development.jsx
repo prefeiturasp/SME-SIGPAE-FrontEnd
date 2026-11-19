@@ -11,17 +11,12 @@ import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
-import Wizard from "src/components/Shareable/Wizard";
 import { acionaComEnterOuEspaco, getError } from "src/helpers/utilities";
 import {
   postHorariosCombosPorEscola,
   putHorariosCombosPorEscola,
 } from "src/services/cadastroTipoAlimentacao.service";
-import {
-  todosOsCamposValidos,
-  ultimoHorarioDisponivel,
-  ultimoPeriodoDaEscola,
-} from "./helper";
+import { todosOsCamposValidos } from "./helper";
 import "./style.scss";
 
 class CadastroHorarioComboAlimentacao extends Component {
@@ -29,253 +24,143 @@ class CadastroHorarioComboAlimentacao extends Component {
     super(props);
     this.state = {
       vinculosDeHorarios: null,
-      periodoEscolar: 0,
-      horarioAlimentacaoAtual: 0,
+      salvando: false,
       meusDados: null,
       exibirRelatorio: null,
-      quantidadeAlunos: null,
     };
   }
 
-  componentDidUpdate(prevProps, prevState) {
-    const { periodoEscolar } = this.state;
-    const { vinculosDeHorarios, meusDados, horarioDosAlimentos } = this.props;
-    if (prevProps.vinculosDeHorarios !== this.props.vinculosDeHorarios) {
-      if (meusDados) {
-        let todosOsCombos = [];
-        vinculosDeHorarios.forEach((vinculo) => {
-          vinculo.horarios_alimentacao.forEach((horario) => {
-            todosOsCombos.push(horario);
-          });
-        });
-        if (todosOsCombos.length === horarioDosAlimentos.length) {
-          this.setState({ exibirRelatorio: true });
-        } else {
-          this.setState({ exibirRelatorio: false });
-        }
-      }
-      this.setState({ vinculosDeHorarios, meusDados });
-    }
-    if (vinculosDeHorarios) {
-      let qtdAlunos = null;
-      let { quantidadeAlunos } = this.state;
-      if (
-        vinculosDeHorarios[periodoEscolar].quantidade_alunos
-          .quantidade_alunos_anterior
-      ) {
-        qtdAlunos =
-          vinculosDeHorarios[periodoEscolar].quantidade_alunos
-            .quantidade_alunos_anterior;
-      } else {
-        qtdAlunos =
-          vinculosDeHorarios[periodoEscolar].quantidade_alunos
-            .quantidade_alunos_atual;
-      }
-      if (
-        quantidadeAlunos === prevState.quantidadeAlunos &&
-        quantidadeAlunos !== qtdAlunos
-      ) {
-        this.setState({ quantidadeAlunos: qtdAlunos });
-      }
+  componentDidUpdate(prevProps) {
+    const { vinculosDeHorarios, meusDados } = this.props;
+    if (prevProps.vinculosDeHorarios !== vinculosDeHorarios) {
+      const todosOsHorariosSalvos = vinculosDeHorarios.every((vinculo) =>
+        vinculo.horarios_alimentacao.every((horario) => horario.uuid),
+      );
+      this.setState({
+        vinculosDeHorarios,
+        meusDados,
+        exibirRelatorio: todosOsHorariosSalvos,
+      });
     }
   }
 
-  obterHoraInicio = (hora) => {
-    let { vinculosDeHorarios, periodoEscolar, horarioAlimentacaoAtual } =
-      this.state;
+  atualizarHorario = (indicePeriodo, indiceHorario, campo, valor) => {
+    this.setState(({ vinculosDeHorarios }) => ({
+      vinculosDeHorarios: vinculosDeHorarios.map((vinculo, indice) => {
+        if (indice !== indicePeriodo) return vinculo;
+
+        return {
+          ...vinculo,
+          horarios_alimentacao: vinculo.horarios_alimentacao.map(
+            (horario, indice) =>
+              indice === indiceHorario
+                ? { ...horario, [campo]: valor }
+                : horario,
+          ),
+        };
+      }),
+    }));
+  };
+
+  obterHoraInicio = (hora, indicePeriodo, indiceHorario) => {
     const horario = hora ? hora.format("HH:mm") : "00:00";
-    vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-      horarioAlimentacaoAtual
-    ].hora_inicial = horario;
-    this.setState({ vinculosDeHorarios });
+    this.atualizarHorario(
+      indicePeriodo,
+      indiceHorario,
+      "hora_inicial",
+      horario,
+    );
   };
 
-  obterHoraFim = (hora) => {
-    let { vinculosDeHorarios, periodoEscolar, horarioAlimentacaoAtual } =
-      this.state;
+  obterHoraFim = (hora, indicePeriodo, indiceHorario) => {
     const horario = hora ? hora.format("HH:mm") : "00:00";
-    vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-      horarioAlimentacaoAtual
-    ].hora_final = horario;
-    this.setState({ vinculosDeHorarios });
+    this.atualizarHorario(indicePeriodo, indiceHorario, "hora_final", horario);
   };
 
-  enviarETrocaDePeriodo = () => {
-    let { vinculosDeHorarios, periodoEscolar, horarioAlimentacaoAtual } =
-      this.state;
-    const horario =
-      vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-        horarioAlimentacaoAtual
-      ];
-    const request = {
+  horariosValidos = () => {
+    const { vinculosDeHorarios } = this.state;
+
+    return (
+      vinculosDeHorarios.length > 0 &&
+      vinculosDeHorarios.every(
+        (vinculo, indicePeriodo) =>
+          vinculo.horarios_alimentacao.length > 0 &&
+          vinculo.horarios_alimentacao.every((_horario, indiceHorario) =>
+            todosOsCamposValidos(
+              vinculosDeHorarios,
+              indicePeriodo,
+              indiceHorario,
+            ),
+          ),
+      )
+    );
+  };
+
+  salvarHorario = async (horario) => {
+    const dados = {
       tipo_alimentacao: horario.tipo_alimentacao,
       periodo_escolar: horario.periodo_escolar,
       escola: horario.escola,
       hora_inicial: horario.hora_inicial,
       hora_final: horario.hora_final,
     };
-    if (!horario.uuid) {
-      postHorariosCombosPorEscola(request).then((response) => {
-        if (response.status === HTTP_STATUS.CREATED) {
-          vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-            horarioAlimentacaoAtual
-          ].uuid = response.data.uuid;
-          this.setState({
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: 0,
-            periodoEscolar: periodoEscolar + 1,
-          });
-        } else {
-          toastError(
-            `Erro ao salvar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
-    } else {
-      putHorariosCombosPorEscola(request, horario.uuid).then((response) => {
-        if (response.status === HTTP_STATUS.OK) {
-          this.setState({
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: 0,
-            periodoEscolar: periodoEscolar + 1,
-          });
-        } else {
-          toastError(
-            `Erro ao alterar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
+    let resposta;
+
+    try {
+      resposta = horario.uuid
+        ? await putHorariosCombosPorEscola(dados, horario.uuid)
+        : await postHorariosCombosPorEscola(dados);
+    } catch {
+      throw new Error(
+        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
+      );
     }
+
+    if (!resposta.status) {
+      throw new Error(
+        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
+      );
+    }
+
+    const statusEsperado = horario.uuid ? HTTP_STATUS.OK : HTTP_STATUS.CREATED;
+    if (resposta.status !== statusEsperado) {
+      throw new Error(
+        `Erro ao salvar horário de ${horario.label}: ${getError(resposta.data || resposta)}`,
+      );
+    }
+
+    return horario.uuid || resposta.data.uuid;
   };
 
-  enviarEFinalizar = () => {
-    let { vinculosDeHorarios, periodoEscolar, horarioAlimentacaoAtual } =
-      this.state;
-    const horario =
-      vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-        horarioAlimentacaoAtual
-      ];
-    const request = {
-      tipo_alimentacao: horario.tipo_alimentacao,
-      periodo_escolar: horario.periodo_escolar,
-      escola: horario.escola,
-      hora_inicial: horario.hora_inicial,
-      hora_final: horario.hora_final,
-    };
-    if (!horario.uuid) {
-      postHorariosCombosPorEscola(request).then((response) => {
-        if (response.status === HTTP_STATUS.CREATED) {
-          vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-            horarioAlimentacaoAtual
-          ].uuid = response.data.uuid;
-          this.setState({
-            exibirRelatorio: true,
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: 0,
-            periodoEscolar: 0,
-          });
-          toastSuccess("Cadastrado efetuado com sucesso");
-        } else {
-          toastError(
-            `Erro ao salvar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
-    } else {
-      putHorariosCombosPorEscola(request, horario.uuid).then((response) => {
-        if (response.status === HTTP_STATUS.OK) {
-          this.setState({
-            exibirRelatorio: true,
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: 0,
-            periodoEscolar: 0,
-          });
-          toastSuccess("Cadastrado efetuado com sucesso");
-        } else {
-          toastError(
-            `Erro ao alterar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
-    }
-  };
+  enviarHorarios = async () => {
+    const { vinculosDeHorarios, salvando } = this.state;
+    if (salvando) return;
 
-  enviarComboDeHorarios = () => {
-    let { vinculosDeHorarios, periodoEscolar, horarioAlimentacaoAtual } =
-      this.state;
-    const horario =
-      vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-        horarioAlimentacaoAtual
-      ];
-    const request = {
-      tipo_alimentacao: horario.tipo_alimentacao,
-      periodo_escolar: horario.periodo_escolar,
-      escola: horario.escola,
-      hora_inicial: horario.hora_inicial,
-      hora_final: horario.hora_final,
-    };
-    if (!horario.uuid) {
-      postHorariosCombosPorEscola(request).then((response) => {
-        if (response.status === HTTP_STATUS.CREATED) {
-          vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-            horarioAlimentacaoAtual
-          ].uuid = response.data.uuid;
-          this.setState({
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: horarioAlimentacaoAtual + 1,
-          });
-        } else {
-          toastError(
-            `Erro ao salvar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
-    } else {
-      putHorariosCombosPorEscola(request, horario.uuid).then((response) => {
-        if (response.status === HTTP_STATUS.OK) {
-          this.setState({
-            vinculosDeHorarios,
-            horarioAlimentacaoAtual: horarioAlimentacaoAtual + 1,
-          });
-        } else {
-          toastError(
-            `Erro ao alterar horário do tipo de alimentação ${getError(
-              response.data,
-            )}`,
-          );
-        }
-      });
+    if (!this.horariosValidos()) {
+      toastError(
+        "Preencha todos os horários dos períodos, com o início anterior ao término.",
+      );
+      return;
     }
-  };
 
-  salvaComboEHorarios = (
-    vinculosDeHorarios,
-    periodoEscolar,
-    horarioAlimentacaoAtual,
-  ) => {
-    const comboHorario =
-      vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-        horarioAlimentacaoAtual
-      ];
-    const request = {
-      combo_tipos_alimentacao: comboHorario.combo_tipos_alimentacao,
-      escola: comboHorario.escola,
-      hora_inicial: comboHorario.hora_inicial,
-      hora_final: comboHorario.hora_final,
-    };
-    postHorariosCombosPorEscola(request).then((resp) => {
-      return resp;
-    });
+    this.setState({ salvando: true });
+
+    try {
+      for (const [indicePeriodo, vinculo] of vinculosDeHorarios.entries()) {
+        const horarios = vinculo.horarios_alimentacao;
+        for (const [indiceHorario, horario] of horarios.entries()) {
+          const uuid = await this.salvarHorario(horario);
+          this.atualizarHorario(indicePeriodo, indiceHorario, "uuid", uuid);
+        }
+      }
+
+      this.setState({ exibirRelatorio: true });
+      toastSuccess("Horários de alimentação salvos com sucesso.");
+    } catch (erro) {
+      toastError(erro.message);
+    } finally {
+      this.setState({ salvando: false });
+    }
   };
 
   detalhesPeriodo = (index, ativo) => {
@@ -290,33 +175,20 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState({ vinculosDeHorarios });
   };
 
-  getPeriodoHorario = (index) => {
+  getPeriodoHorario = () => {
     let { vinculosDeHorarios } = this.state;
     vinculosDeHorarios.forEach((vinculo) => {
       vinculo.ativo = false;
     });
     this.setState({
-      periodoEscolar: index,
       exibirRelatorio: false,
       vinculosDeHorarios,
     });
   };
 
   render() {
-    const {
-      vinculosDeHorarios,
-      periodoEscolar,
-      horarioAlimentacaoAtual,
-      meusDados,
-      exibirRelatorio,
-      quantidadeAlunos,
-    } = this.state;
-    vinculosDeHorarios &&
-      ultimoHorarioDisponivel(
-        vinculosDeHorarios,
-        periodoEscolar,
-        horarioAlimentacaoAtual,
-      );
+    const { vinculosDeHorarios, salvando, meusDados, exibirRelatorio } =
+      this.state;
     const { naoPermitido } = this.props;
     return !vinculosDeHorarios ? (
       !naoPermitido && !meusDados ? (
@@ -347,10 +219,10 @@ class CadastroHorarioComboAlimentacao extends Component {
                               role="button"
                               tabIndex={0}
                               aria-label="Editar horários do período"
-                              onClick={() => this.getPeriodoHorario(index)}
+                              onClick={() => this.getPeriodoHorario()}
                               onKeyDown={(e) =>
                                 acionaComEnterOuEspaco(e, () =>
-                                  this.getPeriodoHorario(index),
+                                  this.getPeriodoHorario(),
                                 )
                               }
                             />
@@ -420,138 +292,88 @@ class CadastroHorarioComboAlimentacao extends Component {
         </main>
       </section>
     ) : (
-      <form className="card mt-3" onSubmit={this.props.handleSubmit}>
+      <form
+        className="card mt-3"
+        onSubmit={this.props.handleSubmit(this.enviarHorarios)}
+      >
         <article className="grid-box cadastro-horarios-novo">
           <div className="cabecalho-periodos">
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
-              {todosOsCamposValidos(
-                vinculosDeHorarios,
-                periodoEscolar,
-                horarioAlimentacaoAtual,
-              ) ? (
-                ultimoHorarioDisponivel(
-                  vinculosDeHorarios,
-                  periodoEscolar,
-                  horarioAlimentacaoAtual,
-                ) ? (
-                  ultimoPeriodoDaEscola(vinculosDeHorarios, periodoEscolar) ? (
-                    <Botao
-                      texto={"Finalizar"}
-                      type={BUTTON_TYPE.BUTTON}
-                      style={BUTTON_STYLE.GREEN_OUTLINE}
-                      onClick={() => this.enviarEFinalizar()}
-                    />
-                  ) : (
-                    <Botao
-                      texto={"Próximo"}
-                      type={BUTTON_TYPE.BUTTON}
-                      style={BUTTON_STYLE.GREEN_OUTLINE}
-                      onClick={() => this.enviarETrocaDePeriodo()}
-                    />
-                  )
-                ) : (
-                  <Botao
-                    texto={"Confirmar"}
-                    type={BUTTON_TYPE.BUTTON}
-                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                    onClick={() => this.enviarComboDeHorarios()}
-                  />
-                )
-              ) : (
-                <Botao
-                  texto={"Salvar e enviar"}
-                  disabled={true}
-                  type={BUTTON_TYPE.BUTTON}
-                  style={BUTTON_STYLE.GREEN_OUTLINE}
-                />
-              )}
+              <Botao
+                texto="Salvar e Enviar"
+                disabled={salvando || !this.horariosValidos()}
+                type={BUTTON_TYPE.SUBMIT}
+                style={BUTTON_STYLE.GREEN_OUTLINE}
+              />
             </section>
           </div>
-          <div className="cartao-periodo">
-            <Wizard
-              arrayOfObjects={vinculosDeHorarios}
-              currentStep={periodoEscolar}
-              nameItem="nome"
-              outerParam="periodo_escolar"
-            />
-            <section className="conteudo-wizard">
-              <article className="numero-alunos">
-                <section className="form-qtd-alunos">
-                  <header className="mb-2">N° de alunos</header>
-                  <article className="grid-form-alunos">
-                    <div className="quantidade-alunos-box">
-                      {quantidadeAlunos}
-                    </div>
-                  </article>
-                </section>
-              </article>
-              <article className="horarios-alimentacao">
-                <nav className="mb-2">Tipo de alimentação</nav>
-                <nav className="mb-2">Horário Início</nav>
-                <nav className="mb-2">Horário de Término </nav>
-                {vinculosDeHorarios[periodoEscolar].horarios_alimentacao.map(
-                  (horario, index) => {
-                    return (
-                      <Fragment key={index}>
-                        <div
-                          className={`combo-tipo-alimentacao mb-3
-                          ${
-                            horarioAlimentacaoAtual === index
-                              ? "combo-atual"
-                              : horarioAlimentacaoAtual > index
-                                ? "combo-passado"
-                                : "proximo-combo"
-                          }`}
-                        >
-                          <nav>{horario.label}</nav>{" "}
-                          <div
-                            className={
-                              horarioAlimentacaoAtual > index
-                                ? "checado-item-ok"
-                                : ""
-                            }
-                          >
-                            {horarioAlimentacaoAtual > index && (
-                              <i className="fas fa-check" />
-                            )}
-                          </div>
+          {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
+            <article
+              className="cartao-periodo"
+              key={vinculo.periodo_escolar.uuid}
+            >
+              <h2 className="titulo-periodo">{vinculo.periodo_escolar.nome}</h2>
+              <section className="conteudo-wizard">
+                <article className="numero-alunos">
+                  <section className="form-qtd-alunos">
+                    <header className="mb-2">N° de alunos</header>
+                    <article className="grid-form-alunos">
+                      <div className="quantidade-alunos-box">
+                        {vinculo.quantidade_alunos.quantidade_alunos_anterior ??
+                          vinculo.quantidade_alunos.quantidade_alunos_atual ??
+                          0}
+                      </div>
+                    </article>
+                  </section>
+                </article>
+                <article className="horarios-alimentacao">
+                  <nav className="mb-2">Tipo de alimentação</nav>
+                  <nav className="mb-2">Horário Início</nav>
+                  <nav className="mb-2">Horário de Término </nav>
+                  {vinculo.horarios_alimentacao.map(
+                    (horario, indiceHorario) => (
+                      <Fragment key={horario.tipo_alimentacao}>
+                        <div className="combo-tipo-alimentacao combo-atual mb-3">
+                          <nav>{horario.label}</nav>
                         </div>
                         <Field
-                          name={`hora_inicial_${index}`}
-                          className={`${
-                            horarioAlimentacaoAtual === index
-                              ? "combo-ativo"
-                              : horarioAlimentacaoAtual > index
-                                ? "combo-inativo horario-confirmado"
-                                : "combo-inativo"
-                          }`}
-                          placeholder={"Hora Inicial"}
+                          name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.tipo_alimentacao}`}
+                          className="combo-ativo"
+                          disabled={salvando}
+                          placeholder="Hora Inicial"
                           horaAtual={horario.hora_inicial}
                           component={InputHorario}
-                          onChange={(date) => this.obterHoraInicio(date)}
+                          onChange={(hora) =>
+                            this.obterHoraInicio(
+                              hora,
+                              indicePeriodo,
+                              indiceHorario,
+                            )
+                          }
                         />
                         <Field
-                          name={`hora_final_${index}`}
-                          className={`${
-                            horarioAlimentacaoAtual === index
-                              ? "combo-ativo"
-                              : horarioAlimentacaoAtual > index
-                                ? "combo-inativo horario-confirmado"
-                                : "combo-inativo"
-                          }`}
-                          placeholder={"Hora Término"}
+                          name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.tipo_alimentacao}`}
+                          className="combo-ativo"
+                          disabled={salvando}
+                          placeholder="Hora Término"
                           horaAtual={horario.hora_final}
                           component={InputHorario}
-                          onChange={(date) => this.obterHoraFim(date)}
+                          onChange={(hora) =>
+                            this.obterHoraFim(
+                              hora,
+                              indicePeriodo,
+                              indiceHorario,
+                            )
+                          }
                         />
                       </Fragment>
-                    );
-                  },
-                )}
-              </article>
-            </section>
-          </div>
+                    ),
+                  )}
+                </article>
+              </section>
+            </article>
+          ))}
         </article>
       </form>
     );

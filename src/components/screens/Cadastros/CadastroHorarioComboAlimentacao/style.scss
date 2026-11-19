@@ -184,35 +184,16 @@
     min-width: 0;
   }
 
-  .wizard {
-    margin-top: 0;
-    flex-wrap: wrap;
-    gap: 16px;
+  .titulo-periodo {
+    margin: 0;
+    color: $blueMI;
+    font-size: 16px;
+    line-height: 20px;
+    font-weight: bold;
+    text-transform: lowercase;
 
-    li {
-      flex-grow: 0;
-      height: auto;
-      border: 0;
-      border-radius: 0;
-      background: transparent;
-
-      &::before,
-      &::after {
-        display: none;
-      }
-
-      div {
-        color: $blueMI;
-        font-size: 16px;
-        line-height: 20px;
-        font-weight: bold;
-        opacity: 1;
-        text-transform: lowercase;
-
-        &::first-letter {
-          text-transform: uppercase;
-        }
-      }
+    &::first-letter {
+      text-transform: uppercase;
     }
   }
 
