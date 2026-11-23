@@ -237,17 +237,28 @@ export const montarVinculosDeHorariosPorPeriodo = (
     ),
   );
 
-  return vinculosComAlunos.flatMap((vinculo) => {
+  return vinculosComAlunos.map((vinculo) => {
     const horariosDoPeriodo = horarios.filter(
       (horario) =>
         horario.periodo_escolar?.uuid === vinculo.periodo_escolar.uuid,
     );
 
-    return montaVinculosDeHorariosInicial(
+    const [vinculoDoPeriodo] = montaVinculosDeHorariosInicial(
       [vinculo],
       horariosDoPeriodo,
       uuidEscola,
       periodosEQuantidadeAlunos,
     );
+    const horariosAlimentacao = [...vinculoDoPeriodo.horarios_alimentacao];
+    for (const especial of vinculo.horarios_especiais || []) {
+      const indiceBase = horariosAlimentacao.findIndex(
+        (horario) => horario.label === especial.alimentacao_base,
+      );
+      const posicao =
+        indiceBase === -1 ? horariosAlimentacao.length : indiceBase + 1;
+      horariosAlimentacao.splice(posicao, 0, especial);
+    }
+
+    return { ...vinculoDoPeriodo, horarios_alimentacao: horariosAlimentacao };
   });
 };

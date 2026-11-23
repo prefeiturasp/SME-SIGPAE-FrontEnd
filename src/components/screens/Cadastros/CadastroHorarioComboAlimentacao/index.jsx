@@ -22,7 +22,7 @@ import {
   todosOsCamposValidos,
   ultimoHorarioDisponivel,
   ultimoPeriodoDaEscola,
-} from "./helper";
+} from "./helpers/helper";
 import "./style.scss";
 
 class CadastroHorarioComboAlimentacao extends Component {

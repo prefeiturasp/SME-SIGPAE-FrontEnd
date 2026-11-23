@@ -16,7 +16,7 @@ import {
   postHorariosCombosPorEscola,
   putHorariosCombosPorEscola,
 } from "src/services/cadastroTipoAlimentacao.service";
-import { todosOsCamposValidos } from "./helper";
+import { todosOsCamposValidos } from "./helpers/helper";
 import "./style.scss";
 
 class CadastroHorarioComboAlimentacao extends Component {
@@ -145,6 +145,18 @@ class CadastroHorarioComboAlimentacao extends Component {
       return;
     }
 
+    const possuiAlimentacaoEspecial = vinculosDeHorarios.some((vinculo) =>
+      vinculo.horarios_alimentacao.some(
+        (horario) => horario.eh_lancamento_especial,
+      ),
+    );
+    if (possuiAlimentacaoEspecial) {
+      toastError(
+        "O envio de horários de lançamentos especiais ainda não está disponível.",
+      );
+      return;
+    }
+
     this.setState({ salvando: true });
 
     try {
@@ -191,7 +203,16 @@ class CadastroHorarioComboAlimentacao extends Component {
   render() {
     const { vinculosDeHorarios, salvando, meusDados, exibirRelatorio } =
       this.state;
-    const { naoPermitido } = this.props;
+    const { naoPermitido, erroConsultaPermissoes } = this.props;
+
+    if (erroConsultaPermissoes) {
+      return (
+        <div className="card card-body mt-3" role="alert">
+          Não foi possível consultar as permissões de alimentação da escola.
+          Atualize a página para tentar novamente.
+        </div>
+      );
+    }
 
     if (vinculosDeHorarios?.length === 0) {
       return (
@@ -353,12 +374,14 @@ class CadastroHorarioComboAlimentacao extends Component {
                   <nav className="mb-2">Horário de Término </nav>
                   {vinculo.horarios_alimentacao.map(
                     (horario, indiceHorario) => (
-                      <Fragment key={horario.tipo_alimentacao}>
+                      <Fragment
+                        key={horario.identificador || horario.tipo_alimentacao}
+                      >
                         <div className="combo-tipo-alimentacao combo-atual mb-3">
                           <nav>{horario.label}</nav>
                         </div>
                         <Field
-                          name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.tipo_alimentacao}`}
+                          name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
                           disabled={salvando}
                           placeholder="Hora Inicial"
@@ -373,7 +396,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                           }
                         />
                         <Field
-                          name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.tipo_alimentacao}`}
+                          name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
                           disabled={salvando}
                           placeholder="Hora Término"

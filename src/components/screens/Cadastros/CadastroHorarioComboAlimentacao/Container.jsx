@@ -1,4 +1,5 @@
 import React, { Component } from "react";
+import HTTP_STATUS from "http-status-codes";
 import { meusDados } from "../../../../services/perfil.service";
 import {
   getHorariosCombosPorEscola,
@@ -7,12 +8,14 @@ import {
 import {
   montaVinculosDeHorariosInicial,
   montarVinculosDeHorariosPorPeriodo,
-} from "./helper";
+} from "./helpers/helper";
 
 import CadastroHorarioComboAlimentacaoAntigo from ".";
 import CadastroHorarioComboAlimentacaoNovo from "./index_development";
 import { ENVIRONMENT } from "src/constants/config";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "../../../../services/escola.service";
+import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/medicaoInicial/permissaoLancamentosEspeciais.service";
+import { montarHorariosEspeciais } from "./helpers/alimentacoesEspeciais";
 
 class Container extends Component {
   constructor(props) {
@@ -25,6 +28,7 @@ class Container extends Component {
       uuidEscola: null,
       naoPermitido: false,
       periodosEQuantidadeAlunos: null,
+      erroConsultaPermissoes: false,
     };
   }
 
@@ -98,9 +102,50 @@ class Container extends Component {
       ? null
       : { pega_atualmente: true };
     getVinculosTipoAlimentacaoPorEscola(uuidEscola, parametros).then(
-      (response) => {
+      async (response) => {
         vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
-        this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
+        const instituicao = this.state.meusDados.vinculo_atual.instituicao;
+        if (
+          ENVIRONMENT.includes("production") ||
+          instituicao.tipo_unidade_escolar_iniciais !== "EMEF"
+        ) {
+          this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
+          return;
+        }
+
+        try {
+          const hoje = new Date();
+          const vinculosComPermissoes = await Promise.all(
+            vinculosPeriodoEscolarUnidadeEscolar.map(async (vinculo) => {
+              const resposta =
+                await getPermissoesLancamentosEspeciaisMesAnoPorPeriodo({
+                  escola_uuid: uuidEscola,
+                  nome_periodo_escolar: vinculo.periodo_escolar.nome,
+                  mes: hoje.getMonth() + 1,
+                  ano: hoje.getFullYear(),
+                });
+              if (resposta?.status !== HTTP_STATUS.OK) {
+                throw new Error("Erro ao consultar permissões de alimentação.");
+              }
+
+              return {
+                ...vinculo,
+                horarios_especiais: montarHorariosEspeciais(
+                  resposta.data.results,
+                  uuidEscola,
+                  vinculo.periodo_escolar.uuid,
+                  hoje,
+                ),
+              };
+            }),
+          );
+          this.setState({
+            vinculosPeriodoEscolarUnidadeEscolar: vinculosComPermissoes,
+            erroConsultaPermissoes: false,
+          });
+        } catch {
+          this.setState({ erroConsultaPermissoes: true });
+        }
       },
     );
   };
