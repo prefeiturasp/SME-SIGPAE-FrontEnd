@@ -9,6 +9,7 @@ import {
   BUTTON_STYLE,
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
+import CKEditorField from "src/components/Shareable/CKEditorField";
 import InputText from "src/components/Shareable/Input/InputText";
 import InputValueMedicao from "src/components/Shareable/Input/InputValueMedicao";
 import {
@@ -18,13 +19,20 @@ import {
 } from "src/components/Shareable/Toast/dialogs";
 import {
   getCategoriasDeMedicao,
+  getDiasParaCorrecao,
   getValoresPeriodosLancamentos,
   setPeriodoLancamento,
   updateValoresPeriodosLancamentos,
 } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
 import { getEscolaAbertaPorMesAno } from "src/services/medicaoInicial/escolaAberta.service";
+import { escolaCorrigeMedicao } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import {
+  DETALHAMENTO_DO_LANCAMENTO,
+  MEDICAO_INICIAL,
+} from "src/configs/constants";
 import ModalErro from "../PeriodoLancamentoMedicaoInicial/components/ModalErro";
 import ModalObservacaoDiaria from "../PeriodoLancamentoMedicaoInicial/components/ModalObservacaoDiaria";
+import ModalSalvarCorrecoes from "../PeriodoLancamentoMedicaoInicial/components/ModalSalvarCorrecoes";
 import { ModalVoltarPeriodoLancamento } from "../PeriodoLancamentoMedicaoInicial/components/ModalVoltarPeriodoLancamento";
 import "../PeriodoLancamentoMedicaoInicial/styles.scss";
 import "./styles.scss";
@@ -82,10 +90,29 @@ export const PeriodoLancamentoEscolaAberta = ({
     useState(null);
   const [showModalObservacao, setShowModalObservacao] = useState(false);
   const [showModalVoltar, setShowModalVoltar] = useState(false);
+  const [showModalSalvarCorrecoes, setShowModalSalvarCorrecoes] =
+    useState(false);
   const [showModalErro, setShowModalErro] = useState(false);
   const [observacaoSelecionada, setObservacaoSelecionada] = useState(null);
   const [formValues, setFormValues] = useState({});
   const [formErrors, setFormErrors] = useState({});
+  const [diasLiberadosCorrecao, setDiasLiberadosCorrecao] = useState([]);
+
+  const statusPeriodo = location.state?.status_periodo;
+  const statusSolicitacao = location.state?.status_solicitacao;
+  const justificativaCorrecao = location.state?.justificativa_periodo;
+  const ehFluxoCorrecao =
+    [
+      "MEDICAO_CORRECAO_SOLICITADA",
+      "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+      "MEDICAO_CORRIGIDA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PARA_CODAE",
+    ].includes(statusPeriodo) &&
+    (!statusSolicitacao ||
+      [
+        "MEDICAO_CORRECAO_SOLICITADA",
+        "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+      ].includes(statusSolicitacao));
 
   useEffect(() => {
     const carregarDados = async () => {
@@ -126,6 +153,18 @@ export const PeriodoLancamentoEscolaAberta = ({
         return;
       }
 
+      if (ehFluxoCorrecao) {
+        const responseDiasCorrecao = await getDiasParaCorrecao({
+          uuid_solicitacao_medicao: uuid,
+          nome_grupo: NOME_GRUPO_ESCOLA_ABERTA,
+        });
+        setDiasLiberadosCorrecao(
+          responseDiasCorrecao?.status === HTTP_STATUS.OK
+            ? responseDiasCorrecao.data || []
+            : [],
+        );
+      }
+
       const responseValores = await getValoresPeriodosLancamentos({
         uuid_solicitacao_medicao: uuid,
         nome_grupo: NOME_GRUPO_ESCOLA_ABERTA,
@@ -138,6 +177,14 @@ export const PeriodoLancamentoEscolaAberta = ({
       const mesAno = new Date(Number(ano), Number(mes) - 1, 1);
       const cadastro = responseEscolaAberta.data.cadastro;
       const linhas = montarLinhasTiposAlimentacao(cadastro.tipos_alimentacao);
+      const valoresIniciais = montarValoresIniciais({
+        cadastro,
+        linhas,
+        categoriaId: categoriaAlimentacao.id,
+        mesAno,
+        valoresSalvos: valoresIniciaisSalvos,
+      });
+      valoresIniciais.justificativa_periodo = justificativaCorrecao || "";
 
       setDados({
         uuid,
@@ -147,13 +194,7 @@ export const PeriodoLancamentoEscolaAberta = ({
         categoriaId: categoriaAlimentacao.id,
         categoriaUuid: categoriaAlimentacao.uuid,
         categoriaNome: categoriaAlimentacao.nome,
-        valoresIniciais: montarValoresIniciais({
-          cadastro,
-          linhas,
-          categoriaId: categoriaAlimentacao.id,
-          mesAno,
-          valoresSalvos: valoresIniciaisSalvos,
-        }),
+        valoresIniciais,
       });
       setValoresSalvos(valoresIniciaisSalvos);
       setValoresObservacoes(
@@ -185,13 +226,32 @@ export const PeriodoLancamentoEscolaAberta = ({
   }, [dados]);
 
   const montarColunas = (mesAno, cadastro, semana = semanaSelecionada) =>
-    montarDiasDaSemana(mesAno, Number(semana)).map((diaInfo) => ({
-      ...diaInfo,
-      foraDoMes: obterTextoForaDoMes(diaInfo, mesAno),
-      habilitado: somenteLeitura
-        ? dataNoPeriodo(diaInfo, mesAno, cadastro)
-        : dataHabilitada(diaInfo, mesAno, cadastro),
-    }));
+    montarDiasDaSemana(mesAno, Number(semana)).map((diaInfo) => {
+      const dataDisponivel = dataNoPeriodo(diaInfo, mesAno, cadastro);
+      let habilitado = dataHabilitada(diaInfo, mesAno, cadastro);
+
+      if (somenteLeitura) {
+        habilitado = dataDisponivel;
+      } else if (ehFluxoCorrecao) {
+        habilitado =
+          dataDisponivel &&
+          diasLiberadosCorrecao.some(
+            (diaCorrecao) =>
+              String(diaCorrecao.dia) === String(diaInfo.dia) &&
+              String(diaCorrecao.categoria_medicao) ===
+                String(dados?.categoriaId),
+          );
+      }
+
+      return {
+        ...diaInfo,
+        foraDoMes: obterTextoForaDoMes(diaInfo, mesAno),
+        habilitado,
+      };
+    });
+
+  const obterMedicaoUuidAtual = () =>
+    obterMedicaoUuid(valoresSalvos) || diasLiberadosCorrecao[0]?.medicao;
 
   const salvarObservacao = async () => {
     if (!observacaoSelecionada || !dados) {
@@ -216,7 +276,7 @@ export const PeriodoLancamentoEscolaAberta = ({
       ],
     };
 
-    const medicaoUuid = obterMedicaoUuid(valoresSalvos);
+    const medicaoUuid = obterMedicaoUuidAtual();
     const response = medicaoUuid
       ? await updateValoresPeriodosLancamentos(medicaoUuid, payload)
       : await setPeriodoLancamento(payload);
@@ -239,18 +299,7 @@ export const PeriodoLancamentoEscolaAberta = ({
     toastError("Erro ao salvar observação.");
   };
 
-  const salvarLancamentos = async (
-    form,
-    {
-      semana = semanaSelecionada,
-      exibirMensagemSucesso = true,
-      exibirAlertaSemValores = true,
-    } = {},
-  ) => {
-    if (!dados || !form) {
-      return;
-    }
-
+  const prepararSalvamento = (form, semana = semanaSelecionada) => {
     const values = form.getState().values;
     const colunasHabilitadas = montarColunas(
       dados.mesAno,
@@ -268,10 +317,10 @@ export const PeriodoLancamentoEscolaAberta = ({
 
     if (erros.length) {
       toastError(erros[0].erro);
-      return;
+      return null;
     }
 
-    const medicaoUuid = obterMedicaoUuid(valoresSalvos);
+    const medicaoUuid = obterMedicaoUuidAtual();
     const payload = montarPayload({
       solicitacaoUuid: dados.uuid,
       categoriaId: dados.categoriaId,
@@ -281,6 +330,97 @@ export const PeriodoLancamentoEscolaAberta = ({
       numParticipantes: dados.cadastro.num_participantes,
       incluirRemocoes: Boolean(medicaoUuid),
     });
+
+    return { medicaoUuid, payload };
+  };
+
+  const salvarCorrecoes = async (form) => {
+    const preparo = prepararSalvamento(form);
+    if (!preparo) {
+      return;
+    }
+
+    const { medicaoUuid, payload } = preparo;
+    if (!medicaoUuid) {
+      toastError("Erro ao salvar correções.");
+      return;
+    }
+
+    const valoresCorrecao = payload.valores_medicao.filter(
+      (valor) => valor.nome_campo !== "participantes",
+    );
+
+    if (!valoresCorrecao.length) {
+      toastWarn("Não há valores para serem salvos");
+      return;
+    }
+
+    setSalvando(true);
+
+    try {
+      const response = await escolaCorrigeMedicao(medicaoUuid, valoresCorrecao);
+
+      if (response?.status !== HTTP_STATUS.OK) {
+        toastError("Erro ao salvar correções.");
+        return;
+      }
+
+      const mes = String(dados.mesAno.getMonth() + 1).padStart(2, "0");
+      const ano = String(dados.mesAno.getFullYear());
+      toastSuccess("Correções salvas com sucesso!");
+      navigate(
+        `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?mes=${mes}&ano=${ano}`,
+      );
+    } catch {
+      toastError("Erro ao salvar correções.");
+    } finally {
+      setSalvando(false);
+    }
+  };
+
+  const mostrarSucessoSalvamento = (response, form, exibirMensagemSucesso) => {
+    if (![HTTP_STATUS.OK, HTTP_STATUS.CREATED].includes(response?.status)) {
+      toastError("Erro ao salvar lançamentos.");
+      return;
+    }
+
+    const valoresAtualizados = response.data.valores_medicao || [];
+    setValoresSalvos(valoresAtualizados);
+    setValoresObservacoes(
+      valoresAtualizados.filter((item) => item.nome_campo === "observacoes"),
+    );
+    setUltimaAtualizacaoMedicao(
+      valoresAtualizados[0]?.medicao_alterado_em || null,
+    );
+    form.restart({ ...form.getState().values });
+    if (exibirMensagemSucesso) {
+      toastSuccess("Lançamentos salvos com sucesso");
+    }
+  };
+
+  const salvarLancamentos = async (
+    form,
+    {
+      semana = semanaSelecionada,
+      exibirMensagemSucesso = true,
+      exibirAlertaSemValores = true,
+    } = {},
+  ) => {
+    if (!dados || !form) {
+      return;
+    }
+
+    if (ehFluxoCorrecao) {
+      await salvarCorrecoes(form);
+      return;
+    }
+
+    const preparo = prepararSalvamento(form, semana);
+    if (!preparo) {
+      return;
+    }
+
+    const { medicaoUuid, payload } = preparo;
 
     if (!payload.valores_medicao.length) {
       if (exibirAlertaSemValores) {
@@ -296,24 +436,7 @@ export const PeriodoLancamentoEscolaAberta = ({
         ? await updateValoresPeriodosLancamentos(medicaoUuid, payload)
         : await setPeriodoLancamento(payload);
 
-      if ([HTTP_STATUS.OK, HTTP_STATUS.CREATED].includes(response?.status)) {
-        const valoresAtualizados = response.data.valores_medicao || [];
-        setValoresSalvos(valoresAtualizados);
-        setValoresObservacoes(
-          valoresAtualizados.filter(
-            (item) => item.nome_campo === "observacoes",
-          ),
-        );
-        setUltimaAtualizacaoMedicao(
-          valoresAtualizados[0]?.medicao_alterado_em || null,
-        );
-        form.restart({ ...form.getState().values });
-        if (exibirMensagemSucesso) {
-          toastSuccess("Lançamentos salvos com sucesso");
-        }
-      } else {
-        toastError("Erro ao salvar lançamentos.");
-      }
+      mostrarSucessoSalvamento(response, form, exibirMensagemSucesso);
     } catch {
       toastError("Erro ao salvar lançamentos.");
     } finally {
@@ -322,7 +445,7 @@ export const PeriodoLancamentoEscolaAberta = ({
   };
 
   useEffect(() => {
-    if (somenteLeitura) {
+    if (somenteLeitura || ehFluxoCorrecao) {
       return undefined;
     }
 
@@ -385,6 +508,11 @@ export const PeriodoLancamentoEscolaAberta = ({
 
     if (Object.keys(formErrors).length > 0) {
       setShowModalErro(true);
+      return;
+    }
+
+    if (ehFluxoCorrecao) {
+      setSemanaSelecionada(semana);
       return;
     }
 
@@ -520,6 +648,25 @@ export const PeriodoLancamentoEscolaAberta = ({
                           </p>
                         </div>
                       </div>
+                    </div>
+                  </div>
+                )}
+
+                {ehFluxoCorrecao && justificativaCorrecao && (
+                  <div className="row pt-4 pb-2 mt-legenda">
+                    <div className="col">
+                      <b className="pb-2 mb-2">
+                        Correções solicitadas pela{" "}
+                        {statusPeriodo === "MEDICAO_CORRECAO_SOLICITADA_CODAE"
+                          ? "CODAE"
+                          : "DRE"}
+                        :
+                      </b>
+                      <Field
+                        component={CKEditorField}
+                        name="justificativa_periodo"
+                        disabled
+                      />
                     </div>
                   </div>
                 )}
@@ -746,7 +893,11 @@ export const PeriodoLancamentoEscolaAberta = ({
                 {!somenteLeitura && (
                   <Botao
                     className="float-end"
-                    texto="Salvar Lançamentos"
+                    texto={
+                      ehFluxoCorrecao
+                        ? "Salvar Correções"
+                        : "Salvar Lançamentos"
+                    }
                     type={BUTTON_TYPE.BUTTON}
                     style={BUTTON_STYLE.GREEN}
                     disabled={salvando || Object.keys(formErrors).length > 0}
@@ -755,7 +906,14 @@ export const PeriodoLancamentoEscolaAberta = ({
                     }
                     tooltipTitulo="Existem campos a serem corrigidos. Realize as correções para salvar."
                     classTooltip="icone-info-invalid"
-                    onClick={() => salvarLancamentos(form)}
+                    onClick={() => {
+                      if (ehFluxoCorrecao) {
+                        setShowModalSalvarCorrecoes(true);
+                        return;
+                      }
+
+                      salvarLancamentos(form);
+                    }}
                   />
                 )}
               </div>
@@ -787,6 +945,13 @@ export const PeriodoLancamentoEscolaAberta = ({
             <ModalErro
               showModalErro={showModalErro}
               setShowModalErro={setShowModalErro}
+            />
+
+            <ModalSalvarCorrecoes
+              closeModal={() => setShowModalSalvarCorrecoes(false)}
+              showModal={showModalSalvarCorrecoes}
+              periodoGrupo={NOME_GRUPO_ESCOLA_ABERTA}
+              onSubmit={() => salvarLancamentos(form)}
             />
 
             <ModalVoltarPeriodoLancamento
