@@ -31,6 +31,7 @@ import "./styles.scss";
 import {
   NOME_GRUPO_ESCOLA_ABERTA,
   dataHabilitada,
+  dataNoPeriodo,
   montarDiasDaSemana,
   montarLinhasTiposAlimentacao,
   montarPayload,
@@ -44,9 +45,10 @@ import {
   validarValor,
 } from "./helper";
 
-const obterSolicitacaoDaUrl = (location) => {
+const obterSolicitacaoDaUrl = (location, solicitacaoParam) => {
   const params = new URLSearchParams(location.search);
-  const solicitacao = location.state?.solicitacaoMedicaoInicial;
+  const solicitacao =
+    solicitacaoParam || location.state?.solicitacaoMedicaoInicial;
 
   return {
     uuid: solicitacao?.uuid || params.get("uuid"),
@@ -59,7 +61,13 @@ const obterSolicitacaoDaUrl = (location) => {
 const normalizarObservacao = (valor) =>
   ["<p></p>\n", "<p></p>", "", null, undefined].includes(valor) ? 0 : valor;
 
-export const PeriodoLancamentoEscolaAberta = () => {
+export const PeriodoLancamentoEscolaAberta = ({
+  solicitacao: solicitacaoParam = null,
+  somenteLeitura = false,
+  modoCorrecao = false,
+  diasParaCorrecao = [],
+  onChangeDiaCorrecao = () => {},
+}) => {
   const location = useLocation();
   const navigate = useNavigate();
   const formRef = useRef(null);
@@ -81,7 +89,10 @@ export const PeriodoLancamentoEscolaAberta = () => {
 
   useEffect(() => {
     const carregarDados = async () => {
-      const { uuid, escolaUuid, mes, ano } = obterSolicitacaoDaUrl(location);
+      const { uuid, escolaUuid, mes, ano } = obterSolicitacaoDaUrl(
+        location,
+        solicitacaoParam,
+      );
 
       if (!uuid || !escolaUuid || !mes || !ano) {
         toastError("Não foi possível carregar os dados da Escola Aberta.");
@@ -134,6 +145,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
         cadastro,
         linhas,
         categoriaId: categoriaAlimentacao.id,
+        categoriaUuid: categoriaAlimentacao.uuid,
         categoriaNome: categoriaAlimentacao.nome,
         valoresIniciais: montarValoresIniciais({
           cadastro,
@@ -156,7 +168,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
     };
 
     carregarDados();
-  }, [location]);
+  }, [location, solicitacaoParam]);
 
   useEffect(() => {
     if (!formRef.current) {
@@ -176,7 +188,9 @@ export const PeriodoLancamentoEscolaAberta = () => {
     montarDiasDaSemana(mesAno, Number(semana)).map((diaInfo) => ({
       ...diaInfo,
       foraDoMes: obterTextoForaDoMes(diaInfo, mesAno),
-      habilitado: dataHabilitada(diaInfo, mesAno, cadastro),
+      habilitado: somenteLeitura
+        ? dataNoPeriodo(diaInfo, mesAno, cadastro)
+        : dataHabilitada(diaInfo, mesAno, cadastro),
     }));
 
   const salvarObservacao = async () => {
@@ -308,6 +322,10 @@ export const PeriodoLancamentoEscolaAberta = () => {
   };
 
   useEffect(() => {
+    if (somenteLeitura) {
+      return undefined;
+    }
+
     const intervaloSalvamentoAutomatico = setInterval(() => {
       const form = formRef.current;
 
@@ -340,6 +358,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
     showModalVoltar,
     valoresSalvos,
     salvarLancamentos,
+    somenteLeitura,
   ]);
 
   const renderizarValorForaDoMes = (nomeCampo, valor, coluna) => (
@@ -359,6 +378,11 @@ export const PeriodoLancamentoEscolaAberta = () => {
   );
 
   const onChangeSemana = (semana) => {
+    if (somenteLeitura) {
+      setSemanaSelecionada(semana);
+      return;
+    }
+
     if (Object.keys(formErrors).length > 0) {
       setShowModalErro(true);
       return;
@@ -371,6 +395,27 @@ export const PeriodoLancamentoEscolaAberta = () => {
       exibirMensagemSucesso: false,
       exibirAlertaSemValores: false,
     });
+  };
+
+  const diaSelecionadoParaCorrecao = (coluna) =>
+    modoCorrecao &&
+    diasParaCorrecao.some(
+      (diaParaCorrecao) => String(diaParaCorrecao.dia) === String(coluna.dia),
+    );
+
+  const alternarDiaCorrecao = (coluna, isChecked) => {
+    const uuids = valoresSalvos
+      .filter((valor) => String(valor.dia) === String(coluna.dia))
+      .map((valor) => valor.uuid);
+
+    onChangeDiaCorrecao(
+      {
+        dia: coluna.dia,
+        categoria_medicao_uuid: dados.categoriaUuid,
+        uuids,
+      },
+      isChecked,
+    );
   };
 
   const onClickBotaoVoltar = () => {
@@ -404,6 +449,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
 
   const semanas = montarSemanas(dados.mesAno);
   const colunas = montarColunas(dados.mesAno, dados.cadastro);
+  const ContainerFormulario = somenteLeitura ? "div" : "form";
 
   return (
     <Form
@@ -413,74 +459,83 @@ export const PeriodoLancamentoEscolaAberta = () => {
         formRef.current = form;
 
         return (
-          <form onSubmit={(event) => event.preventDefault()}>
-            <div className="text-end botao-voltar-lancamento-medicao">
-              <Botao
-                type={BUTTON_TYPE.BUTTON}
-                texto="Voltar"
-                style={BUTTON_STYLE.GREEN_OUTLINE}
-                icon={BUTTON_ICON.ARROW_LEFT}
-                onClick={onClickBotaoVoltar}
-              />
-            </div>
-            <div className="card mt-3">
-              <div className="card-body">
-                <div className="row pb-2">
-                  <div className="col-3 mes-lancamento">
-                    <b className="pb-2 mb-2">Mês do Lançamento</b>
-                    <Field
-                      component={InputText}
-                      dataTestId="input-mes-lancamento-escola-aberta"
-                      name="mes_lancamento"
-                      disabled
-                    />
-                  </div>
-                  <div className="col-4">
-                    <b className="pb-2">Período de Lançamento</b>
-                    <Field
-                      component={InputText}
-                      dataTestId="input-periodo-lancamento-escola-aberta"
-                      name="periodo_escolar"
-                      disabled
-                    />
-                  </div>
-                  <div className="col-5">
-                    <div className="legenda-tooltips">
-                      <div>
-                        <b className="pb-2">Legenda das Informações:</b>
-                      </div>
-                      <div>
-                        <i className="fas fa-info icone-legenda-error" />
-                        <p>
-                          Há erros no lançamento. Corrija para conseguir salvar.
-                        </p>
-                      </div>
-                      <div>
-                        <i className="fas fa-info icone-legenda-warning" />
-                        <p>
-                          Há divergências no lançamento. Adicione uma
-                          observação.
-                        </p>
-                      </div>
-                      <div>
-                        <i className="fas fa-info icone-legenda-success" />
-                        <p>
-                          Atenção! Verifique se está correto e prossiga os
-                          apontamentos.
-                        </p>
+          <ContainerFormulario>
+            {!somenteLeitura && (
+              <div className="text-end botao-voltar-lancamento-medicao">
+                <Botao
+                  type={BUTTON_TYPE.BUTTON}
+                  texto="Voltar"
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                  icon={BUTTON_ICON.ARROW_LEFT}
+                  onClick={onClickBotaoVoltar}
+                />
+              </div>
+            )}
+            <div className={somenteLeitura ? "" : "card mt-3"}>
+              <div className={somenteLeitura ? "" : "card-body"}>
+                {!somenteLeitura && (
+                  <div className="row pb-2">
+                    <div className="col-3 mes-lancamento">
+                      <b className="pb-2 mb-2">Mês do Lançamento</b>
+                      <Field
+                        component={InputText}
+                        dataTestId="input-mes-lancamento-escola-aberta"
+                        name="mes_lancamento"
+                        disabled
+                      />
+                    </div>
+                    <div className="col-4">
+                      <b className="pb-2">Período de Lançamento</b>
+                      <Field
+                        component={InputText}
+                        dataTestId="input-periodo-lancamento-escola-aberta"
+                        name="periodo_escolar"
+                        disabled
+                      />
+                    </div>
+                    <div className="col-5">
+                      <div className="legenda-tooltips">
+                        <div>
+                          <b className="pb-2">Legenda das Informações:</b>
+                        </div>
+                        <div>
+                          <i className="fas fa-info icone-legenda-error" />
+                          <p>
+                            Há erros no lançamento. Corrija para conseguir
+                            salvar.
+                          </p>
+                        </div>
+                        <div>
+                          <i className="fas fa-info icone-legenda-warning" />
+                          <p>
+                            Há divergências no lançamento. Adicione uma
+                            observação.
+                          </p>
+                        </div>
+                        <div>
+                          <i className="fas fa-info icone-legenda-success" />
+                          <p>
+                            Atenção! Verifique se está correto e prossiga os
+                            apontamentos.
+                          </p>
+                        </div>
                       </div>
                     </div>
                   </div>
-                </div>
+                )}
 
-                <div className="row pb-2 pt-4 mt-legenda">
-                  <div className="col semanas">
-                    <b className="section-title">
-                      Semanas do Período para Lançamento da Medição Inicial
-                    </b>
+                {!somenteLeitura && (
+                  <div className="row pb-2 pt-4 mt-legenda">
+                    <div className="col semanas">
+                      <b className="section-title">
+                        Semanas do Período para Lançamento da Medição Inicial
+                      </b>
+                    </div>
                   </div>
-                </div>
-                <div className="weeks-tabs mb-2">
+                )}
+                <div
+                  className={`weeks-tabs mb-2 ${somenteLeitura ? "mt-3" : ""}`}
+                >
                   <Tabs
                     activeKey={semanaSelecionada}
                     onChange={onChangeSemana}
@@ -499,11 +554,43 @@ export const PeriodoLancamentoEscolaAberta = () => {
                   <article>
                     <div className="grid-table-tipos-alimentacao header-table">
                       <div />
-                      {colunas.map((coluna) => (
-                        <div key={`${coluna.mes}-${coluna.dia}`}>
-                          {coluna.dia}
-                        </div>
-                      ))}
+                      {colunas.map((coluna) => {
+                        const selecionado = diaSelecionadoParaCorrecao(coluna);
+
+                        if (modoCorrecao && coluna.habilitado) {
+                          return (
+                            <div
+                              className={`dias-semana-tabela ${
+                                selecionado ? "dia-selecionado-correcao" : ""
+                              }`}
+                              key={`${coluna.mes}-${coluna.dia}`}
+                            >
+                              <span className="input-dias-semana-tabela">
+                                <input
+                                  type="checkbox"
+                                  data-testid={`ckbox-escola-aberta-dia-${coluna.dia}`}
+                                  checked={selecionado}
+                                  onChange={(event) =>
+                                    alternarDiaCorrecao(
+                                      coluna,
+                                      event.target.checked,
+                                    )
+                                  }
+                                />
+                              </span>
+                              <div className="label-dias-semana-tabela">
+                                {coluna.dia}
+                              </div>
+                            </div>
+                          );
+                        }
+
+                        return (
+                          <div key={`${coluna.mes}-${coluna.dia}`}>
+                            {coluna.dia}
+                          </div>
+                        );
+                      })}
                     </div>
                     <div className="grid-table-tipos-alimentacao header-table">
                       <div />
@@ -519,11 +606,15 @@ export const PeriodoLancamentoEscolaAberta = () => {
                       {colunas.map((coluna) => (
                         <div
                           key={`participantes-${coluna.mes}-${coluna.dia}`}
-                          className={
+                          className={`${
                             coluna.foraDoMes
                               ? "input-desabilitado"
                               : "input-habilitado"
-                          }
+                          }${
+                            diaSelecionadoParaCorrecao(coluna)
+                              ? " dia-selecionado-correcao"
+                              : ""
+                          }`}
                         >
                           {coluna.foraDoMes ? (
                             renderizarValorForaDoMes(
@@ -556,11 +647,15 @@ export const PeriodoLancamentoEscolaAberta = () => {
                         {colunas.map((coluna) => (
                           <div
                             key={`${linha.name}-${coluna.mes}-${coluna.dia}`}
-                            className={
+                            className={`${
                               coluna.foraDoMes
                                 ? "input-desabilitado"
                                 : "input-habilitado"
-                            }
+                            }${
+                              diaSelecionadoParaCorrecao(coluna)
+                                ? " dia-selecionado-correcao"
+                                : ""
+                            }`}
                           >
                             {coluna.foraDoMes ? (
                               renderizarValorForaDoMes(
@@ -574,7 +669,9 @@ export const PeriodoLancamentoEscolaAberta = () => {
                                   className="m-2"
                                   component={InputValueMedicao}
                                   name={`${linha.name}__dia_${coluna.dia}__categoria_${dados.categoriaId}`}
-                                  disabled={!coluna.habilitado}
+                                  disabled={
+                                    somenteLeitura || !coluna.habilitado
+                                  }
                                   apenasNumeros
                                   validate={(value) =>
                                     validarValor(
@@ -599,16 +696,22 @@ export const PeriodoLancamentoEscolaAberta = () => {
                         const chave = `observacoes__dia_${coluna.dia}__categoria_${dados.categoriaId}`;
                         const texto = textoBotaoObservacao(values[chave]);
 
+                        const exibirBotaoObservacao =
+                          !coluna.foraDoMes &&
+                          coluna.habilitado &&
+                          (!somenteLeitura || texto === "Visualizar");
+
                         return (
                           <div
                             key={`observacoes-${coluna.mes}-${coluna.dia}`}
+                            data-testid={`observacao-escola-aberta-${coluna.dia}`}
                             className={
                               coluna.foraDoMes
                                 ? "input-desabilitado"
                                 : "input-habilitado-observacoes"
                             }
                           >
-                            {!coluna.foraDoMes && coluna.habilitado && (
+                            {exibirBotaoObservacao && (
                               <Botao
                                 texto={texto}
                                 type={BUTTON_TYPE.BUTTON}
@@ -633,26 +736,28 @@ export const PeriodoLancamentoEscolaAberta = () => {
                   </article>
                 </section>
 
-                {ultimaAtualizacaoMedicao && (
+                {!somenteLeitura && ultimaAtualizacaoMedicao && (
                   <p className="ultimo-salvamento mb-0">
                     Lançamento do período {NOME_GRUPO_ESCOLA_ABERTA} salvo em{" "}
                     {ultimaAtualizacaoMedicao}
                   </p>
                 )}
 
-                <Botao
-                  className="float-end"
-                  texto="Salvar Lançamentos"
-                  type={BUTTON_TYPE.BUTTON}
-                  style={BUTTON_STYLE.GREEN}
-                  disabled={salvando || Object.keys(formErrors).length > 0}
-                  exibirTooltip={
-                    !salvando && Object.keys(formErrors).length > 0
-                  }
-                  tooltipTitulo="Existem campos a serem corrigidos. Realize as correções para salvar."
-                  classTooltip="icone-info-invalid"
-                  onClick={() => salvarLancamentos(form)}
-                />
+                {!somenteLeitura && (
+                  <Botao
+                    className="float-end"
+                    texto="Salvar Lançamentos"
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.GREEN}
+                    disabled={salvando || Object.keys(formErrors).length > 0}
+                    exibirTooltip={
+                      !salvando && Object.keys(formErrors).length > 0
+                    }
+                    tooltipTitulo="Existem campos a serem corrigidos. Realize as correções para salvar."
+                    classTooltip="icone-info-invalid"
+                    onClick={() => salvarLancamentos(form)}
+                  />
+                )}
               </div>
             </div>
 
@@ -676,6 +781,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
               setValoresObservacoes={setValoresObservacoes}
               alunosTabSelecionada={null}
               escolaEhEMEBS={false}
+              somenteLeitura={somenteLeitura}
             />
 
             <ModalErro
@@ -688,7 +794,7 @@ export const PeriodoLancamentoEscolaAberta = () => {
               closeModal={() => setShowModalVoltar(false)}
               navigate={navigate}
             />
-          </form>
+          </ContainerFormulario>
         );
       }}
     />
