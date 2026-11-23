@@ -722,6 +722,42 @@ describe("PeriodoLancamentoEscolaAberta", () => {
     expect(screen.queryByText("Salvar Lançamentos")).not.toBeInTheDocument();
   });
 
+  it("no fluxo de correção, exige preenchimento dos campos do dia liberado", async () => {
+    mock
+      .onGet("/medicao-inicial/dias-para-corrigir/")
+      .reply(200, [
+        { dia: "05", categoria_medicao: 1, medicao: "uuid-medicao" },
+      ]);
+    mock.onGet("/medicao-inicial/valores-medicao/").reply(200, []);
+
+    renderFluxoCorrecao();
+    await screen.findByText("Participantes");
+
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const botaoSalvar = screen.getByText("Salvar Correções").closest("button");
+
+    await waitFor(() => {
+      expect(botaoSalvar).toBeDisabled();
+    });
+
+    fireEvent.change(screen.getByTestId("lanche_4h__dia_05__categoria_1"), {
+      target: { value: "0" },
+    });
+
+    await waitFor(() => {
+      expect(botaoSalvar).toBeDisabled();
+    });
+
+    fireEvent.change(screen.getByTestId("lanche__dia_05__categoria_1"), {
+      target: { value: "10" },
+    });
+
+    await waitFor(() => {
+      expect(botaoSalvar).not.toBeDisabled();
+    });
+  });
+
   it("no fluxo de correção, confirma no modal e envia os valores corrigidos", async () => {
     let payloadCorrecao;
 
@@ -755,6 +791,9 @@ describe("PeriodoLancamentoEscolaAberta", () => {
       "lanche__dia_05__categoria_1",
     );
     fireEvent.change(inputLanche, { target: { value: "12" } });
+    fireEvent.change(screen.getByTestId("lanche_4h__dia_05__categoria_1"), {
+      target: { value: "0" },
+    });
 
     fireEvent.click(screen.getByText("Salvar Correções"));
 
@@ -820,6 +859,9 @@ describe("PeriodoLancamentoEscolaAberta", () => {
       "lanche__dia_05__categoria_1",
     );
     fireEvent.change(inputLanche, { target: { value: "7" } });
+    fireEvent.change(screen.getByTestId("lanche_4h__dia_05__categoria_1"), {
+      target: { value: "0" },
+    });
 
     fireEvent.click(screen.getByText("Salvar Correções"));
     fireEvent.click(await screen.findByText("Sim"));

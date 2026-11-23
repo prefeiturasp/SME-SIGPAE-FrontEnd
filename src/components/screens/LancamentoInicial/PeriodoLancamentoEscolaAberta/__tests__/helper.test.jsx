@@ -9,7 +9,9 @@ import {
   montarPayload,
   montarSemanas,
   montarValoresIniciais,
+  validarLancamentos,
   validarValor,
+  validarValorAlimentacao,
 } from "../helper";
 
 const cadastro = {
@@ -321,5 +323,49 @@ describe("PeriodoLancamentoEscolaAberta helper", () => {
         }),
       ]),
     );
+  });
+
+  it("não exige preenchimento de campos vazios fora do fluxo de correção", () => {
+    const linhas = montarLinhasTiposAlimentacao(cadastro.tipos_alimentacao);
+
+    expect(validarLancamentos({}, [{ dia: "05" }], linhas, 1, 50)).toEqual([]);
+  });
+
+  it("valida valor de alimentação conforme a obrigatoriedade", () => {
+    expect(validarValorAlimentacao("lanche", "", 50)).toBeUndefined();
+    expect(validarValorAlimentacao("lanche", "", 50, true)).toBe(
+      "Preenchimento obrigatório.",
+    );
+    expect(validarValorAlimentacao("lanche", "51", 50)).toBe(
+      MENSAGEM_LANCAMENTO_MAIOR_QUE_PARTICIPANTES,
+    );
+  });
+
+  it("exige preenchimento de todos os campos do dia em correção", () => {
+    const linhas = montarLinhasTiposAlimentacao(cadastro.tipos_alimentacao);
+    const erros = validarLancamentos(
+      { lanche__dia_05__categoria_1: "10" },
+      [{ dia: "05" }],
+      linhas,
+      1,
+      50,
+      true,
+    );
+
+    expect(erros).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dia: "05",
+          nome: "Lanche 4h",
+          erro: "Preenchimento obrigatório.",
+        }),
+        expect.objectContaining({
+          dia: "05",
+          nome: "Refeição 1ª Oferta",
+          erro: "Preenchimento obrigatório.",
+        }),
+      ]),
+    );
+    expect(erros.find((erro) => erro.nome === "Lanche")).toBeUndefined();
   });
 });
