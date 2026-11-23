@@ -172,13 +172,19 @@ export const deleteSubstituicaoTipoAlimentacaoPeriodoEscolar = (uuid) => {
     });
 };
 
-export const getHorariosCombosPorEscola = async (uuid) => {
+export const getHorariosCombosPorEscola = async (
+  uuid,
+  incluirLancamentosEspeciais = false,
+) => {
   const OBJ_REQUEST = {
     headers: authHeader,
     method: "GET",
   };
 
-  const url = `${API_URL}/horario-do-combo-tipo-de-alimentacao-por-unidade-escolar/escola/${uuid}/`;
+  const parametros = incluirLancamentosEspeciais
+    ? "?incluir_lancamentos_especiais=true"
+    : "";
+  const url = `${API_URL}/horario-do-combo-tipo-de-alimentacao-por-unidade-escolar/escola/${uuid}/${parametros}`;
   OBJ_REQUEST["method"] = "GET";
   return await fetch(url, OBJ_REQUEST).then((response) => {
     return response.json();
@@ -203,6 +209,12 @@ export const postHorariosCombosPorEscola = (payload) => {
     .catch((error) => {
       return error.json();
     });
+};
+
+export const salvarHorariosAlimentacao = (horarios) => {
+  const url =
+    "/horario-do-combo-tipo-de-alimentacao-por-unidade-escolar/salvar-horarios/";
+  return axios.post(url, horarios).catch(ErrorHandlerFunction);
 };
 
 export const putHorariosCombosPorEscola = async (payload, uuid) => {
