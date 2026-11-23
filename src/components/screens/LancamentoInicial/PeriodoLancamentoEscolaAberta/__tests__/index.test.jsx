@@ -94,6 +94,39 @@ const renderComRotas = () =>
     </MemoryRouter>,
   );
 
+const renderFluxoCorrecao = () =>
+  render(
+    <MemoryRouter
+      initialEntries={[
+        {
+          pathname:
+            "/lancamento-inicial/lancamento-medicao-inicial/periodo-lancamento",
+          search: `?uuid=${solicitacao.uuid}`,
+          state: {
+            grupo: "Escola Aberta",
+            solicitacaoMedicaoInicial: solicitacao,
+            status_periodo: "MEDICAO_CORRECAO_SOLICITADA",
+            status_solicitacao: "MEDICAO_CORRECAO_SOLICITADA",
+            justificativa_periodo: "<p>Corrigir o lançamento do dia 05</p>",
+          },
+        },
+      ]}
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <Routes>
+        <Route
+          path="/lancamento-inicial/lancamento-medicao-inicial/periodo-lancamento"
+          element={<PeriodoLancamentoEscolaAberta />}
+        />
+        <Route
+          path="/medicao-inicial/detalhamento-do-lancamento"
+          element={<div>Detalhamento do Lançamento</div>}
+        />
+      </Routes>
+      <ToastContainer />
+    </MemoryRouter>,
+  );
+
 describe("PeriodoLancamentoEscolaAberta", () => {
   beforeEach(() => {
     mock.reset();
@@ -640,6 +673,162 @@ describe("PeriodoLancamentoEscolaAberta", () => {
           dia: "07",
           valor: "50",
           nome_campo: "participantes",
+          categoria_medicao: 1,
+        }),
+      ]),
+    );
+  });
+
+  it("no fluxo de correção, exibe o motivo e libera somente os dias retornados", async () => {
+    mock
+      .onGet("/medicao-inicial/dias-para-corrigir/")
+      .reply(200, [
+        { dia: "05", categoria_medicao: 1, medicao: "uuid-medicao" },
+      ]);
+    mock.onGet("/medicao-inicial/valores-medicao/").reply(200, [
+      {
+        nome_campo: "lanche",
+        dia: "05",
+        valor: "10",
+        categoria_medicao: 1,
+        medicao_uuid: "uuid-medicao",
+      },
+      {
+        nome_campo: "lanche",
+        dia: "07",
+        valor: "8",
+        categoria_medicao: 1,
+        medicao_uuid: "uuid-medicao",
+      },
+    ]);
+
+    renderFluxoCorrecao();
+    await screen.findByText("Participantes");
+
+    expect(
+      screen.getByText("Correções solicitadas pela DRE:"),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const inputDiaLiberado = await screen.findByTestId(
+      "lanche__dia_05__categoria_1",
+    );
+    const inputDiaBloqueado = screen.getByTestId("lanche__dia_07__categoria_1");
+
+    expect(inputDiaLiberado).not.toBeDisabled();
+    expect(inputDiaBloqueado).toBeDisabled();
+    expect(screen.getByText("Salvar Correções")).toBeInTheDocument();
+    expect(screen.queryByText("Salvar Lançamentos")).not.toBeInTheDocument();
+  });
+
+  it("no fluxo de correção, confirma no modal e envia os valores corrigidos", async () => {
+    let payloadCorrecao;
+
+    mock
+      .onGet("/medicao-inicial/dias-para-corrigir/")
+      .reply(200, [
+        { dia: "05", categoria_medicao: 1, medicao: "uuid-medicao" },
+      ]);
+    mock.onGet("/medicao-inicial/valores-medicao/").reply(200, [
+      {
+        nome_campo: "lanche",
+        dia: "05",
+        valor: "10",
+        categoria_medicao: 1,
+        medicao_uuid: "uuid-medicao",
+      },
+    ]);
+    mock
+      .onPatch("/medicao-inicial/medicao/uuid-medicao/escola-corrige-medicao/")
+      .reply((config) => {
+        payloadCorrecao = JSON.parse(config.data);
+        return [200, { valores_medicao: [] }];
+      });
+
+    renderFluxoCorrecao();
+    await screen.findByText("Participantes");
+
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const inputLanche = await screen.findByTestId(
+      "lanche__dia_05__categoria_1",
+    );
+    fireEvent.change(inputLanche, { target: { value: "12" } });
+
+    fireEvent.click(screen.getByText("Salvar Correções"));
+
+    expect(
+      await screen.findByText(
+        "Deseja salvar as correções realizadas no Período Escola Aberta?",
+      ),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByText("Sim"));
+
+    await waitFor(() => {
+      expect(payloadCorrecao).toBeTruthy();
+    });
+
+    expect(payloadCorrecao).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dia: "05",
+          valor: "12",
+          nome_campo: "lanche",
+          categoria_medicao: 1,
+          tipo_alimentacao: "uuid-lanche",
+        }),
+      ]),
+    );
+    expect(
+      payloadCorrecao.find((valor) => valor.nome_campo === "participantes"),
+    ).toBeUndefined();
+
+    expect(
+      await screen.findByText("Detalhamento do Lançamento"),
+    ).toBeInTheDocument();
+  });
+
+  it("no fluxo de correção, usa a medição dos dias liberados quando não há valores salvos", async () => {
+    let payloadCorrecao;
+
+    mock
+      .onGet("/medicao-inicial/dias-para-corrigir/")
+      .reply(200, [
+        { dia: "05", categoria_medicao: 1, medicao: "uuid-medicao" },
+      ]);
+    mock.onGet("/medicao-inicial/valores-medicao/").reply(200, []);
+    mock
+      .onPatch("/medicao-inicial/medicao/uuid-medicao/escola-corrige-medicao/")
+      .reply((config) => {
+        payloadCorrecao = JSON.parse(config.data);
+        return [200, { valores_medicao: [] }];
+      });
+
+    renderFluxoCorrecao();
+    await screen.findByText("Participantes");
+
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const inputLanche = await screen.findByTestId(
+      "lanche__dia_05__categoria_1",
+    );
+    fireEvent.change(inputLanche, { target: { value: "7" } });
+
+    fireEvent.click(screen.getByText("Salvar Correções"));
+    fireEvent.click(await screen.findByText("Sim"));
+
+    await waitFor(() => {
+      expect(payloadCorrecao).toBeTruthy();
+    });
+
+    expect(payloadCorrecao).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dia: "05",
+          valor: "7",
+          nome_campo: "lanche",
           categoria_medicao: 1,
         }),
       ]),
