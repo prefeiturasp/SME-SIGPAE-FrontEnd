@@ -55,6 +55,16 @@ const renderComponente = () =>
     </MemoryRouter>,
   );
 
+const renderSomenteLeitura = () =>
+  render(
+    <MemoryRouter
+      future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+    >
+      <PeriodoLancamentoEscolaAberta solicitacao={solicitacao} somenteLeitura />
+      <ToastContainer />
+    </MemoryRouter>,
+  );
+
 const renderComRotas = () =>
   render(
     <MemoryRouter
@@ -90,7 +100,7 @@ describe("PeriodoLancamentoEscolaAberta", () => {
     mock.onGet("/escola-aberta/por-escola/").reply(200, cadastro);
     mock
       .onGet("/medicao-inicial/categorias-medicao/")
-      .reply(200, [{ id: 1, nome: "ALIMENTAÇÃO" }]);
+      .reply(200, [{ id: 1, uuid: "uuid-categoria", nome: "ALIMENTAÇÃO" }]);
     mock.onGet("/medicao-inicial/valores-medicao/").reply(200, []);
   });
 
@@ -114,6 +124,130 @@ describe("PeriodoLancamentoEscolaAberta", () => {
     expect(screen.getAllByDisplayValue("Mês anterior").length).toBeGreaterThan(
       0,
     );
+  });
+
+  it("renderiza em modo somente leitura, sem ações de edição", async () => {
+    renderSomenteLeitura();
+    await screen.findByText("Participantes");
+
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const inputLanche = await screen.findByTestId(
+      "lanche__dia_05__categoria_1",
+    );
+
+    expect(inputLanche).toBeDisabled();
+    expect(screen.queryByText("Salvar Lançamentos")).not.toBeInTheDocument();
+    expect(screen.queryByText("Voltar")).not.toBeInTheDocument();
+    expect(screen.queryByText("Mês do Lançamento")).not.toBeInTheDocument();
+    expect(screen.queryByText("Período de Lançamento")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Legenda das Informações:"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByDisplayValue("Outubro / 2026"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByText(
+        "Semanas do Período para Lançamento da Medição Inicial",
+      ),
+    ).not.toBeInTheDocument();
+    expect(screen.getByText("Participantes").closest(".card")).toBeNull();
+  });
+
+  it("exibe checkboxes no modo correção e notifica a seleção do dia", async () => {
+    const onChangeDiaCorrecao = jest.fn();
+
+    render(
+      <MemoryRouter
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <PeriodoLancamentoEscolaAberta
+          solicitacao={solicitacao}
+          somenteLeitura
+          modoCorrecao
+          onChangeDiaCorrecao={onChangeDiaCorrecao}
+        />
+        <ToastContainer />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Participantes");
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const checkbox = await screen.findByTestId("ckbox-escola-aberta-dia-05");
+    fireEvent.click(checkbox);
+
+    expect(onChangeDiaCorrecao).toHaveBeenCalledWith(
+      {
+        dia: "05",
+        categoria_medicao_uuid: "uuid-categoria",
+        uuids: [],
+      },
+      true,
+    );
+  });
+
+  it("destaca em vermelho o dia selecionado para correção", async () => {
+    render(
+      <MemoryRouter
+        future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
+      >
+        <PeriodoLancamentoEscolaAberta
+          solicitacao={solicitacao}
+          somenteLeitura
+          modoCorrecao
+          diasParaCorrecao={[{ dia: "05" }]}
+        />
+        <ToastContainer />
+      </MemoryRouter>,
+    );
+
+    await screen.findByText("Participantes");
+    fireEvent.click(screen.getByText("Semana 2"));
+
+    const inputLanche = await screen.findByTestId(
+      "lanche__dia_05__categoria_1",
+    );
+
+    expect(
+      inputLanche.closest(".dia-selecionado-correcao"),
+    ).toBeInTheDocument();
+    expect(
+      screen
+        .getByTestId("ckbox-escola-aberta-dia-05")
+        .closest(".dia-selecionado-correcao"),
+    ).toBeInTheDocument();
+    expect(screen.getByTestId("observacao-escola-aberta-05")).not.toHaveClass(
+      "dia-selecionado-correcao",
+    );
+  });
+
+  it("não exibe a última atualização no modo somente leitura", async () => {
+    mock.reset();
+    mock.onGet("/escola-aberta/por-escola/").reply(200, cadastro);
+    mock
+      .onGet("/medicao-inicial/categorias-medicao/")
+      .reply(200, [{ id: 1, uuid: "uuid-categoria", nome: "ALIMENTAÇÃO" }]);
+    mock.onGet("/medicao-inicial/valores-medicao/").reply(200, [
+      {
+        nome_campo: "lanche",
+        dia: "05",
+        valor: "10",
+        categoria_medicao: 1,
+        medicao_uuid: "uuid-medicao",
+        medicao_alterado_em: "11/11/2026, às 15:18:23",
+      },
+    ]);
+
+    renderSomenteLeitura();
+    await screen.findByText("Participantes");
+
+    expect(
+      screen.queryByText(
+        "Lançamento do período Escola Aberta salvo em 11/11/2026, às 15:18:23",
+      ),
+    ).not.toBeInTheDocument();
   });
 
   it("habilita somente as datas previstas no cadastro de Escola Aberta", async () => {
