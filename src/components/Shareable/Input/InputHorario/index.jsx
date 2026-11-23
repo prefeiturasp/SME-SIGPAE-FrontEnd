@@ -1,6 +1,6 @@
 import React from "react";
 import { ConfigProvider, TimePicker } from "antd";
-import portuguesBrasil from "antd/es/locale/pt_BR";
+import localePortuguesBrasil from "antd/lib/locale/pt_BR";
 import { InputErroMensagem } from "../InputErroMensagem";
 import { HelpText } from "../../../Shareable/HelpText";
 import TooltipIcone from "../../TooltipIcone";
@@ -11,6 +11,7 @@ import dayjs from "dayjs";
 import customParseFormat from "dayjs/plugin/customParseFormat";
 import { ENVIRONMENT } from "src/constants/config";
 
+const portuguesBrasil = localePortuguesBrasil.default ?? localePortuguesBrasil;
 const HABILITAR_CORRECAO_HORARIO = !ENVIRONMENT.includes("production");
 
 if (HABILITAR_CORRECAO_HORARIO) {
