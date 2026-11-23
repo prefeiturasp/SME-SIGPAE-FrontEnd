@@ -82,19 +82,17 @@ export const HistoricoCorrecaoSolicitada = ({ ...props }) => {
                                             </p>
                                             <p>
                                               <b>Dias:</b>{" "}
-                                              {semana.dias
-                                                .map((dia) => dia)
-                                                .join(", ")}
+                                              {semana.dias.join(", ")}
                                             </p>
                                           </div>
                                         );
-                                      }
+                                      },
                                     )}
                                   </div>
                                 </div>
                               </Fragment>
                             );
-                          }
+                          },
                         )}
                       </td>
                       <td className="col-3">

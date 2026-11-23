@@ -69,6 +69,10 @@ const obterSolicitacaoDaUrl = (location, solicitacaoParam) => {
 const normalizarObservacao = (valor) =>
   ["<p></p>\n", "<p></p>", "", null, undefined].includes(valor) ? 0 : valor;
 
+const criarValidadorLinha =
+  (nomeLinha, numParticipantes, obrigatorio) => (value) =>
+    validarValorAlimentacao(nomeLinha, value, numParticipantes, obrigatorio);
+
 export const PeriodoLancamentoEscolaAberta = ({
   solicitacao: solicitacaoParam = null,
   somenteLeitura = false,
@@ -270,14 +274,6 @@ export const PeriodoLancamentoEscolaAberta = ({
 
   const obterMedicaoUuidAtual = () =>
     obterMedicaoUuid(valoresSalvos) || diasLiberadosCorrecao[0]?.medicao;
-
-  const validarCampoAlimentacao = (linha, coluna) => (value) =>
-    validarValorAlimentacao(
-      linha.name,
-      value,
-      dados.cadastro.num_participantes,
-      ehFluxoCorrecao && coluna.habilitado,
-    );
 
   const salvarObservacao = async () => {
     if (!observacaoSelecionada || !dados) {
@@ -851,9 +847,10 @@ export const PeriodoLancamentoEscolaAberta = ({
                                     somenteLeitura || !coluna.habilitado
                                   }
                                   apenasNumeros
-                                  validate={validarCampoAlimentacao(
-                                    linha,
-                                    coluna,
+                                  validate={criarValidadorLinha(
+                                    linha.name,
+                                    dados.cadastro.num_participantes,
+                                    ehFluxoCorrecao && coluna.habilitado,
                                   )}
                                 />
                               </div>

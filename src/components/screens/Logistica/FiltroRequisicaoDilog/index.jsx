@@ -62,21 +62,21 @@ const FiltroRequisicaoDilog = ({ initialValues }) => {
 
   useEffect(() => {
     async function fetchData() {
-      Promise.all([getNomesDistribuidores(), getNumerosRequisicoes()]).then(
-        ([distribuidores, requisicoes]) => {
-          dispatch({
-            type: "popularDados",
-            payload: {
-              distribuidores: distribuidores.data.results.map(
-                (el) => el.nome_fantasia
-              ),
-              requisicoes: requisicoes.data.results.map(
-                (el) => el.numero_solicitacao
-              ),
-            },
-          });
-        }
-      );
+      const [distribuidores, requisicoes] = await Promise.all([
+        getNomesDistribuidores(),
+        getNumerosRequisicoes(),
+      ]);
+      dispatch({
+        type: "popularDados",
+        payload: {
+          distribuidores: distribuidores.data.results.map(
+            (el) => el.nome_fantasia,
+          ),
+          requisicoes: requisicoes.data.results.map(
+            (el) => el.numero_solicitacao,
+          ),
+        },
+      });
     }
     fetchData();
   }, []);

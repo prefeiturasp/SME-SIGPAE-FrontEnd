@@ -151,6 +151,38 @@ const obterQuantidadeAminoacidos = (logs, dia) =>
       log.classificacao.toUpperCase().includes("AMINOÁCIDOS"),
   )?.quantidade || 0;
 
+const obterQuantidadeAminoacidosPorAba = (logs, dia, alunosTabSelecionada) => {
+  const logsDaAba = logs.filter(
+    (log) =>
+      log.infantil_ou_fundamental !== "N/A" &&
+      ALUNOS_EMEBS[log.infantil_ou_fundamental].key === alunosTabSelecionada,
+  );
+  return obterQuantidadeAminoacidos(logsDaAba, dia);
+};
+
+const preencherValoresForaDoMes = ({
+  grupos,
+  diasSemana,
+  mesAno,
+  categoriaId,
+  destino,
+}) => {
+  grupos.filter(Boolean).forEach((grupo) => {
+    grupo.forEach((tipo) => {
+      for (const { dia, mes, ano } of diasSemana) {
+        const result = verificarMesAnteriorOuPosterior(
+          { dia, mes, ano },
+          mesAno,
+        );
+        if (result) {
+          destino[`${tipo.name}__dia_${dia}__categoria_${categoriaId}`] =
+            result;
+        }
+      }
+    });
+  });
+};
+
 const filtrarObservacoesDoDia = (valores, categoriaId, dia) =>
   valores.filter(
     (valor) =>
@@ -1599,20 +1631,11 @@ export default () => {
                     `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
                   ] = `${
                     logFiltrado.quantidade +
-                    (logQtdDietasAutorizadas
-                      .filter(
-                        (log) =>
-                          log.infantil_ou_fundamental !== "N/A" &&
-                          ALUNOS_EMEBS[log.infantil_ou_fundamental].key ===
-                            alunosTabSelecionada,
-                      )
-                      .find(
-                        (log) =>
-                          logFiltrado.dia === log.dia &&
-                          log.classificacao
-                            .toUpperCase()
-                            .includes("AMINOÁCIDOS"),
-                      )?.quantidade || 0)
+                    obterQuantidadeAminoacidosPorAba(
+                      logQtdDietasAutorizadas,
+                      logFiltrado.dia,
+                      alunosTabSelecionada,
+                    )
                   }`),
               );
 
@@ -1800,29 +1823,18 @@ export default () => {
           (rowsDietas ||
             rowsSolicitacoesAlimentacao ||
             tiposAlimentacaoEtecFormatadas) &&
-          [
-            tiposAlimentacaoFormatadas,
-            rowsDietas,
-            rowsSolicitacoesAlimentacao,
-            tiposAlimentacaoEtecFormatadas,
-          ].forEach(
-            (each) =>
-              each &&
-              each.forEach((tipo) => {
-                for (let { dia, mes, ano } of diasSemana) {
-                  const dataCompleta = { dia, mes, ano };
-                  let result = verificarMesAnteriorOuPosterior(
-                    dataCompleta,
-                    mesAno,
-                  );
-                  if (result) {
-                    dadosValoresForaDoMes[
-                      `${tipo.name}__dia_${dia}__categoria_${categoria.id}`
-                    ] = result;
-                  }
-                }
-              }),
-          );
+          preencherValoresForaDoMes({
+            grupos: [
+              tiposAlimentacaoFormatadas,
+              rowsDietas,
+              rowsSolicitacoesAlimentacao,
+              tiposAlimentacaoEtecFormatadas,
+            ],
+            diasSemana,
+            mesAno,
+            categoriaId: categoria.id,
+            destino: dadosValoresForaDoMes,
+          });
 
         if (escolaEhEMEBS()) {
           valoresMedicao &&
@@ -2976,7 +2988,7 @@ export default () => {
         }
       }
 
-      return validacoesTabelasDietas(
+      return validacoesTabelasDietas({
         categoriasDeMedicao,
         rowName,
         dia,
@@ -2984,12 +2996,12 @@ export default () => {
         value,
         allValues,
         location,
-        valoresPeriodosLancamentos[0]?.medicao_uuid,
+        medicaoUuid: valoresPeriodosLancamentos[0]?.medicao_uuid,
         validacaoDiaLetivo,
         dadosValoresInclusoesAutorizadasState,
         inclusoesAutorizadas,
         alteracoesAlimentacaoAutorizadas,
-      );
+      });
     };
 
   const classNameFieldTabelaAlimentacao = (

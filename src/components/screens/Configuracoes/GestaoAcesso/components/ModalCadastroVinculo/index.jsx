@@ -106,47 +106,54 @@ const ModalCadastroVinculo = ({
     setSubdivisoes(options_subs);
   };
 
-  const buscaEOL = async (form, values) => {
-    let response = await getDadosUsuarioEOLCompleto(values.registro_funcional);
-
-    if (response.status === 200) {
-      const usuarioEOL = response.data;
-      if (diretor_escola) {
-        const codigo_eol_unidade =
-          meusDados.vinculo_atual.instituicao.codigo_eol;
-        if (codigo_eol_unidade !== usuarioEOL.codigo_eol_unidade) {
-          return toastError("RF não pertence a sua unidade!");
-        }
-      }
-      form.change(
-        "nome_servidor",
-        usuarioEOL.nome ? usuarioEOL.nome : undefined,
-      );
-      form.change(
-        "cargo_servidor",
-        usuarioEOL.cargo ? usuarioEOL.cargo : undefined,
-      );
-      form.change(
-        "email_servidor",
-        usuarioEOL.email ? usuarioEOL.email : setDesabilitaEmail(false),
-      );
-      form.change("cpf", usuarioEOL.cpf);
-      form.change(
-        "cpf_servidor",
-        usuarioEOL.cpf ? formataCPFCensurado(usuarioEOL.cpf) : undefined,
-      );
-      form.change("codigo_eol_unidade", usuarioEOL.codigo_eol_unidade);
-      form.change("nome_escola", usuarioEOL.nome_escola);
-
-      let t = document.getElementById("inputRF");
-      t.blur();
-      t.focus();
-      setRfBuscado(true);
+  const preencherCamposUsuarioEOL = (form, usuarioEOL) => {
+    let emailServidor;
+    if (usuarioEOL.email) {
+      emailServidor = usuarioEOL.email;
     } else {
+      setDesabilitaEmail(false);
+      emailServidor = undefined;
+    }
+
+    form.change("nome_servidor", usuarioEOL.nome || undefined);
+    form.change("cargo_servidor", usuarioEOL.cargo || undefined);
+    form.change("email_servidor", emailServidor);
+    form.change("cpf", usuarioEOL.cpf);
+    form.change(
+      "cpf_servidor",
+      usuarioEOL.cpf ? formataCPFCensurado(usuarioEOL.cpf) : undefined,
+    );
+    form.change("codigo_eol_unidade", usuarioEOL.codigo_eol_unidade);
+    form.change("nome_escola", usuarioEOL.nome_escola);
+  };
+
+  const buscaEOL = async (form, values) => {
+    const response = await getDadosUsuarioEOLCompleto(
+      values.registro_funcional,
+    );
+
+    if (response.status !== 200) {
       if (values.registro_funcional) {
         toastError(getError(response.data));
       }
+      return;
     }
+
+    const usuarioEOL = response.data;
+    if (
+      diretor_escola &&
+      meusDados.vinculo_atual.instituicao.codigo_eol !==
+        usuarioEOL.codigo_eol_unidade
+    ) {
+      return toastError("RF não pertence a sua unidade!");
+    }
+
+    preencherCamposUsuarioEOL(form, usuarioEOL);
+
+    const inputRF = document.getElementById("inputRF");
+    inputRF.blur();
+    inputRF.focus();
+    setRfBuscado(true);
   };
 
   const buscaEOLFuncionarioUnidadeParceira = async (values, form) => {
