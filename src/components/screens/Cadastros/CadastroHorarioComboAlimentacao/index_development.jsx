@@ -11,7 +11,7 @@ import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
-import { acionaComEnterOuEspaco, getError } from "src/helpers/utilities";
+import { getError } from "src/helpers/utilities";
 import {
   postHorariosCombosPorEscola,
   putHorariosCombosPorEscola,
@@ -26,22 +26,15 @@ class CadastroHorarioComboAlimentacao extends Component {
       vinculosDeHorarios: null,
       salvando: false,
       meusDados: null,
-      exibirRelatorio: null,
     };
   }
 
   componentDidUpdate(prevProps) {
     const { vinculosDeHorarios, meusDados } = this.props;
     if (prevProps.vinculosDeHorarios !== vinculosDeHorarios) {
-      const todosOsHorariosSalvos =
-        vinculosDeHorarios.length > 0 &&
-        vinculosDeHorarios.every((vinculo) =>
-          vinculo.horarios_alimentacao.every((horario) => horario.uuid),
-        );
       this.setState({
         vinculosDeHorarios,
         meusDados,
-        exibirRelatorio: todosOsHorariosSalvos,
       });
     }
   }
@@ -168,7 +161,6 @@ class CadastroHorarioComboAlimentacao extends Component {
         }
       }
 
-      this.setState({ exibirRelatorio: true });
       toastSuccess("Horários de alimentação salvos com sucesso.");
     } catch (erro) {
       toastError(erro.message);
@@ -177,32 +169,8 @@ class CadastroHorarioComboAlimentacao extends Component {
     }
   };
 
-  detalhesPeriodo = (index, ativo) => {
-    let { vinculosDeHorarios } = this.state;
-    vinculosDeHorarios.forEach((vinculo, indice) => {
-      if (index === indice) {
-        vinculo.ativo = !ativo;
-      } else {
-        vinculo.ativo = false;
-      }
-    });
-    this.setState({ vinculosDeHorarios });
-  };
-
-  getPeriodoHorario = () => {
-    let { vinculosDeHorarios } = this.state;
-    vinculosDeHorarios.forEach((vinculo) => {
-      vinculo.ativo = false;
-    });
-    this.setState({
-      exibirRelatorio: false,
-      vinculosDeHorarios,
-    });
-  };
-
   render() {
-    const { vinculosDeHorarios, salvando, meusDados, exibirRelatorio } =
-      this.state;
+    const { vinculosDeHorarios, salvando, meusDados } = this.state;
     const { naoPermitido, erroConsultaPermissoes } = this.props;
 
     if (erroConsultaPermissoes) {
@@ -236,101 +204,6 @@ class CadastroHorarioComboAlimentacao extends Component {
       ) : (
         <div>Voce não tem permissão</div>
       )
-    ) : exibirRelatorio ? (
-      <section className="card mt-3">
-        <main className="grid-relatorio">
-          <header>Resumo do cadastro</header>
-
-          <article>
-            <nav className="tipo-periodos">Tipos de períodos</nav>
-            <section>
-              {vinculosDeHorarios.map((element, index) => {
-                return (
-                  <Fragment key={index}>
-                    <div className={`teste ${element.ativo && "ativo"}`}>
-                      <div className="periodo-escolar">
-                        {element.periodo_escolar.nome}
-                      </div>
-                      <div className="icons-action">
-                        {element.ativo ? (
-                          <Fragment>
-                            <i
-                              className="fas fa-pen"
-                              role="button"
-                              tabIndex={0}
-                              aria-label="Editar horários do período"
-                              onClick={() => this.getPeriodoHorario()}
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.getPeriodoHorario(),
-                                )
-                              }
-                            />
-                            <i
-                              className="fas fa-angle-up"
-                              role="button"
-                              tabIndex={0}
-                              aria-expanded={true}
-                              aria-label="Recolher detalhes do período"
-                              onClick={() =>
-                                this.detalhesPeriodo(index, element.ativo)
-                              }
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.detalhesPeriodo(index, element.ativo),
-                                )
-                              }
-                            />
-                          </Fragment>
-                        ) : (
-                          <Fragment>
-                            <i />
-                            <i
-                              className="fas fa-angle-down"
-                              role="button"
-                              tabIndex={0}
-                              aria-expanded={false}
-                              aria-label="Exibir detalhes do período"
-                              onClick={() =>
-                                this.detalhesPeriodo(index, element.ativo)
-                              }
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.detalhesPeriodo(index, element.ativo),
-                                )
-                              }
-                            />
-                          </Fragment>
-                        )}
-                      </div>
-                    </div>
-                    {element.ativo && (
-                      <main
-                        className={`grid-conteudo-periodo ${
-                          element.ativo && "ativo-conteudo"
-                        }`}
-                      >
-                        <nav>Tipos de alimentos atuais</nav>
-                        <nav>Horário Inicio</nav>
-                        <nav>Horário Término</nav>
-                        {element.horarios_alimentacao.map((horario, index) => {
-                          return (
-                            <Fragment key={index}>
-                              <div>{horario.label}</div>
-                              <div>{horario.hora_inicial.substring(0, 5)}</div>
-                              <div>{horario.hora_final.substring(0, 5)}</div>
-                            </Fragment>
-                          );
-                        })}
-                      </main>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </section>
-          </article>
-        </main>
-      </section>
     ) : (
       <form
         className="card mt-3"
