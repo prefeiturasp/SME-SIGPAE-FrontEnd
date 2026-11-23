@@ -50,7 +50,7 @@ import {
   obterTextoForaDoMes,
   textoBotaoObservacao,
   validarLancamentos,
-  validarValor,
+  validarValorAlimentacao,
 } from "./helper";
 
 const obterSolicitacaoDaUrl = (location, solicitacaoParam) => {
@@ -250,8 +250,34 @@ export const PeriodoLancamentoEscolaAberta = ({
       };
     });
 
+  const correcaoPossuiCampoVazio = (values = formValues) => {
+    if (!ehFluxoCorrecao || !dados) {
+      return false;
+    }
+
+    return diasLiberadosCorrecao
+      .filter(
+        (diaCorrecao) =>
+          String(diaCorrecao.categoria_medicao) === String(dados.categoriaId),
+      )
+      .some(({ dia }) =>
+        dados.linhas.some((linha) => {
+          const chave = `${linha.name}__dia_${dia}__categoria_${dados.categoriaId}`;
+          return [undefined, null, ""].includes(values[chave]);
+        }),
+      );
+  };
+
   const obterMedicaoUuidAtual = () =>
     obterMedicaoUuid(valoresSalvos) || diasLiberadosCorrecao[0]?.medicao;
+
+  const validarCampoAlimentacao = (linha, coluna) => (value) =>
+    validarValorAlimentacao(
+      linha.name,
+      value,
+      dados.cadastro.num_participantes,
+      ehFluxoCorrecao && coluna.habilitado,
+    );
 
   const salvarObservacao = async () => {
     if (!observacaoSelecionada || !dados) {
@@ -313,6 +339,7 @@ export const PeriodoLancamentoEscolaAberta = ({
       dados.linhas,
       dados.categoriaId,
       dados.cadastro.num_participantes,
+      ehFluxoCorrecao,
     );
 
     if (erros.length) {
@@ -586,6 +613,9 @@ export const PeriodoLancamentoEscolaAberta = ({
       onSubmit={() => {}}
       render={({ form, values }) => {
         formRef.current = form;
+        const camposObrigatoriosVazios = correcaoPossuiCampoVazio(values);
+        const possuiErros =
+          Object.keys(formErrors).length > 0 || camposObrigatoriosVazios;
 
         return (
           <ContainerFormulario>
@@ -821,13 +851,10 @@ export const PeriodoLancamentoEscolaAberta = ({
                                     somenteLeitura || !coluna.habilitado
                                   }
                                   apenasNumeros
-                                  validate={(value) =>
-                                    validarValor(
-                                      linha.name,
-                                      value,
-                                      dados.cadastro.num_participantes,
-                                    )
-                                  }
+                                  validate={validarCampoAlimentacao(
+                                    linha,
+                                    coluna,
+                                  )}
                                 />
                               </div>
                             )}
@@ -901,10 +928,8 @@ export const PeriodoLancamentoEscolaAberta = ({
                     }
                     type={BUTTON_TYPE.BUTTON}
                     style={BUTTON_STYLE.GREEN}
-                    disabled={salvando || Object.keys(formErrors).length > 0}
-                    exibirTooltip={
-                      !salvando && Object.keys(formErrors).length > 0
-                    }
+                    disabled={salvando || possuiErros}
+                    exibirTooltip={!salvando && possuiErros}
                     tooltipTitulo="Existem campos a serem corrigidos. Realize as correções para salvar."
                     classTooltip="icone-info-invalid"
                     onClick={() => {
