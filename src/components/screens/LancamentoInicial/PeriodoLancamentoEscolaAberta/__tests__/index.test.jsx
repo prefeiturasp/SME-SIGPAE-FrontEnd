@@ -784,6 +784,11 @@ describe("PeriodoLancamentoEscolaAberta", () => {
     expect(
       payloadCorrecao.find((valor) => valor.nome_campo === "participantes"),
     ).toBeUndefined();
+    expect(
+      payloadCorrecao.find(
+        (valor) => valor.nome_campo === "observacoes" && valor.valor === "-1",
+      ),
+    ).toBeUndefined();
 
     expect(
       await screen.findByText("Detalhamento do Lançamento"),

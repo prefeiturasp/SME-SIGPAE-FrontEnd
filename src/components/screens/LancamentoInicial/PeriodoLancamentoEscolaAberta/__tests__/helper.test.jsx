@@ -291,4 +291,35 @@ describe("PeriodoLancamentoEscolaAberta helper", () => {
       ]),
     );
   });
+
+  it("não envia remoção de observações quando solicitado", () => {
+    const linhas = montarLinhasTiposAlimentacao(cadastro.tipos_alimentacao);
+    const payload = montarPayload({
+      solicitacaoUuid: "uuid-solicitacao",
+      categoriaId: 1,
+      values: {
+        lanche__dia_05__categoria_1: "10",
+      },
+      colunasHabilitadas: [{ dia: "05" }],
+      linhas,
+      numParticipantes: 50,
+      incluirRemocoes: true,
+      incluirRemocoesObservacoes: false,
+    });
+
+    expect(
+      payload.valores_medicao.find(
+        (valor) => valor.nome_campo === "observacoes" && valor.valor === "-1",
+      ),
+    ).toBeUndefined();
+    expect(payload.valores_medicao).toEqual(
+      expect.arrayContaining([
+        expect.objectContaining({
+          dia: "05",
+          valor: "-1",
+          nome_campo: "lanche_4h",
+        }),
+      ]),
+    );
+  });
 });
