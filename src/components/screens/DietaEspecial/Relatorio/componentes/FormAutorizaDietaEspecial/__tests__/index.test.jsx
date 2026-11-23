@@ -20,7 +20,9 @@ import {
   atualizaDietaEspecial,
 } from "src/services/dietaEspecial.service";
 import { getMotivosNegacaoDietaEspecial } from "src/services/painelNutricionista.service";
-import FormAutorizaDietaEspecial from "src/components/screens/DietaEspecial/Relatorio/componentes/FormAutorizaDietaEspecial";
+import FormAutorizaDietaEspecial, {
+  normalizarPayloadAutorizacao,
+} from "src/components/screens/DietaEspecial/Relatorio/componentes/FormAutorizaDietaEspecial";
 import {
   toastError,
   toastSuccess,
@@ -305,5 +307,32 @@ describe("Test <Relatorio> - Dieta Especial - Solicitação de Inclusão - Visã
       target: { value: "Nova orientação" },
     });
     expect(btnRascunho).not.toBeDisabled();
+  });
+});
+
+describe("normalizarPayloadAutorizacao", () => {
+  it("não deve mutar a prop dietaEspecial.nome_protocolo ao remover o item vazio", () => {
+    const dietaEspecial = {
+      nome_protocolo: ["", "ALERGIA - OVO"],
+      tipo_solicitacao: "COMUM",
+    };
+    const values = {};
+
+    normalizarPayloadAutorizacao(values, dietaEspecial);
+
+    expect(values.nome_protocolo).toEqual(["ALERGIA - OVO"]);
+    expect(dietaEspecial.nome_protocolo).toEqual(["", "ALERGIA - OVO"]);
+  });
+
+  it("deve remover data_termino vazia e converter data BR de aluno não matriculado", () => {
+    const semData = { nome_protocolo: ["A"], data_termino: "" };
+    normalizarPayloadAutorizacao(semData, { tipo_solicitacao: "COMUM" });
+    expect("data_termino" in semData).toBe(false);
+
+    const comData = { nome_protocolo: ["A"], data_termino: "31/12/2026" };
+    normalizarPayloadAutorizacao(comData, {
+      tipo_solicitacao: "ALUNO_NAO_MATRICULADO",
+    });
+    expect(comData.data_termino).toBe("2026-12-31");
   });
 });

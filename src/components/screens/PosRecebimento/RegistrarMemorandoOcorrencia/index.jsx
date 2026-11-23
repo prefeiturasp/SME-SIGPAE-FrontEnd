@@ -66,6 +66,8 @@ const RegistrarMemorandoOcorrencia = () => {
     setLoteParaExcluir(null);
   };
 
+  const handleRemoverLote = (index) => () => setLoteParaExcluir(index);
+
   return (
     <Spin tip="Carregando..." spinning={carregando}>
       <div className="card mt-3 card-registrar-memorando-ocorrencia">
@@ -150,7 +152,7 @@ const RegistrarMemorandoOcorrencia = () => {
                                   icon="fas fa-trash"
                                   tooltipExterno="Remover Lote"
                                   dataTestId={`remover-lote-${index}`}
-                                  onClick={() => setLoteParaExcluir(index)}
+                                  onClick={handleRemoverLote(index)}
                                 />
                               </div>
                             )}

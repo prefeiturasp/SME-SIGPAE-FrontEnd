@@ -28,6 +28,66 @@ import { EDITAIS_INVALIDOS } from "src/helpers/gestaoDeProdutos";
 
 import "./style.scss";
 
+const obterUuidsDoNoCategoria = (
+  triggerNode,
+  opcoesProdutosEditais,
+  triggerValue,
+) => {
+  if (triggerNode.props.children.length) {
+    return triggerNode.props.children.map((pe) => pe.key);
+  }
+  return opcoesProdutosEditais
+    .find((op) => op.title === triggerValue)
+    .children.map((child) => child.value);
+};
+
+const alternarSelecaoTodos = (
+  produtosEditaisSelecionados,
+  opcoesProdutosEditais,
+) => {
+  if (produtosEditaisSelecionados.length > 0) {
+    return [];
+  }
+  const checked = [];
+  opcoesProdutosEditais
+    .filter((op) => op.key !== "todos")
+    .forEach((op) => op.children.map((ch) => checked.push(ch.key)));
+  checked.push("todos");
+  return checked;
+};
+
+const aplicarAlteracaoSelecao = (
+  selecionadosAtuais,
+  extra,
+  opcoesProdutosEditais,
+  qtdProdutosGetListaProdutos,
+) => {
+  let resultado = selecionadosAtuais;
+  if (extra.triggerNode && extra.triggerNode.props.todos) {
+    const uuids = obterUuidsDoNoCategoria(
+      extra.triggerNode,
+      opcoesProdutosEditais,
+      extra.triggerValue,
+    );
+    resultado = extra.checked
+      ? resultado.concat(uuids)
+      : resultado.filter((uuid) => !uuids.includes(uuid));
+  } else if (extra.checked) {
+    resultado = resultado.concat([extra.triggerValue]);
+  } else {
+    resultado = resultado.filter((uuid) => !extra.triggerValue.includes(uuid));
+  }
+
+  if (extra.preValue.find((v) => v.value === "todos")) {
+    resultado = resultado.filter((prod) => prod !== "todos");
+  }
+  resultado = [...new Set(resultado)];
+  if (qtdProdutosGetListaProdutos === resultado.length) {
+    resultado.push("todos");
+  }
+  return resultado;
+};
+
 export default ({
   closeModal,
   showModal,
@@ -93,49 +153,20 @@ export default ({
   const onChangeProdutosEditais = (_value, _label, extra) => {
     setErros({ ...erros, produtos: _value.length === 0 });
     if (extra.triggerValue === "todos") {
-      let checked = [];
-      if (produtosEditaisSelecionados.length > 0) {
-        setProdutosEditaisSelecionados([]);
-      } else {
-        opcoesProdutosEditais
-          .filter((op) => op.key !== "todos")
-          .forEach((op) => op.children.map((ch) => checked.push(ch.key)));
-        checked.push("todos");
-        setProdutosEditaisSelecionados(checked);
-      }
+      setProdutosEditaisSelecionados(
+        alternarSelecaoTodos(
+          produtosEditaisSelecionados,
+          opcoesProdutosEditais,
+        ),
+      );
       return;
     }
-    let resultado = produtosEditaisSelecionados;
-    if (extra.triggerNode && extra.triggerNode.props.todos) {
-      let uuids;
-      if (extra.triggerNode.props.children.length) {
-        uuids = extra.triggerNode.props.children.map((pe) => pe.key);
-      } else {
-        uuids = opcoesProdutosEditais
-          .find((op) => op.title === extra.triggerValue)
-          .children.map((child) => child.value);
-      }
-      if (extra.checked) {
-        resultado = resultado.concat(uuids);
-      } else {
-        resultado = resultado.filter((uuid) => !uuids.includes(uuid));
-      }
-    } else {
-      if (extra.checked) {
-        resultado = resultado.concat([extra.triggerValue]);
-      } else {
-        resultado = resultado.filter(
-          (uuid) => !extra.triggerValue.includes(uuid),
-        );
-      }
-    }
-    if (extra.preValue.find((v) => v.value === "todos")) {
-      resultado = resultado.filter((prod) => prod !== "todos");
-    }
-    resultado = [...new Set(resultado)];
-    if (qtdProdutosGetListaProdutos === resultado.length) {
-      resultado.push("todos");
-    }
+    const resultado = aplicarAlteracaoSelecao(
+      produtosEditaisSelecionados,
+      extra,
+      opcoesProdutosEditais,
+      qtdProdutosGetListaProdutos,
+    );
     setProdutosEditaisSelecionados(resultado);
   };
 

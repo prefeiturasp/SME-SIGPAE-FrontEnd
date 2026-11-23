@@ -342,47 +342,51 @@ export const InclusaoDeAlimentacaoCEMEI = ({ ...props }) => {
     refresh(form);
   };
 
-  const fluxoInclusaoContinua = async (values, form) => {
+  const salvarInclusaoContinua = async (values) => {
+    const payload = formatarSubmissaoSolicitacaoContinua(values);
     if (!values.uuid_) {
-      const response = await createInclusaoAlimentacao(
-        formatarSubmissaoSolicitacaoContinua(values),
+      const resposta = await createInclusaoAlimentacao(
+        payload,
         TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
       );
-      if (response.status === HTTP_STATUS.CREATED) {
-        if (values.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedidoInclusaoContinua(
-            response.data.uuid,
-            TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
-            form,
-          );
-        } else {
-          toastSuccess("Solicitação Rascunho criada com sucesso!");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
-    } else {
-      const response = await updateInclusaoAlimentacao(
-        values.uuid_,
-        formatarSubmissaoSolicitacaoContinua(values),
-        TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        if (values.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedidoInclusaoContinua(
-            values.uuid_,
-            TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
-            form,
-          );
-        } else {
-          toastSuccess("Rascunho atualizado com sucesso");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
+      return {
+        resposta,
+        statusEsperado: HTTP_STATUS.CREATED,
+        mensagem: "Solicitação Rascunho criada com sucesso!",
+      };
     }
+
+    const resposta = await updateInclusaoAlimentacao(
+      values.uuid_,
+      payload,
+      TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
+    );
+    return {
+      resposta,
+      statusEsperado: HTTP_STATUS.OK,
+      mensagem: "Rascunho atualizado com sucesso",
+    };
+  };
+
+  const fluxoInclusaoContinua = async (values, form) => {
+    const { resposta, statusEsperado, mensagem } =
+      await salvarInclusaoContinua(values);
+
+    if (resposta.status !== statusEsperado) {
+      toastError(getError(resposta.data));
+      return;
+    }
+
+    if (values.status === STATUS_DRE_A_VALIDAR) {
+      iniciarPedidoInclusaoContinua(
+        values.uuid_ || resposta.data.uuid,
+        TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
+        form,
+      );
+    } else {
+      toastSuccess(mensagem);
+    }
+    refresh(form);
   };
 
   const onSubmit = async (values, form) => {
