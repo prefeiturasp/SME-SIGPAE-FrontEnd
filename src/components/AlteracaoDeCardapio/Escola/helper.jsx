@@ -69,12 +69,16 @@ const formatarDataIsoLocal = (data) => {
 
 const getDaysArray = (start, end) => {
   const datas = [];
-  const cursor = parseDataIsoLocal(start);
+  let cursor = parseDataIsoLocal(start);
   const limite = parseDataIsoLocal(end);
 
   while (cursor <= limite) {
     datas.push(formatarDataIsoLocal(cursor));
-    cursor.setDate(cursor.getDate() + 1);
+    cursor = new Date(
+      cursor.getFullYear(),
+      cursor.getMonth(),
+      cursor.getDate() + 1,
+    );
   }
 
   return datas;

@@ -98,6 +98,19 @@ export const cepCalculator = (
   });
 };
 
+const atualizarDesabilitaEndereco = (
+  setDesabilitaEndereco: React.Dispatch<React.SetStateAction<Array<boolean>>>,
+  index: string,
+  valor: boolean,
+) => {
+  const indice = Number(index);
+  setDesabilitaEndereco((prev) => {
+    const proximo = [...prev];
+    proximo[indice] = valor;
+    return proximo;
+  });
+};
+
 export const buscaCEP = async (
   cep: string,
   values: FichaTecnicaPayload,
@@ -112,21 +125,12 @@ export const buscaCEP = async (
       values[`cidade_fabricante_${index}`] = data.localidade;
       values[`endereco_fabricante_${index}`] = data.logradouro;
       values[`estado_fabricante_${index}`] = data.uf;
-      setDesabilitaEndereco((prev) => {
-        prev[index] = true;
-        return prev;
-      });
+      atualizarDesabilitaEndereco(setDesabilitaEndereco, index, true);
     } else {
-      setDesabilitaEndereco((prev) => {
-        prev[index] = false;
-        return prev;
-      });
+      atualizarDesabilitaEndereco(setDesabilitaEndereco, index, false);
     }
   } catch {
-    setDesabilitaEndereco((prev) => {
-      prev[index] = false;
-      return prev;
-    });
+    atualizarDesabilitaEndereco(setDesabilitaEndereco, index, false);
   }
 };
 

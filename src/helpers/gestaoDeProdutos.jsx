@@ -128,14 +128,10 @@ export const listarCardsPermitidos = () => {
   const perfil = localStorage.getItem("tipo_perfil");
 
   if (perfil === TIPO_PERFIL.GESTAO_PRODUTO) {
-    const cardPendenteHomologacao = Object.assign(
-      {},
-      CARD_PENDENTE_HOMOLOGACAO,
-    );
-    const cardAguardandoAnaliseReclamacao = Object.assign(
-      {},
-      CARD_AGUARDANDO_ANALISE_RECLAMACAO,
-    );
+    const cardPendenteHomologacao = { ...CARD_PENDENTE_HOMOLOGACAO };
+    const cardAguardandoAnaliseReclamacao = {
+      ...CARD_AGUARDANDO_ANALISE_RECLAMACAO,
+    };
     cardAguardandoAnaliseReclamacao.incluir_status.push(
       TERCEIRIZADA_RESPONDEU_RECLAMACAO,
     );
@@ -161,10 +157,9 @@ export const listarCardsPermitidos = () => {
       CARD_NAO_HOMOLOGADOS,
     ];
   } else if ([TIPO_PERFIL.TERCEIRIZADA].includes(perfil)) {
-    const cardAguardandoAnaliseReclamacao = Object.assign(
-      {},
-      CARD_AGUARDANDO_ANALISE_RECLAMACAO,
-    );
+    const cardAguardandoAnaliseReclamacao = {
+      ...CARD_AGUARDANDO_ANALISE_RECLAMACAO,
+    };
     cardAguardandoAnaliseReclamacao.incluir_status.push(
       TERCEIRIZADA_RESPONDEU_RECLAMACAO,
     );
@@ -185,10 +180,9 @@ export const listarCardsPermitidos = () => {
   } else if (
     [TIPO_PERFIL.SUPERVISAO_NUTRICAO, TIPO_PERFIL.ESCOLA].includes(perfil)
   ) {
-    const cardAguardandoAnaliseReclamacao = Object.assign(
-      {},
-      CARD_AGUARDANDO_ANALISE_RECLAMACAO,
-    );
+    const cardAguardandoAnaliseReclamacao = {
+      ...CARD_AGUARDANDO_ANALISE_RECLAMACAO,
+    };
 
     cardAguardandoAnaliseReclamacao.incluir_status.push(
       TERCEIRIZADA_RESPONDEU_RECLAMACAO,
@@ -217,11 +211,10 @@ export const listarCardsPermitidos = () => {
       TIPO_PERFIL.DINUTRE,
     ].includes(perfil)
   ) {
-    const cardHomologados = Object.assign({}, CARD_HOMOLOGADOS);
-    const cardAguardandoAnaliseReclamacao = Object.assign(
-      {},
-      CARD_AGUARDANDO_ANALISE_RECLAMACAO,
-    );
+    const cardHomologados = { ...CARD_HOMOLOGADOS };
+    const cardAguardandoAnaliseReclamacao = {
+      ...CARD_AGUARDANDO_ANALISE_RECLAMACAO,
+    };
 
     cardAguardandoAnaliseReclamacao.incluir_status.push(
       ESCOLA_OU_NUTRICIONISTA_RECLAMOU,
@@ -239,7 +232,7 @@ export const listarCardsPermitidos = () => {
     return listaDeCards;
   }
 
-  const cardHomologados = Object.assign({}, CARD_HOMOLOGADOS);
+  const cardHomologados = { ...CARD_HOMOLOGADOS };
   cardHomologados.incluir_status.push(
     ESCOLA_OU_NUTRICIONISTA_RECLAMOU,
     CODAE_PEDIU_ANALISE_RECLAMACAO,

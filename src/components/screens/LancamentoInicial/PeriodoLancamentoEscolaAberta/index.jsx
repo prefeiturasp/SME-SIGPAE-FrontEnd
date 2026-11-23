@@ -59,6 +59,9 @@ const obterSolicitacaoDaUrl = (location) => {
 const normalizarObservacao = (valor) =>
   ["<p></p>\n", "<p></p>", "", null, undefined].includes(valor) ? 0 : valor;
 
+const criarValidadorLinha = (nomeLinha, numParticipantes) => (value) =>
+  validarValor(nomeLinha, value, numParticipantes);
+
 export const PeriodoLancamentoEscolaAberta = () => {
   const location = useLocation();
   const navigate = useNavigate();
@@ -576,13 +579,10 @@ export const PeriodoLancamentoEscolaAberta = () => {
                                   name={`${linha.name}__dia_${coluna.dia}__categoria_${dados.categoriaId}`}
                                   disabled={!coluna.habilitado}
                                   apenasNumeros
-                                  validate={(value) =>
-                                    validarValor(
-                                      linha.name,
-                                      value,
-                                      dados.cadastro.num_participantes,
-                                    )
-                                  }
+                                  validate={criarValidadorLinha(
+                                    linha.name,
+                                    dados.cadastro.num_participantes,
+                                  )}
                                 />
                               </div>
                             )}

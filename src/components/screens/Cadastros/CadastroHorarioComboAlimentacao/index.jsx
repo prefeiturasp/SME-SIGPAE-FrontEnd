@@ -25,6 +25,26 @@ import {
 } from "./helper";
 import "./style.scss";
 
+const obterClasseCombo = (horarioAlimentacaoAtual, index) => {
+  if (horarioAlimentacaoAtual === index) {
+    return "combo-atual";
+  }
+  if (horarioAlimentacaoAtual > index) {
+    return "combo-passado";
+  }
+  return "proximo-combo";
+};
+
+const obterClasseInputHorario = (horarioAlimentacaoAtual, index) => {
+  if (horarioAlimentacaoAtual === index) {
+    return "combo-ativo";
+  }
+  if (horarioAlimentacaoAtual > index) {
+    return "combo-inativo horario-confirmado";
+  }
+  return "combo-inativo";
+};
+
 class CadastroHorarioComboAlimentacao extends Component {
   constructor(props) {
     super(props);
@@ -303,6 +323,160 @@ class CadastroHorarioComboAlimentacao extends Component {
     });
   };
 
+  renderizarResumo = (vinculosDeHorarios) => (
+    <section className="card mt-3">
+      <main className="grid-relatorio">
+        <header>Resumo do cadastro</header>
+
+        <article>
+          <nav className="tipo-periodos">Tipos de períodos</nav>
+          <section>
+            {vinculosDeHorarios.map((element, index) => (
+              <Fragment
+                key={
+                  element.periodo_escolar.uuid || element.periodo_escolar.nome
+                }
+              >
+                <div className={`teste ${element.ativo && "ativo"}`}>
+                  <div className="periodo-escolar">
+                    {element.periodo_escolar.nome}
+                  </div>
+                  <div className="icons-action">
+                    {element.ativo ? (
+                      <Fragment>
+                        <i
+                          className="fas fa-pen"
+                          role="button"
+                          tabIndex={0}
+                          aria-label="Editar horários do período"
+                          onClick={() => this.getPeriodoHorario(index)}
+                          onKeyDown={(e) =>
+                            acionaComEnterOuEspaco(e, () =>
+                              this.getPeriodoHorario(index),
+                            )
+                          }
+                        />
+                        <i
+                          className="fas fa-angle-up"
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={true}
+                          aria-label="Recolher detalhes do período"
+                          onClick={() =>
+                            this.detalhesPeriodo(index, element.ativo)
+                          }
+                          onKeyDown={(e) =>
+                            acionaComEnterOuEspaco(e, () =>
+                              this.detalhesPeriodo(index, element.ativo),
+                            )
+                          }
+                        />
+                      </Fragment>
+                    ) : (
+                      <Fragment>
+                        <i />
+                        <i
+                          className="fas fa-angle-down"
+                          role="button"
+                          tabIndex={0}
+                          aria-expanded={false}
+                          aria-label="Exibir detalhes do período"
+                          onClick={() =>
+                            this.detalhesPeriodo(index, element.ativo)
+                          }
+                          onKeyDown={(e) =>
+                            acionaComEnterOuEspaco(e, () =>
+                              this.detalhesPeriodo(index, element.ativo),
+                            )
+                          }
+                        />
+                      </Fragment>
+                    )}
+                  </div>
+                </div>
+                {element.ativo && (
+                  <main
+                    className={`grid-conteudo-periodo ${
+                      element.ativo && "ativo-conteudo"
+                    }`}
+                  >
+                    <nav>Tipos de alimentos atuais</nav>
+                    <nav>Horário Inicio</nav>
+                    <nav>Horário Término</nav>
+                    {element.horarios_alimentacao.map((horario) => (
+                      <Fragment key={horario.tipo_alimentacao}>
+                        <div>{horario.label}</div>
+                        <div>{horario.hora_inicial.substring(0, 5)}</div>
+                        <div>{horario.hora_final.substring(0, 5)}</div>
+                      </Fragment>
+                    ))}
+                  </main>
+                )}
+              </Fragment>
+            ))}
+          </section>
+        </article>
+      </main>
+    </section>
+  );
+
+  renderizarBotoesFooter = (
+    vinculosDeHorarios,
+    periodoEscolar,
+    horarioAlimentacaoAtual,
+  ) => {
+    if (
+      !todosOsCamposValidos(
+        vinculosDeHorarios,
+        periodoEscolar,
+        horarioAlimentacaoAtual,
+      )
+    ) {
+      return (
+        <Botao
+          texto={"Confirmar"}
+          disabled={true}
+          type={BUTTON_TYPE.BUTTON}
+          style={BUTTON_STYLE.GREEN_OUTLINE}
+        />
+      );
+    }
+    if (
+      !ultimoHorarioDisponivel(
+        vinculosDeHorarios,
+        periodoEscolar,
+        horarioAlimentacaoAtual,
+      )
+    ) {
+      return (
+        <Botao
+          texto={"Confirmar"}
+          type={BUTTON_TYPE.BUTTON}
+          style={BUTTON_STYLE.GREEN_OUTLINE}
+          onClick={() => this.enviarComboDeHorarios()}
+        />
+      );
+    }
+    if (ultimoPeriodoDaEscola(vinculosDeHorarios, periodoEscolar)) {
+      return (
+        <Botao
+          texto={"Finalizar"}
+          type={BUTTON_TYPE.BUTTON}
+          style={BUTTON_STYLE.GREEN_OUTLINE}
+          onClick={() => this.enviarEFinalizar()}
+        />
+      );
+    }
+    return (
+      <Botao
+        texto={"Próximo"}
+        type={BUTTON_TYPE.BUTTON}
+        style={BUTTON_STYLE.GREEN_OUTLINE}
+        onClick={() => this.enviarETrocaDePeriodo()}
+      />
+    );
+  };
+
   render() {
     const {
       vinculosDeHorarios,
@@ -312,115 +486,25 @@ class CadastroHorarioComboAlimentacao extends Component {
       exibirRelatorio,
       quantidadeAlunos,
     } = this.state;
-    vinculosDeHorarios &&
+    if (vinculosDeHorarios) {
       ultimoHorarioDisponivel(
         vinculosDeHorarios,
         periodoEscolar,
         horarioAlimentacaoAtual,
       );
+    }
     const { naoPermitido } = this.props;
-    return !vinculosDeHorarios ? (
-      !naoPermitido && !meusDados ? (
+    if (!vinculosDeHorarios) {
+      return !naoPermitido && !meusDados ? (
         <div>Carregando...</div>
       ) : (
         <div>Voce não tem permissão</div>
-      )
-    ) : exibirRelatorio ? (
-      <section className="card mt-3">
-        <main className="grid-relatorio">
-          <header>Resumo do cadastro</header>
-
-          <article>
-            <nav className="tipo-periodos">Tipos de períodos</nav>
-            <section>
-              {vinculosDeHorarios.map((element, index) => {
-                return (
-                  <Fragment key={index}>
-                    <div className={`teste ${element.ativo && "ativo"}`}>
-                      <div className="periodo-escolar">
-                        {element.periodo_escolar.nome}
-                      </div>
-                      <div className="icons-action">
-                        {element.ativo ? (
-                          <Fragment>
-                            <i
-                              className="fas fa-pen"
-                              role="button"
-                              tabIndex={0}
-                              aria-label="Editar horários do período"
-                              onClick={() => this.getPeriodoHorario(index)}
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.getPeriodoHorario(index),
-                                )
-                              }
-                            />
-                            <i
-                              className="fas fa-angle-up"
-                              role="button"
-                              tabIndex={0}
-                              aria-expanded={true}
-                              aria-label="Recolher detalhes do período"
-                              onClick={() =>
-                                this.detalhesPeriodo(index, element.ativo)
-                              }
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.detalhesPeriodo(index, element.ativo),
-                                )
-                              }
-                            />
-                          </Fragment>
-                        ) : (
-                          <Fragment>
-                            <i />
-                            <i
-                              className="fas fa-angle-down"
-                              role="button"
-                              tabIndex={0}
-                              aria-expanded={false}
-                              aria-label="Exibir detalhes do período"
-                              onClick={() =>
-                                this.detalhesPeriodo(index, element.ativo)
-                              }
-                              onKeyDown={(e) =>
-                                acionaComEnterOuEspaco(e, () =>
-                                  this.detalhesPeriodo(index, element.ativo),
-                                )
-                              }
-                            />
-                          </Fragment>
-                        )}
-                      </div>
-                    </div>
-                    {element.ativo && (
-                      <main
-                        className={`grid-conteudo-periodo ${
-                          element.ativo && "ativo-conteudo"
-                        }`}
-                      >
-                        <nav>Tipos de alimentos atuais</nav>
-                        <nav>Horário Inicio</nav>
-                        <nav>Horário Término</nav>
-                        {element.horarios_alimentacao.map((horario, index) => {
-                          return (
-                            <Fragment key={index}>
-                              <div>{horario.label}</div>
-                              <div>{horario.hora_inicial.substring(0, 5)}</div>
-                              <div>{horario.hora_final.substring(0, 5)}</div>
-                            </Fragment>
-                          );
-                        })}
-                      </main>
-                    )}
-                  </Fragment>
-                );
-              })}
-            </section>
-          </article>
-        </main>
-      </section>
-    ) : (
+      );
+    }
+    if (exibirRelatorio) {
+      return this.renderizarResumo(vinculosDeHorarios);
+    }
+    return (
       <form className="card mt-3" onSubmit={this.props.handleSubmit}>
         <article className="grid-box">
           <header>Cruzamento das possibilidades</header>
@@ -447,113 +531,63 @@ class CadastroHorarioComboAlimentacao extends Component {
               <nav className="mb-2">Horário Início</nav>
               <nav className="mb-2">Horário de Término </nav>
               {vinculosDeHorarios[periodoEscolar].horarios_alimentacao.map(
-                (horario, index) => {
-                  return (
-                    <Fragment key={index}>
+                (horario, index) => (
+                  // key estável (tipo_alimentacao): horario.uuid muda após o POST e
+                  // remontaria os Fields/TimePickers da linha.
+                  <Fragment key={horario.tipo_alimentacao}>
+                    <div
+                      className={`combo-tipo-alimentacao mb-3 ${obterClasseCombo(
+                        horarioAlimentacaoAtual,
+                        index,
+                      )}`}
+                    >
+                      <nav>{horario.label}</nav>{" "}
                       <div
-                        className={`combo-tipo-alimentacao mb-3
-                        ${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-atual"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-passado"
-                              : "proximo-combo"
-                        }`}
+                        className={
+                          horarioAlimentacaoAtual > index
+                            ? "checado-item-ok"
+                            : ""
+                        }
                       >
-                        <nav>{horario.label}</nav>{" "}
-                        <div
-                          className={
-                            horarioAlimentacaoAtual > index
-                              ? "checado-item-ok"
-                              : ""
-                          }
-                        >
-                          {horarioAlimentacaoAtual > index && (
-                            <i className="fas fa-check" />
-                          )}
-                        </div>
+                        {horarioAlimentacaoAtual > index && (
+                          <i className="fas fa-check" />
+                        )}
                       </div>
-                      <Field
-                        name={`hora_inicial_${index}`}
-                        className={`${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-ativo"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-inativo horario-confirmado"
-                              : "combo-inativo"
-                        }`}
-                        placeholder={"Hora Inicial"}
-                        horaAtual={horario.hora_inicial}
-                        component={InputHorario}
-                        onChange={(date) => this.obterHoraInicio(date)}
-                        disabled={
-                          horarioAlimentacaoAtual !== index ? true : false
-                        }
-                      />
-                      <Field
-                        name={`hora_final_${index}`}
-                        className={`${
-                          horarioAlimentacaoAtual === index
-                            ? "combo-ativo"
-                            : horarioAlimentacaoAtual > index
-                              ? "combo-inativo horario-confirmado"
-                              : "combo-inativo"
-                        }`}
-                        placeholder={"Hora Término"}
-                        horaAtual={horario.hora_final}
-                        component={InputHorario}
-                        onChange={(date) => this.obterHoraFim(date)}
-                        disabled={
-                          horarioAlimentacaoAtual !== index ? true : false
-                        }
-                      />
-                    </Fragment>
-                  );
-                },
+                    </div>
+                    <Field
+                      name={`hora_inicial_${index}`}
+                      className={obterClasseInputHorario(
+                        horarioAlimentacaoAtual,
+                        index,
+                      )}
+                      placeholder={"Hora Inicial"}
+                      horaAtual={horario.hora_inicial}
+                      component={InputHorario}
+                      onChange={(date) => this.obterHoraInicio(date)}
+                      disabled={horarioAlimentacaoAtual !== index}
+                    />
+                    <Field
+                      name={`hora_final_${index}`}
+                      className={obterClasseInputHorario(
+                        horarioAlimentacaoAtual,
+                        index,
+                      )}
+                      placeholder={"Hora Término"}
+                      horaAtual={horario.hora_final}
+                      component={InputHorario}
+                      onChange={(date) => this.obterHoraFim(date)}
+                      disabled={horarioAlimentacaoAtual !== index}
+                    />
+                  </Fragment>
+                ),
               )}
             </article>
           </section>
           <section className="mt-5 footer-botoes">
-            {todosOsCamposValidos(
+            {this.renderizarBotoesFooter(
               vinculosDeHorarios,
               periodoEscolar,
               horarioAlimentacaoAtual,
-            ) ? (
-              ultimoHorarioDisponivel(
-                vinculosDeHorarios,
-                periodoEscolar,
-                horarioAlimentacaoAtual,
-              ) ? (
-                ultimoPeriodoDaEscola(vinculosDeHorarios, periodoEscolar) ? (
-                  <Botao
-                    texto={"Finalizar"}
-                    type={BUTTON_TYPE.BUTTON}
-                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                    onClick={() => this.enviarEFinalizar()}
-                  />
-                ) : (
-                  <Botao
-                    texto={"Próximo"}
-                    type={BUTTON_TYPE.BUTTON}
-                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                    onClick={() => this.enviarETrocaDePeriodo()}
-                  />
-                )
-              ) : (
-                <Botao
-                  texto={"Confirmar"}
-                  type={BUTTON_TYPE.BUTTON}
-                  style={BUTTON_STYLE.GREEN_OUTLINE}
-                  onClick={() => this.enviarComboDeHorarios()}
-                />
-              )
-            ) : (
-              <Botao
-                texto={"Confirmar"}
-                disabled={true}
-                type={BUTTON_TYPE.BUTTON}
-                style={BUTTON_STYLE.GREEN_OUTLINE}
-              />
             )}
           </section>
         </article>

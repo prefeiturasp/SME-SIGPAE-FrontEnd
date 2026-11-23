@@ -58,6 +58,56 @@ import {
 } from "./helper";
 import "./style.scss";
 
+export const normalizarPayloadAutorizacao = (values, dietaEspecial) => {
+  if (!values.nome_protocolo) {
+    // Cópia defensiva: o splice abaixo não pode mutar a prop dietaEspecial.
+    values.nome_protocolo = Array.isArray(dietaEspecial.nome_protocolo)
+      ? [...dietaEspecial.nome_protocolo]
+      : dietaEspecial.nome_protocolo;
+  }
+  const { nome_protocolo, data_termino } = values;
+  if (nome_protocolo && nome_protocolo[0] === "") {
+    nome_protocolo.splice(0, 1);
+  }
+  if (!data_termino) {
+    delete values.data_termino;
+    return;
+  }
+  if (
+    data_termino.includes("/") &&
+    dietaEspecial.tipo_solicitacao ===
+      TIPO_SOLICITACAO_DIETA.ALUNO_NAO_MATRICULADO
+  ) {
+    const data = moment(data_termino, "DD/MM/YYYY");
+    values.data_termino = moment(data).format("YYYY-MM-DD");
+  }
+};
+
+const obterModalConfirmacaoPendente = ({
+  tipoSolicitacao,
+  showAutorizarAlteracaoUEModal,
+  solicitacoesVigentes,
+  showAutorizarModal,
+  editar,
+}) => {
+  if (
+    tipoSolicitacao === TIPO_SOLICITACAO_DIETA.ALTERACAO_UE &&
+    !showAutorizarAlteracaoUEModal
+  ) {
+    return "ALTERACAO_UE";
+  }
+  if (
+    solicitacoesVigentes &&
+    solicitacoesVigentes.length > 0 &&
+    !showAutorizarModal &&
+    !editar &&
+    tipoSolicitacao !== TIPO_SOLICITACAO_DIETA.ALTERACAO_UE
+  ) {
+    return "VIGENTES";
+  }
+  return null;
+};
+
 const FormAutorizaDietaEspecial = ({
   dietaEspecial,
   dietaCopiada,
@@ -209,6 +259,21 @@ const FormAutorizaDietaEspecial = ({
     onAutorizarOuNegar();
   };
 
+  const tratarRespostaAutorizacao = (response) => {
+    if (response.status !== HTTP_STATUS.OK) {
+      toastError("Houve um erro ao autorizar a Dieta Especial");
+      return;
+    }
+    if (
+      dietaEspecial.tipo_solicitacao === TIPO_SOLICITACAO_DIETA.ALTERACAO_UE
+    ) {
+      setShowAutorizarAlteracaoUEModal(false);
+      toastSuccess("Solicitação de alteração de U.E autorizada com sucesso!");
+    } else {
+      toastSuccess(response.data.detail);
+    }
+  };
+
   const onSubmit = async (values_) => {
     const values = deepCopy(values_);
     if (!values.substituicoes || values.substituicoes.length === 0) {
@@ -221,63 +286,39 @@ const FormAutorizaDietaEspecial = ({
     if (!diagnosticosSelecionados.length) {
       return;
     }
-    if (!values.nome_protocolo) {
-      values.nome_protocolo = dietaEspecial.nome_protocolo;
-    }
-    if (
-      dietaEspecial.tipo_solicitacao === TIPO_SOLICITACAO_DIETA.ALTERACAO_UE &&
-      !showAutorizarAlteracaoUEModal
-    ) {
+
+    const modalPendente = obterModalConfirmacaoPendente({
+      tipoSolicitacao: dietaEspecial.tipo_solicitacao,
+      showAutorizarAlteracaoUEModal,
+      solicitacoesVigentes,
+      showAutorizarModal,
+      editar,
+    });
+    if (modalPendente === "ALTERACAO_UE") {
       setShowAutorizarAlteracaoUEModal(true);
       return;
-    } else if (
-      solicitacoesVigentes &&
-      solicitacoesVigentes.length > 0 &&
-      !showAutorizarModal &&
-      !editar &&
-      dietaEspecial.tipo_solicitacao !== TIPO_SOLICITACAO_DIETA.ALTERACAO_UE
-    ) {
+    }
+    if (modalPendente === "VIGENTES") {
       setShowAutorizarModal(true);
       return;
     }
     if (showAutorizarModal) {
       setShowAutorizarModal(false);
     }
-    let { nome_protocolo, data_termino } = values;
-    if (nome_protocolo)
-      if (nome_protocolo[0] === "") nome_protocolo.splice(0, 1);
-    if (!data_termino) {
-      delete values.data_termino;
-    } else if (
-      data_termino &&
-      data_termino.includes("/") &&
-      dietaEspecial.tipo_solicitacao ===
-        TIPO_SOLICITACAO_DIETA.ALUNO_NAO_MATRICULADO
-    ) {
-      let data = moment(data_termino, "DD/MM/YYYY");
-      values.data_termino = moment(data).format("YYYY-MM-DD");
-    }
+
+    // Só normaliza o payload após passar pelos modais de confirmação, como
+    // no fluxo original (os modais retornam antes de qualquer manipulação).
+    normalizarPayloadAutorizacao(values, dietaEspecial);
+
     const response = editar
       ? await CODAEAtualizaProtocoloDietaEspecial(dietaEspecial.uuid, values)
       : await CODAEAutorizaDietaEspecial(dietaEspecial.uuid, values);
-    if (response.status === HTTP_STATUS.OK) {
-      if (
-        dietaEspecial.tipo_solicitacao === TIPO_SOLICITACAO_DIETA.ALTERACAO_UE
-      ) {
-        setShowAutorizarAlteracaoUEModal(false);
-        toastSuccess("Solicitação de alteração de U.E autorizada com sucesso!");
-      } else {
-        toastSuccess(response.data.detail);
-      }
-    } else {
-      toastError("Houve um erro ao autorizar a Dieta Especial");
-    }
+    tratarRespostaAutorizacao(response);
+
     if (editar) {
       cancelar();
-      onAutorizarOuNegar(true);
-    } else {
-      onAutorizarOuNegar(false);
     }
+    onAutorizarOuNegar(Boolean(editar));
   };
 
   const getInitialValues = () => {
