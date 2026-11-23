@@ -291,6 +291,7 @@ export const montarPayload = ({
   linhas,
   numParticipantes,
   incluirRemocoes = false,
+  incluirRemocoesObservacoes = incluirRemocoes,
 }) => {
   const valoresMedicao = [];
 
@@ -337,7 +338,7 @@ export const montarPayload = ({
         categoria_medicao: categoriaId,
         tipo_alimentacao: "",
       });
-    } else if (incluirRemocoes) {
+    } else if (incluirRemocoesObservacoes) {
       valoresMedicao.push({
         dia: coluna.dia,
         valor: "-1",

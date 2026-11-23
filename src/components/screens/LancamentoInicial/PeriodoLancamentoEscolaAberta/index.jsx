@@ -329,6 +329,7 @@ export const PeriodoLancamentoEscolaAberta = ({
       linhas: dados.linhas,
       numParticipantes: dados.cadastro.num_participantes,
       incluirRemocoes: Boolean(medicaoUuid),
+      incluirRemocoesObservacoes: Boolean(medicaoUuid) && !ehFluxoCorrecao,
     });
 
     return { medicaoUuid, payload };
