@@ -94,10 +94,15 @@ class Container extends Component {
   buscaVinculosTipoAlimentacaoPorUnidadeEscolar = (uuidEscola) => {
     let vinculosPeriodoEscolarUnidadeEscolar =
       this.state.vinculosPeriodoEscolarUnidadeEscolar;
-    getVinculosTipoAlimentacaoPorEscola(uuidEscola).then((response) => {
-      vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
-      this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
-    });
+    const parametros = ENVIRONMENT.includes("production")
+      ? null
+      : { pega_atualmente: true };
+    getVinculosTipoAlimentacaoPorEscola(uuidEscola, parametros).then(
+      (response) => {
+        vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
+        this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
+      },
+    );
   };
 
   buscaHorariosDosCombos = (escolaUuid) => {

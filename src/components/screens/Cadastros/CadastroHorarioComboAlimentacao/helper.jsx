@@ -229,7 +229,15 @@ export const montarVinculosDeHorariosPorPeriodo = (
   uuidEscola,
   periodosEQuantidadeAlunos,
 ) => {
-  return vinculos.flatMap((vinculo) => {
+  const vinculosComAlunos = vinculos.filter((vinculo) =>
+    periodosEQuantidadeAlunos.some(
+      (periodo) =>
+        periodo.periodo_escolar.uuid === vinculo.periodo_escolar.uuid &&
+        periodo.quantidade_alunos > 0,
+    ),
+  );
+
+  return vinculosComAlunos.flatMap((vinculo) => {
     const horariosDoPeriodo = horarios.filter(
       (horario) =>
         horario.periodo_escolar?.uuid === vinculo.periodo_escolar.uuid,
