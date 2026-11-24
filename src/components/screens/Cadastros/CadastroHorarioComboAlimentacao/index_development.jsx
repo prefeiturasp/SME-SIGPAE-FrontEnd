@@ -201,6 +201,12 @@ class CadastroHorarioComboAlimentacao extends Component {
       );
     }
 
+    const horarios =
+      vinculosDeHorarios?.flatMap((vinculo) => vinculo.horarios_alimentacao) ??
+      [];
+    const exibirHistorico =
+      horarios.length > 0 && horarios.every((horario) => Boolean(horario.uuid));
+
     return !vinculosDeHorarios ? (
       !naoPermitido && !meusDados ? (
         <div>Carregando...</div>
@@ -217,9 +223,11 @@ class CadastroHorarioComboAlimentacao extends Component {
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
               <Botao
-                texto="Salvar"
-                disabled={salvando || !this.horariosValidos()}
-                type={BUTTON_TYPE.SUBMIT}
+                texto={exibirHistorico ? "Histórico" : "Salvar"}
+                disabled={
+                  exibirHistorico || salvando || !this.horariosValidos()
+                }
+                type={exibirHistorico ? BUTTON_TYPE.BUTTON : BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
               />
             </section>
