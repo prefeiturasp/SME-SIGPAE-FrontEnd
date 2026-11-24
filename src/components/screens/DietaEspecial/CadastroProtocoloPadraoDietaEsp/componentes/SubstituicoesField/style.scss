@@ -1,14 +1,53 @@
+@use "src/styles/variables.scss" as *;
+
 .substituicoes-field {
   .col-botoes {
     display: flex;
     justify-content: space-evenly;
   }
-}
 
-.select-produto > .ant-form-item {
-  margin-bottom: 0 !important;
-}
+  .substituicoes-item-row {
+    margin-bottom: 6px;
+  }
 
-.select-produto .ant-form-item-control {
-  line-height: 0 !important;
+  .select-produto {
+    > .ant-form-item {
+      margin-bottom: 0 !important;
+    }
+
+    .ant-form-item-control-input {
+      min-height: 38px;
+    }
+
+    .ant-select-single:not(.ant-select-customize-input) {
+      height: 38px;
+
+      .ant-select-selector {
+        margin-top: 0;
+        height: 38px;
+      }
+
+      .ant-select-selector .ant-select-selection-item {
+        line-height: 36px;
+      }
+    }
+
+    .ant-select-show-search.ant-select-single:not(.ant-select-customize-input)
+      .ant-select-selector
+      input {
+      height: 36px;
+    }
+
+    .ant-form-item .ant-form-item-explain {
+      padding-top: 5px;
+      font-size: 12px;
+      line-height: 1.5;
+      font-family: "Roboto", sans-serif;
+      text-align: left;
+
+      .ant-form-item-explain-error {
+        color: $red;
+      }
+    }
+  }
 }

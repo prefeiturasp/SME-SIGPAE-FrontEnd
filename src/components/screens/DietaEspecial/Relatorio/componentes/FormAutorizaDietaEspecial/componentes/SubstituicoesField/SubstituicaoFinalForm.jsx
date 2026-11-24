@@ -68,7 +68,7 @@ export default class SubstituicoesField extends Component {
 
     return (
       <>
-        <div className="row">
+        <div className="row substituicoes-item-row">
           <div className="col-4 select-produto">
             <Field
               component={ASelect}
