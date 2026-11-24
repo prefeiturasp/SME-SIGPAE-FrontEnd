@@ -159,7 +159,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       this.atualizarHorariosCadastrados(resposta.data);
       this.setState({ exibirModalConfirmacao: false });
 
-      toastSuccess("Horários de alimentação salvos com sucesso.");
+      toastSuccess("Histórico de Alimentação salvo com sucesso!");
     } catch (erro) {
       toastError(erro.message);
     } finally {
