@@ -43,6 +43,10 @@ import {
   validarLancamentos,
   validarValor,
 } from "./helper";
+import {
+  diaDentroDoPeriodoApontamento,
+  rotuloComEmpresa,
+} from "../LancamentoMedicaoInicial/helper";
 
 const obterSolicitacaoDaUrl = (location) => {
   const params = new URLSearchParams(location.search);
@@ -135,13 +139,22 @@ export const PeriodoLancamentoEscolaAberta = () => {
         linhas,
         categoriaId: categoriaAlimentacao.id,
         categoriaNome: categoriaAlimentacao.nome,
-        valoresIniciais: montarValoresIniciais({
-          cadastro,
-          linhas,
-          categoriaId: categoriaAlimentacao.id,
-          mesAno,
-          valoresSalvos: valoresIniciaisSalvos,
-        }),
+        valoresIniciais: (() => {
+          const valoresIniciais = montarValoresIniciais({
+            cadastro,
+            linhas,
+            categoriaId: categoriaAlimentacao.id,
+            mesAno,
+            valoresSalvos: valoresIniciaisSalvos,
+          });
+          return {
+            ...valoresIniciais,
+            mes_lancamento: rotuloComEmpresa(
+              valoresIniciais.mes_lancamento,
+              location.state?.solicitacaoMedicaoInicial,
+            ),
+          };
+        })(),
       });
       setValoresSalvos(valoresIniciaisSalvos);
       setValoresObservacoes(
@@ -176,7 +189,14 @@ export const PeriodoLancamentoEscolaAberta = () => {
     montarDiasDaSemana(mesAno, Number(semana)).map((diaInfo) => ({
       ...diaInfo,
       foraDoMes: obterTextoForaDoMes(diaInfo, mesAno),
-      habilitado: dataHabilitada(diaInfo, mesAno, cadastro),
+      habilitado:
+        dataHabilitada(diaInfo, mesAno, cadastro) &&
+        diaDentroDoPeriodoApontamento(
+          location.state?.solicitacaoMedicaoInicial,
+          diaInfo.dia,
+          diaInfo.mes,
+          diaInfo.ano,
+        ),
     }));
 
   const salvarObservacao = async () => {
