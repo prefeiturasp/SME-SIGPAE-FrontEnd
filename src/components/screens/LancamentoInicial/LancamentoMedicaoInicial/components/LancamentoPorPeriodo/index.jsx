@@ -35,7 +35,9 @@ import {
   getEscolaSemAlunosRegularesFrequenciasDietas,
   getQuantidadeAlimentacoesLancadasPeriodoGrupo,
   getSolicitacaoMedicaoInicial,
+  retrieveSolicitacaoMedicaoInicial,
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import { ehMedicaoDividida, filtrarPorPeriodoApontamento } from "../../helper";
 import { relatorioMedicaoInicialPDF } from "src/services/relatorios";
 import { getEscolaAbertaPorMesAno } from "src/services/medicaoInicial/escolaAberta.service";
 import { BlocoOcorrencias } from "../BlocoOcorrencias";
@@ -202,7 +204,14 @@ export const LancamentoPorPeriodo = ({
       recreio_nas_ferias: recreioNasFeriasUuid,
     });
     if (response.status === HTTP_STATUS.OK) {
-      setSolicitacoesKitLanchesAutorizadas(response.data.results);
+      setSolicitacoesKitLanchesAutorizadas(
+        filtrarPorPeriodoApontamento(
+          response.data.results,
+          solicitacaoMedicaoInicial,
+          mes,
+          ano,
+        ),
+      );
     } else {
       setErroAPI(
         "Erro ao carregar Kit Lanches Autorizadas. Tente novamente mais tarde.",
@@ -230,7 +239,12 @@ export const LancamentoPorPeriodo = ({
         await getSolicitacoesAlteracoesAlimentacaoAutorizadasEscola(params);
       if (response.status === HTTP_STATUS.OK) {
         setSolicitacoesAlteracaoLancheEmergencialAutorizadas(
-          response.data.results,
+          filtrarPorPeriodoApontamento(
+            response.data.results,
+            solicitacaoMedicaoInicial,
+            mes,
+            ano,
+          ),
         );
       } else {
         setErroAPI(
@@ -249,7 +263,14 @@ export const LancamentoPorPeriodo = ({
       tipo_solicitacao,
     });
     if (response.status === HTTP_STATUS.OK) {
-      setSolicitacoesInclusoesEtecAutorizadas(response.data.results);
+      setSolicitacoesInclusoesEtecAutorizadas(
+        filtrarPorPeriodoApontamento(
+          response.data.results,
+          solicitacaoMedicaoInicial,
+          mes,
+          ano,
+        ),
+      );
     } else {
       setErroAPI(
         "Erro ao carregar Inclusões ETEC Autorizadas. Tente novamente mais tarde.",
@@ -387,6 +408,16 @@ export const LancamentoPorPeriodo = ({
   };
 
   const getSolicitacaoMedicaoInicialAsync = async () => {
+    if (ehMedicaoDividida(solicitacaoMedicaoInicial)) {
+      const response = await retrieveSolicitacaoMedicaoInicial(
+        solicitacaoMedicaoInicial.uuid,
+      );
+      if (response?.status === HTTP_STATUS.OK) {
+        setSolicitacaoMedicaoInicial(response.data);
+      }
+      return;
+    }
+
     const recreioNasFeriasUuid =
       typeof solicitacaoMedicaoInicial?.recreio_nas_ferias === "string"
         ? solicitacaoMedicaoInicial.recreio_nas_ferias
