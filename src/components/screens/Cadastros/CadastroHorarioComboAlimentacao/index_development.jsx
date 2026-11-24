@@ -255,7 +255,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                         <Field
                           name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
-                          disabled={salvando}
+                          disabled={salvando || Boolean(horario.uuid)}
                           placeholder="Hora Inicial"
                           horaAtual={horario.hora_inicial}
                           component={InputHorario}
@@ -271,7 +271,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                         <Field
                           name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
-                          disabled={salvando}
+                          disabled={salvando || Boolean(horario.uuid)}
                           placeholder="Hora Término"
                           horaAtual={horario.hora_final}
                           component={InputHorario}
