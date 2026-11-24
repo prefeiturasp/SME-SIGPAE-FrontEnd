@@ -5,6 +5,7 @@ export interface TipoAlimentacaoInterface {
 }
 
 export interface DadosHorarioAlimentacaoInterface {
+  uuid?: string | null;
   periodo_escolar: string;
   tipo_alimentacao: string | null;
   alimentacao_lancamento_especial?: string | null;

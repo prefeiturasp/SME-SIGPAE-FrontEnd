@@ -76,16 +76,20 @@ class CadastroHorarioComboAlimentacao extends Component {
     const { vinculosDeHorarios } = this.state;
 
     return (
-      vinculosDeHorarios.length > 0 &&
+      vinculosDeHorarios?.some((vinculo) =>
+        vinculo.horarios_alimentacao.some((horario) => !horario.uuid),
+      ) &&
       vinculosDeHorarios.every(
         (vinculo, indicePeriodo) =>
           vinculo.horarios_alimentacao.length > 0 &&
-          vinculo.horarios_alimentacao.every((_horario, indiceHorario) =>
-            todosOsCamposValidos(
-              vinculosDeHorarios,
-              indicePeriodo,
-              indiceHorario,
-            ),
+          vinculo.horarios_alimentacao.every(
+            (horario, indiceHorario) =>
+              Boolean(horario.uuid) ||
+              todosOsCamposValidos(
+                vinculosDeHorarios,
+                indicePeriodo,
+                indiceHorario,
+              ),
           ),
       )
     );
@@ -133,7 +137,7 @@ class CadastroHorarioComboAlimentacao extends Component {
 
     if (!this.horariosValidos()) {
       toastError(
-        "Preencha todos os horários dos períodos, com o início anterior ao término.",
+        "Preencha todos os novos horários, com o início anterior ao término.",
       );
       return;
     }
