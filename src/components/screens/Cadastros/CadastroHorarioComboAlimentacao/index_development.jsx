@@ -12,11 +12,9 @@ import {
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
 import { getError } from "src/helpers/utilities";
-import {
-  postHorariosCombosPorEscola,
-  putHorariosCombosPorEscola,
-} from "src/services/cadastroTipoAlimentacao.service";
+import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
 import { todosOsCamposValidos } from "./helpers/helper";
+import { montarDadosHorarios } from "./helpers/horariosAlimentacao";
 import "./style.scss";
 
 class CadastroHorarioComboAlimentacao extends Component {
@@ -91,40 +89,30 @@ class CadastroHorarioComboAlimentacao extends Component {
     );
   };
 
-  salvarHorario = async (horario) => {
-    const dados = {
-      tipo_alimentacao: horario.tipo_alimentacao,
-      periodo_escolar: horario.periodo_escolar,
-      escola: horario.escola,
-      hora_inicial: horario.hora_inicial,
-      hora_final: horario.hora_final,
-    };
-    let resposta;
-
-    try {
-      resposta = horario.uuid
-        ? await putHorariosCombosPorEscola(dados, horario.uuid)
-        : await postHorariosCombosPorEscola(dados);
-    } catch {
-      throw new Error(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
-      );
-    }
-
-    if (!resposta.status) {
-      throw new Error(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
-      );
-    }
-
-    const statusEsperado = horario.uuid ? HTTP_STATUS.OK : HTTP_STATUS.CREATED;
-    if (resposta.status !== statusEsperado) {
-      throw new Error(
-        `Erro ao salvar horário de ${horario.label}: ${getError(resposta.data || resposta)}`,
-      );
-    }
-
-    return horario.uuid || resposta.data.uuid;
+  atualizarHorariosCadastrados = (horariosSalvos) => {
+    this.setState(({ vinculosDeHorarios }) => ({
+      vinculosDeHorarios: vinculosDeHorarios.map((vinculo) => ({
+        ...vinculo,
+        horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) => {
+          const horarioSalvo = horariosSalvos.find(
+            (salvo) =>
+              salvo.periodo_escolar.uuid === horario.periodo_escolar &&
+              (horario.eh_lancamento_especial
+                ? salvo.alimentacao_lancamento_especial?.uuid ===
+                  horario.alimentacao_lancamento_especial
+                : salvo.tipo_alimentacao?.uuid === horario.tipo_alimentacao),
+          );
+          return horarioSalvo
+            ? {
+                ...horario,
+                uuid: horarioSalvo.uuid,
+                hora_inicial: horarioSalvo.hora_inicial,
+                hora_final: horarioSalvo.hora_final,
+              }
+            : horario;
+        }),
+      })),
+    }));
   };
 
   enviarHorarios = async () => {
@@ -138,28 +126,25 @@ class CadastroHorarioComboAlimentacao extends Component {
       return;
     }
 
-    const possuiAlimentacaoEspecial = vinculosDeHorarios.some((vinculo) =>
-      vinculo.horarios_alimentacao.some(
-        (horario) => horario.eh_lancamento_especial,
-      ),
-    );
-    if (possuiAlimentacaoEspecial) {
-      toastError(
-        "O envio de horários de lançamentos especiais ainda não está disponível.",
-      );
-      return;
-    }
-
     this.setState({ salvando: true });
 
     try {
-      for (const [indicePeriodo, vinculo] of vinculosDeHorarios.entries()) {
-        const horarios = vinculo.horarios_alimentacao;
-        for (const [indiceHorario, horario] of horarios.entries()) {
-          const uuid = await this.salvarHorario(horario);
-          this.atualizarHorario(indicePeriodo, indiceHorario, "uuid", uuid);
-        }
+      const dados = montarDadosHorarios(vinculosDeHorarios);
+      const resposta = await salvarHorariosAlimentacao(dados);
+      if (resposta?.status !== HTTP_STATUS.OK) {
+        const dadosErro = Array.isArray(resposta?.data)
+          ? resposta.data.find((erro) => erro && Object.keys(erro).length > 0)
+          : resposta?.data;
+        throw new Error(
+          dadosErro
+            ? getError(dadosErro)
+            : "Não foi possível salvar os horários. Tente novamente.",
+        );
       }
+      if (!Array.isArray(resposta.data)) {
+        throw new Error("Não foi possível carregar os horários salvos.");
+      }
+      this.atualizarHorariosCadastrados(resposta.data);
 
       toastSuccess("Horários de alimentação salvos com sucesso.");
     } catch (erro) {

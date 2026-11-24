@@ -1,17 +1,12 @@
-interface PermissoesDoPeriodo {
-  alimentacoes_lancamentos_especiais: {
-    nome: string;
-    name: string;
-  }[];
-  permissoes_por_dia: {
-    dia: string;
-    alimentacoes: string[];
-  }[];
-}
+import type { ConfiguracaoAlimentacaoEspecialInterface } from "src/interfaces/cardapio.interface";
+import type {
+  AlimentacoesLancamentoEspecialInterface,
+  PermissoesDoPeriodoInterface,
+} from "src/interfaces/medicao_inicial.interface";
 
 const ALIMENTACOES_ESPECIAIS: Record<
   string,
-  { nome: string; alimentacao_base: string }
+  ConfiguracaoAlimentacaoEspecialInterface
 > = {
   "2_refeicao_1_oferta": {
     nome: "2ª Refeição",
@@ -24,11 +19,11 @@ const ALIMENTACOES_ESPECIAIS: Record<
 };
 
 export const montarHorariosEspeciais = (
-  permissoes: PermissoesDoPeriodo,
+  permissoes: PermissoesDoPeriodoInterface,
   uuidEscola: string,
   uuidPeriodo: string,
   dataReferencia: Date,
-  alimentacoesCadastradas?: { uuid: string; nome: string }[],
+  alimentacoesCadastradas?: AlimentacoesLancamentoEspecialInterface[],
 ) => {
   const dia = String(dataReferencia.getDate()).padStart(2, "0");
   const alimentacoesHabilitadas = permissoes.permissoes_por_dia

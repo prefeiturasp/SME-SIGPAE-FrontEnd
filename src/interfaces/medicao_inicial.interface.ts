@@ -4,7 +4,7 @@ import {
   PeriodoEscolarInterface,
 } from "src/interfaces/escola.interface";
 
-interface AlimentacoesLancamentoEspecialInterface {
+export interface AlimentacoesLancamentoEspecialInterface {
   nome: string;
   ativo: boolean;
   uuid: string;
@@ -28,4 +28,15 @@ export interface PermissaoLancamentosEspeciaisInterface {
 export interface EscolasComPermissoesLancamentosEspeciaisInterface {
   escola: string;
   uuid: string;
+}
+
+export interface PermissoesDoPeriodoInterface {
+  alimentacoes_lancamentos_especiais: {
+    nome: string;
+    name: string;
+  }[];
+  permissoes_por_dia: {
+    dia: string;
+    alimentacoes: string[];
+  }[];
 }
