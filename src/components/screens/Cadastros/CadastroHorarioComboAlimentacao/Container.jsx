@@ -16,6 +16,7 @@ import { ENVIRONMENT } from "src/constants/config";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "../../../../services/escola.service";
 import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/medicaoInicial/permissaoLancamentosEspeciais.service";
 import { montarHorariosEspeciais } from "./helpers/alimentacoesEspeciais";
+import { getAlimentacoesLancamentosEspeciais } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
 
 class Container extends Component {
   usarNovoFluxo = !ENVIRONMENT.includes("production");
@@ -114,6 +115,13 @@ class Container extends Component {
         }
 
         try {
+          const catalogo = await getAlimentacoesLancamentosEspeciais();
+          if (
+            catalogo?.status !== HTTP_STATUS.OK ||
+            !Array.isArray(catalogo.data)
+          ) {
+            throw new Error("Erro ao consultar alimentações especiais.");
+          }
           const hoje = new Date();
           const vinculosComPermissoes = await Promise.all(
             vinculosPeriodoEscolarUnidadeEscolar.map(async (vinculo) => {
@@ -135,6 +143,7 @@ class Container extends Component {
                   uuidEscola,
                   vinculo.periodo_escolar.uuid,
                   hoje,
+                  catalogo.data,
                 ),
               };
             }),
@@ -151,11 +160,11 @@ class Container extends Component {
   };
 
   buscaHorariosDosCombos = (escolaUuid) => {
-    let horarioDosAlimentos = this.state.horarioDosAlimentos;
-    getHorariosCombosPorEscola(escolaUuid).then((response) => {
-      horarioDosAlimentos = response.results;
-      this.setState({ horarioDosAlimentos });
-    });
+    getHorariosCombosPorEscola(escolaUuid, this.usarNovoFluxo).then(
+      (resposta) => {
+        this.setState({ horarioDosAlimentos: resposta.results });
+      },
+    );
   };
 
   SelecionaATela = () => {

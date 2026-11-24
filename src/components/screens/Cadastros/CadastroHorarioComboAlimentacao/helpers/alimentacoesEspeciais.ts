@@ -28,6 +28,7 @@ export const montarHorariosEspeciais = (
   uuidEscola: string,
   uuidPeriodo: string,
   dataReferencia: Date,
+  alimentacoesCadastradas?: { uuid: string; nome: string }[],
 ) => {
   const dia = String(dataReferencia.getDate()).padStart(2, "0");
   const alimentacoesHabilitadas = permissoes.permissoes_por_dia
@@ -42,10 +43,17 @@ export const montarHorariosEspeciais = (
     )
     .map((alimentacao) => {
       const configuracao = ALIMENTACOES_ESPECIAIS[alimentacao.name];
+      const alimentacaoCadastrada = alimentacoesCadastradas?.find(
+        (cadastrada) => cadastrada.nome === alimentacao.nome,
+      );
+      if (alimentacoesCadastradas && !alimentacaoCadastrada) {
+        throw new Error("Alimentação especial não encontrada no cadastro.");
+      }
 
       return {
         uuid: null,
         tipo_alimentacao: null,
+        alimentacao_lancamento_especial: alimentacaoCadastrada?.uuid ?? null,
         identificador: alimentacao.name,
         eh_lancamento_especial: true,
         alimentacao_base: configuracao.alimentacao_base,

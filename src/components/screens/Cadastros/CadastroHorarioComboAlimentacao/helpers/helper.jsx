@@ -245,18 +245,32 @@ export const montarVinculosDeHorariosPorPeriodo = (
 
     const [vinculoDoPeriodo] = montaVinculosDeHorariosInicial(
       [vinculo],
-      horariosDoPeriodo,
+      horariosDoPeriodo.filter((horario) => horario.tipo_alimentacao),
       uuidEscola,
       periodosEQuantidadeAlunos,
     );
     const horariosAlimentacao = [...vinculoDoPeriodo.horarios_alimentacao];
     for (const especial of vinculo.horarios_especiais || []) {
+      const horarioCadastrado = horariosDoPeriodo.find(
+        (horario) =>
+          horario.alimentacao_lancamento_especial &&
+          horario.alimentacao_lancamento_especial.uuid ===
+            especial.alimentacao_lancamento_especial,
+      );
+      const horarioEspecial = horarioCadastrado
+        ? {
+            ...especial,
+            uuid: horarioCadastrado.uuid,
+            hora_inicial: horarioCadastrado.hora_inicial,
+            hora_final: horarioCadastrado.hora_final,
+          }
+        : especial;
       const indiceBase = horariosAlimentacao.findIndex(
         (horario) => horario.label === especial.alimentacao_base,
       );
       const posicao =
         indiceBase === -1 ? horariosAlimentacao.length : indiceBase + 1;
-      horariosAlimentacao.splice(posicao, 0, especial);
+      horariosAlimentacao.splice(posicao, 0, horarioEspecial);
     }
 
     return { ...vinculoDoPeriodo, horarios_alimentacao: horariosAlimentacao };
