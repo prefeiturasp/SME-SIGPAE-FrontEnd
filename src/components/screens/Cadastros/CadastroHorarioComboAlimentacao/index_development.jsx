@@ -226,7 +226,21 @@ class CadastroHorarioComboAlimentacao extends Component {
               data-periodo={vinculo.periodo_escolar.nome.toUpperCase()}
               key={vinculo.periodo_escolar.uuid}
             >
-              <h2 className="titulo-periodo">{vinculo.periodo_escolar.nome}</h2>
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 className="titulo-periodo">
+                  {vinculo.periodo_escolar.nome}
+                </h2>
+                {vinculo.horarios_alimentacao.some(
+                  (horario) => horario.uuid,
+                ) && (
+                  <Botao
+                    texto="Editar"
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.GREEN_OUTLINE}
+                    disabled
+                  />
+                )}
+              </div>
               <section className="conteudo-wizard">
                 <article className="numero-alunos">
                   <section className="form-qtd-alunos">
