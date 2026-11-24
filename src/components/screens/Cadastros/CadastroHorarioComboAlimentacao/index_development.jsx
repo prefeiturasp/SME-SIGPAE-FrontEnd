@@ -7,6 +7,7 @@ import {
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { InputHorario } from "src/components/Shareable/Input/InputHorario";
+import { ModalPadraoSimNao } from "src/components/Shareable/ModalPadraoSimNao";
 import {
   toastError,
   toastSuccess,
@@ -24,6 +25,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       vinculosDeHorarios: null,
       salvando: false,
       meusDados: null,
+      exibirModalConfirmacao: false,
     };
   }
 
@@ -115,9 +117,19 @@ class CadastroHorarioComboAlimentacao extends Component {
     }));
   };
 
+  abrirConfirmacao = () => {
+    if (this.state.salvando || !this.horariosValidos()) return;
+    this.setState({ exibirModalConfirmacao: true });
+  };
+
+  fecharConfirmacao = () => {
+    if (this.state.salvando) return;
+    this.setState({ exibirModalConfirmacao: false });
+  };
+
   enviarHorarios = async () => {
-    const { vinculosDeHorarios, salvando } = this.state;
-    if (salvando) return;
+    const { vinculosDeHorarios, salvando, exibirModalConfirmacao } = this.state;
+    if (salvando || !exibirModalConfirmacao) return;
 
     if (!this.horariosValidos()) {
       toastError(
@@ -145,6 +157,7 @@ class CadastroHorarioComboAlimentacao extends Component {
         throw new Error("Não foi possível carregar os horários salvos.");
       }
       this.atualizarHorariosCadastrados(resposta.data);
+      this.setState({ exibirModalConfirmacao: false });
 
       toastSuccess("Horários de alimentação salvos com sucesso.");
     } catch (erro) {
@@ -155,7 +168,8 @@ class CadastroHorarioComboAlimentacao extends Component {
   };
 
   render() {
-    const { vinculosDeHorarios, salvando, meusDados } = this.state;
+    const { vinculosDeHorarios, salvando, meusDados, exibirModalConfirmacao } =
+      this.state;
     const { naoPermitido, erroConsultaPermissoes } = this.props;
 
     if (erroConsultaPermissoes) {
@@ -192,14 +206,14 @@ class CadastroHorarioComboAlimentacao extends Component {
     ) : (
       <form
         className="card mt-3"
-        onSubmit={this.props.handleSubmit(this.enviarHorarios)}
+        onSubmit={this.props.handleSubmit(this.abrirConfirmacao)}
       >
         <article className="grid-box cadastro-horarios-novo">
           <div className="cabecalho-periodos">
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
               <Botao
-                texto="Salvar e Enviar"
+                texto="Salvar"
                 disabled={salvando || !this.horariosValidos()}
                 type={BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
@@ -278,6 +292,14 @@ class CadastroHorarioComboAlimentacao extends Component {
             </article>
           ))}
         </article>
+        <ModalPadraoSimNao
+          showModal={exibirModalConfirmacao}
+          closeModal={this.fecharConfirmacao}
+          tituloModal="Salvar"
+          descricaoModal="Deseja Salvar as informações de Horário de Fornecimento de Alimentação?"
+          funcaoSim={this.enviarHorarios}
+          desabilitaSim={salvando}
+        />
       </form>
     );
   }
