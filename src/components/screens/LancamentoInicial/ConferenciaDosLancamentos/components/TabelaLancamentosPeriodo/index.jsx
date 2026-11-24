@@ -97,6 +97,7 @@ import {
 } from "../../helper";
 import { LegendaDiasNaoLetivos } from "../LegendaDiasNaoLetivos";
 import { ModalAprovarPeriodo } from "../ModalAprovarPeriodo";
+import { PeriodoLancamentoEscolaAberta } from "../../../PeriodoLancamentoEscolaAberta";
 import { ModalCancelarCorrecao } from "../ModalCancelarCorrecao";
 import { ModalSalvarCorrecao } from "../ModalSalvarCorrecao";
 
@@ -182,6 +183,8 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
     diasParaCorrecaoFundamentalEmebs,
     setDiasParaCorrecaoFundamentalEmebs,
   ] = useState([]);
+  const [diasParaCorrecaoEscolaAberta, setDiasParaCorrecaoEscolaAberta] =
+    useState([]);
 
   const [showModalObservacaoDiaria, setShowModalObservacaoDiaria] =
     useState(false);
@@ -283,6 +286,9 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
   const ehGrupoSolicitacoesExtraordinarias = () =>
     periodoGrupo?.nome_periodo_grupo ===
     "Solicitações de Alimentação Extraordinárias";
+
+  const ehGrupoEscolaAberta = () =>
+    periodoGrupo?.nome_periodo_grupo === "Escola Aberta";
 
   const ehRecreioCemei = () => {
     return (
@@ -1083,6 +1089,10 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
   };
 
   useEffect(() => {
+    if (ehGrupoEscolaAberta()) {
+      return;
+    }
+
     if (
       ehEscolaTipoCEMEI({ nome: solicitacao.escola })
         ? showTabelaLancamentosPeriodo && periodoGrupoSelecionado
@@ -1266,6 +1276,16 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
 
   const onClickVisualizarFechar = async (periodoGrupo) => {
     setShowTabelaLancamentosPeriodo(!showTabelaLancamentosPeriodo);
+
+    if (ehGrupoEscolaAberta()) {
+      setLoading(false);
+      if (!showTabelaLancamentosPeriodo) {
+        setOcorrenciaExpandida();
+        setSemanaSelecionada(1);
+      }
+      return;
+    }
+
     if (ehEscolaTipoCEMEI({ nome: solicitacao.escola })) {
       setPeriodoEscolar(
         periodoGrupo.nome_periodo_grupo.includes(" ")
@@ -1399,9 +1419,21 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
     );
   };
 
+  const onChangeDiaCorrecaoEscolaAberta = (diaInfo, isChecked) => {
+    setDiasParaCorrecaoEscolaAberta((prevState) => {
+      const semDiaSelecionado = prevState.filter(
+        (diaParaCorrecao) =>
+          String(diaParaCorrecao.dia) !== String(diaInfo.dia),
+      );
+
+      return isChecked ? [...semDiaSelecionado, diaInfo] : semDiaSelecionado;
+    });
+  };
+
   const resetValuesCorrecao = (uuidMedicaoPeriodoGrupo) => {
     setShowTabelaLancamentosPeriodo(false);
     setModoCorrecao(false);
+    setDiasParaCorrecaoEscolaAberta([]);
     form.change(
       `descricao_correcao__periodo_grupo_${uuidMedicaoPeriodoGrupo.slice(
         0,
@@ -1422,6 +1454,10 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
   };
 
   const algumCheckboxMarcado = () => {
+    if (ehGrupoEscolaAberta()) {
+      return diasParaCorrecaoEscolaAberta.length > 0;
+    }
+
     const listaChaves = Object.keys(values).filter((key) =>
       key.includes(`ckbox_dias_semana__`),
     );
@@ -1437,6 +1473,36 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
           5,
         )}`
       ];
+
+    if (ehGrupoEscolaAberta()) {
+      const payload = {
+        uuids_valores_medicao_para_correcao:
+          diasParaCorrecaoEscolaAberta.flatMap(
+            (diaParaCorrecao) => diaParaCorrecao.uuids || [],
+          ),
+        dias_para_corrigir: diasParaCorrecaoEscolaAberta.map(
+          (diaParaCorrecao) => ({
+            dia: diaParaCorrecao.dia,
+            categoria_medicao_uuid: diaParaCorrecao.categoria_medicao_uuid,
+          }),
+        ),
+        justificativa: descricaoCorrecao,
+      };
+      const response = usuarioEhDRE()
+        ? await drePedeCorrecaMedicao(uuidMedicaoPeriodoGrupo, payload)
+        : await codaePedeCorrecaPeriodo(uuidMedicaoPeriodoGrupo, payload);
+
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess("Solicitação de correção salva com sucesso");
+      } else {
+        toastError("Houve um erro ao salvar solicitação de correção");
+      }
+
+      getPeriodosGruposMedicaoAsync();
+      resetValuesCorrecao(uuidMedicaoPeriodoGrupo);
+      return;
+    }
+
     let diasParaCorrigir;
     if (solicitacao?.escola_eh_emebs === true) {
       diasParaCorrigir = [
@@ -1940,7 +2006,46 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
       {!!erroAPI && showTabelaLancamentosPeriodo && (
         <div className="text-center mb-3">{erroAPI}</div>
       )}
-      {exibirTabelaDeLancamentos() && (
+      {ehGrupoEscolaAberta() && showTabelaLancamentosPeriodo && (
+        <>
+          <p className="section-title-conf-lancamentos">Lançamentos da UE</p>
+          <PeriodoLancamentoEscolaAberta
+            solicitacao={solicitacao}
+            somenteLeitura
+            modoCorrecao={modoCorrecao}
+            diasParaCorrecao={diasParaCorrecaoEscolaAberta}
+            onChangeDiaCorrecao={onChangeDiaCorrecaoEscolaAberta}
+          />
+          {renderLogsDoPeriodo()}
+          {renderCorrecaoEBotoes()}
+          <hr />
+          <ModalAprovarPeriodo
+            showModal={showModalAprovarPeriodo}
+            setShowModal={(value) => setShowModalAprovarPeriodo(value)}
+            periodoGrupo={periodoGrupo}
+            aprovarPeriodo={(nomePeridoFormatado) => {
+              setShowTabelaLancamentosPeriodo(!showTabelaLancamentosPeriodo);
+              aprovarPeriodo(periodoGrupo, nomePeridoFormatado);
+            }}
+          />
+          <ModalCancelarCorrecao
+            showModal={showModalCancelarSolicitacao}
+            setShowModal={(value) => setShowModalCancelarSolicitacao(value)}
+            cancelarCorrecao={() =>
+              cancelarCorrecao(periodoGrupo.uuid_medicao_periodo_grupo)
+            }
+          />
+          <ModalSalvarCorrecao
+            showModal={showModalSalvarSolicitacao}
+            setShowModal={(value) => setShowModalSalvarSolicitacao(value)}
+            periodoGrupo={periodoGrupo}
+            salvarCorrecao={() =>
+              salvarCorrecao(periodoGrupo.uuid_medicao_periodo_grupo)
+            }
+          />
+        </>
+      )}
+      {!ehGrupoEscolaAberta() && exibirTabelaDeLancamentos() && (
         <>
           <p className="section-title-conf-lancamentos">Lançamentos da UE</p>
           <div>

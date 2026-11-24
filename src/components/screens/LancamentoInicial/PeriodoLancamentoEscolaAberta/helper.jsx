@@ -21,6 +21,8 @@ export const MENSAGEM_LANCAMENTO_MAIOR_QUE_PARTICIPANTES =
 export const MENSAGEM_VALOR_INVALIDO =
   "Informe um número inteiro maior ou igual a zero.";
 
+export const MENSAGEM_PREENCHIMENTO_OBRIGATORIO = "Preenchimento obrigatório.";
+
 const CAMPOS_COM_LIMITE_DE_PARTICIPANTES = [
   "lanche",
   "lanche_4h",
@@ -206,22 +208,37 @@ export const validarValor = (nomeCampo, valor, numParticipantes) => {
   return undefined;
 };
 
+export const validarValorAlimentacao = (
+  nomeCampo,
+  valor,
+  numParticipantes,
+  obrigatorio = false,
+) => {
+  if (obrigatorio && [undefined, null, ""].includes(valor)) {
+    return MENSAGEM_PREENCHIMENTO_OBRIGATORIO;
+  }
+
+  return validarValor(nomeCampo, valor, numParticipantes);
+};
+
 export const validarLancamentos = (
   values,
   colunasHabilitadas,
   linhas,
   categoriaId,
   numParticipantes,
+  exigirPreenchimento = false,
 ) => {
   const erros = [];
 
   colunasHabilitadas.forEach((coluna) => {
     linhas.forEach((linha) => {
       const nomeCampo = `${linha.name}__dia_${coluna.dia}__categoria_${categoriaId}`;
-      const erro = validarValor(
+      const erro = validarValorAlimentacao(
         linha.name,
         values[nomeCampo],
         numParticipantes,
+        exigirPreenchimento,
       );
 
       if (erro) {
@@ -291,6 +308,7 @@ export const montarPayload = ({
   linhas,
   numParticipantes,
   incluirRemocoes = false,
+  incluirRemocoesObservacoes = incluirRemocoes,
 }) => {
   const valoresMedicao = [];
 
@@ -337,7 +355,7 @@ export const montarPayload = ({
         categoria_medicao: categoriaId,
         tipo_alimentacao: "",
       });
-    } else if (incluirRemocoes) {
+    } else if (incluirRemocoesObservacoes) {
       valoresMedicao.push({
         dia: coluna.dia,
         valor: "-1",
