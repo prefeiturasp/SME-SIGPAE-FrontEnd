@@ -22,7 +22,7 @@ const montarArrayHorariosIniciais = (vinculo, uuidEscola, uuidPeriodo) => {
 
 const alimentoPossuiHorario = (tipo_alimentacao, horarioDosAlimentos) => {
   return horarioDosAlimentos.find(
-    (horario) => horario.tipo_alimentacao.uuid === tipo_alimentacao.uuid
+    (horario) => horario.tipo_alimentacao.uuid === tipo_alimentacao.uuid,
   );
 };
 
@@ -30,7 +30,7 @@ const montaArrayHorarios = (
   vinculo,
   horarioDosAlimentos,
   uuidEscola,
-  uuidPeriodo
+  uuidPeriodo,
 ) => {
   let arrayDosHorarios = [];
   vinculo.tipos_alimentacao.forEach((tipo_alimentacao) => {
@@ -62,7 +62,7 @@ const montaArrayHorarios = (
 
 const obtemQuantidadeDeAlunosPeloPeriodoEscolar = (
   uuidPeriodo,
-  periodosEQuantidadeAlunos
+  periodosEQuantidadeAlunos,
 ) => {
   let periodo_alunos = {
     uuid: null,
@@ -87,13 +87,13 @@ const obtemQuantidadeDeAlunosPeloPeriodoEscolar = (
 const montaVinculosDeHorariosIniciais = (
   vinculosPeriodoEscolarUnidadeEscolar,
   uuidEscola,
-  periodosEQuantidadeAlunos
+  periodosEQuantidadeAlunos,
 ) => {
   let arrayVinculos = [];
   vinculosPeriodoEscolarUnidadeEscolar.forEach((vinculo) => {
     const info_alunos = obtemQuantidadeDeAlunosPeloPeriodoEscolar(
       vinculo.periodo_escolar.uuid,
-      periodosEQuantidadeAlunos
+      periodosEQuantidadeAlunos,
     );
     arrayVinculos.push({
       ativo: false,
@@ -101,7 +101,7 @@ const montaVinculosDeHorariosIniciais = (
       horarios_alimentacao: montarArrayHorariosIniciais(
         vinculo,
         uuidEscola,
-        vinculo.periodo_escolar.uuid
+        vinculo.periodo_escolar.uuid,
       ),
       quantidade_alunos: info_alunos,
     });
@@ -113,13 +113,13 @@ const montaVinculosDeHorariosExistentes = (
   vinculosPeriodoEscolarUnidadeEscolar,
   horarioDosAlimentos,
   uuidEscola,
-  periodosEQuantidadeAlunos
+  periodosEQuantidadeAlunos,
 ) => {
   let arrayVinculos = [];
   vinculosPeriodoEscolarUnidadeEscolar.forEach((vinculo) => {
     const info_alunos = obtemQuantidadeDeAlunosPeloPeriodoEscolar(
       vinculo.periodo_escolar.uuid,
-      periodosEQuantidadeAlunos
+      periodosEQuantidadeAlunos,
     );
     arrayVinculos.push({
       ativo: false,
@@ -128,7 +128,7 @@ const montaVinculosDeHorariosExistentes = (
         vinculo,
         horarioDosAlimentos,
         uuidEscola,
-        vinculo.periodo_escolar.uuid
+        vinculo.periodo_escolar.uuid,
       ),
       quantidade_alunos: info_alunos,
     });
@@ -140,7 +140,7 @@ export const montaVinculosDeHorariosInicial = (
   vinculosPeriodoEscolarUnidadeEscolar,
   horarioDosAlimentos,
   uuidEscola,
-  periodosEQuantidadeAlunos
+  periodosEQuantidadeAlunos,
 ) => {
   let vinculosDeHorarios = null;
   temHorariosDeAlimentacaoCadastrado(horarioDosAlimentos)
@@ -148,12 +148,12 @@ export const montaVinculosDeHorariosInicial = (
         vinculosPeriodoEscolarUnidadeEscolar,
         horarioDosAlimentos,
         uuidEscola,
-        periodosEQuantidadeAlunos
+        periodosEQuantidadeAlunos,
       ))
     : (vinculosDeHorarios = montaVinculosDeHorariosIniciais(
         vinculosPeriodoEscolarUnidadeEscolar,
         uuidEscola,
-        periodosEQuantidadeAlunos
+        periodosEQuantidadeAlunos,
       ));
   return vinculosDeHorarios;
 };
@@ -161,19 +161,19 @@ export const montaVinculosDeHorariosInicial = (
 export const verificaSeCampoEhValido = (
   vinculosDeHorarios,
   periodoEscolar,
-  comboAlimentacaoAtual
+  comboAlimentacaoAtual,
 ) => {
   const hora_inicial = moment(
     vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
       comboAlimentacaoAtual
     ].hora_inicial,
-    "HH:mm"
+    "HH:mm",
   );
   const hora_final = moment(
     vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
       comboAlimentacaoAtual
     ].hora_final,
-    "h:mm"
+    "h:mm",
   );
   return hora_inicial <= hora_final;
 };
@@ -181,7 +181,7 @@ export const verificaSeCampoEhValido = (
 export const todosOsCamposValidos = (
   vinculosDeHorarios,
   periodoEscolar,
-  comboAlimentacaoAtual
+  comboAlimentacaoAtual,
 ) => {
   if (
     vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
@@ -192,13 +192,13 @@ export const todosOsCamposValidos = (
       vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
         comboAlimentacaoAtual
       ].hora_inicial,
-      "HH:mm"
+      "HH:mm",
     );
     const hora_final = moment(
       vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
         comboAlimentacaoAtual
       ].hora_final,
-      "HH:mm"
+      "HH:mm",
     );
     const horaZero = moment("00:00", "HH:mm");
     return (
@@ -212,7 +212,7 @@ export const todosOsCamposValidos = (
 export const ultimoHorarioDisponivel = (
   vinculosDeHorarios,
   periodoEscolar,
-  comboAlimentacaoAtual
+  comboAlimentacaoAtual,
 ) => {
   const quantidadeDeCombos =
     vinculosDeHorarios[periodoEscolar].horarios_alimentacao.length;
@@ -221,4 +221,44 @@ export const ultimoHorarioDisponivel = (
 
 export const ultimoPeriodoDaEscola = (vinculosDeHorarios, periodoEscolar) => {
   return vinculosDeHorarios.length === periodoEscolar + 1;
+};
+
+export const montarVinculosDeHorariosPorPeriodo = (
+  vinculos,
+  horarios,
+  uuidEscola,
+  periodosEQuantidadeAlunos,
+) => {
+  const vinculosComAlunos = vinculos.filter((vinculo) =>
+    periodosEQuantidadeAlunos.some(
+      (periodo) =>
+        periodo.periodo_escolar.uuid === vinculo.periodo_escolar.uuid &&
+        periodo.quantidade_alunos > 0,
+    ),
+  );
+
+  return vinculosComAlunos.map((vinculo) => {
+    const horariosDoPeriodo = horarios.filter(
+      (horario) =>
+        horario.periodo_escolar?.uuid === vinculo.periodo_escolar.uuid,
+    );
+
+    const [vinculoDoPeriodo] = montaVinculosDeHorariosInicial(
+      [vinculo],
+      horariosDoPeriodo,
+      uuidEscola,
+      periodosEQuantidadeAlunos,
+    );
+    const horariosAlimentacao = [...vinculoDoPeriodo.horarios_alimentacao];
+    for (const especial of vinculo.horarios_especiais || []) {
+      const indiceBase = horariosAlimentacao.findIndex(
+        (horario) => horario.label === especial.alimentacao_base,
+      );
+      const posicao =
+        indiceBase === -1 ? horariosAlimentacao.length : indiceBase + 1;
+      horariosAlimentacao.splice(posicao, 0, especial);
+    }
+
+    return { ...vinculoDoPeriodo, horarios_alimentacao: horariosAlimentacao };
+  });
 };
