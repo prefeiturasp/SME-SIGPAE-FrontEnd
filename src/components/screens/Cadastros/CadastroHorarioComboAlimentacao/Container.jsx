@@ -18,6 +18,8 @@ import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/
 import { montarHorariosEspeciais } from "./helpers/alimentacoesEspeciais";
 
 class Container extends Component {
+  usarNovoFluxo = !ENVIRONMENT.includes("production");
+
   constructor(props) {
     super(props);
     this.state = {
@@ -72,9 +74,9 @@ class Container extends Component {
         uuidEscola &&
         periodosEQuantidadeAlunos
       ) {
-        const montarVinculos = ENVIRONMENT.includes("production")
-          ? montaVinculosDeHorariosInicial
-          : montarVinculosDeHorariosPorPeriodo;
+        const montarVinculos = this.usarNovoFluxo
+          ? montarVinculosDeHorariosPorPeriodo
+          : montaVinculosDeHorariosInicial;
         vinculosDeHorarios = montarVinculos(
           vinculosPeriodoEscolarUnidadeEscolar,
           horarioDosAlimentos,
@@ -98,15 +100,13 @@ class Container extends Component {
   buscaVinculosTipoAlimentacaoPorUnidadeEscolar = (uuidEscola) => {
     let vinculosPeriodoEscolarUnidadeEscolar =
       this.state.vinculosPeriodoEscolarUnidadeEscolar;
-    const parametros = ENVIRONMENT.includes("production")
-      ? null
-      : { pega_atualmente: true };
+    const parametros = this.usarNovoFluxo ? { pega_atualmente: true } : null;
     getVinculosTipoAlimentacaoPorEscola(uuidEscola, parametros).then(
       async (response) => {
         vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
         const instituicao = this.state.meusDados.vinculo_atual.instituicao;
         if (
-          ENVIRONMENT.includes("production") ||
+          !this.usarNovoFluxo ||
           instituicao.tipo_unidade_escolar_iniciais !== "EMEF"
         ) {
           this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
@@ -159,11 +159,11 @@ class Container extends Component {
   };
 
   SelecionaATela = () => {
-    const Componente = ENVIRONMENT.includes("production")
-      ? CadastroHorarioComboAlimentacaoAntigo
-      : CadastroHorarioComboAlimentacaoNovo;
+    const Componente = this.usarNovoFluxo
+      ? CadastroHorarioComboAlimentacaoNovo
+      : CadastroHorarioComboAlimentacaoAntigo;
 
-    return <Componente {...this.state} />;
+    return <Componente {...this.state} usarNovoFluxo={this.usarNovoFluxo} />;
   };
 
   render() {

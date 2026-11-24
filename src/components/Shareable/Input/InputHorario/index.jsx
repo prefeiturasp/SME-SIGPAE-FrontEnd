@@ -12,16 +12,12 @@ import customParseFormat from "dayjs/plugin/customParseFormat";
 import { ENVIRONMENT } from "src/constants/config";
 
 const portuguesBrasil = localePortuguesBrasil.default ?? localePortuguesBrasil;
-const HABILITAR_CORRECAO_HORARIO = !ENVIRONMENT.includes("production");
-
-if (HABILITAR_CORRECAO_HORARIO) {
-  dayjs.extend(customParseFormat);
-}
+const HABILITAR_CORRECAO_HORARIO_PADRAO = !ENVIRONMENT.includes("production");
 
 const format = "HH:mm";
 
-const converterHorario = (hora) => {
-  if (!HABILITAR_CORRECAO_HORARIO) {
+const converterHorario = (hora, habilitarCorrecaoHorario) => {
+  if (!habilitarCorrecaoHorario) {
     return hora === "00:00" ? null : moment(hora, format);
   }
 
@@ -52,7 +48,12 @@ export const InputHorario = (props) => {
     functionComponent,
     tooltipText,
     writable,
+    habilitarCorrecaoHorario = HABILITAR_CORRECAO_HORARIO_PADRAO,
   } = props;
+
+  if (habilitarCorrecaoHorario) {
+    dayjs.extend(customParseFormat);
+  }
 
   const aoAlterar = functionComponent ? onChangeFunction : onChange;
 
@@ -64,12 +65,12 @@ export const InputHorario = (props) => {
   const seletorHorario = (
     <TimePicker
       defaultOpenValue={
-        HABILITAR_CORRECAO_HORARIO
+        habilitarCorrecaoHorario
           ? dayjs("00:00", format)
           : moment("00:00", format)
       }
       size={size}
-      onChange={HABILITAR_CORRECAO_HORARIO ? alterarHorario : aoAlterar}
+      onChange={habilitarCorrecaoHorario ? alterarHorario : aoAlterar}
       placeholder={placeholder}
       onBlur={onBlur}
       disabled={disabled}
@@ -78,7 +79,7 @@ export const InputHorario = (props) => {
       className={`${
         meta && meta.touched && (meta.error || meta.warning) && "invalid-field"
       }`}
-      value={converterHorario(horaAtual)}
+      value={converterHorario(horaAtual, habilitarCorrecaoHorario)}
     />
   );
 
@@ -102,7 +103,7 @@ export const InputHorario = (props) => {
       </div>
       <div>
         {tooltipText && <TooltipIcone tooltipText={tooltipText} />}
-        {HABILITAR_CORRECAO_HORARIO ? (
+        {habilitarCorrecaoHorario ? (
           <ConfigProvider locale={portuguesBrasil}>
             {seletorHorario}
           </ConfigProvider>

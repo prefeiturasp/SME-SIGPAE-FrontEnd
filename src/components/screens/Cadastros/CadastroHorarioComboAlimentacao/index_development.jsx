@@ -260,6 +260,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                           placeholder="Hora Inicial"
                           horaAtual={horario.hora_inicial}
                           component={InputHorario}
+                          habilitarCorrecaoHorario={this.props.usarNovoFluxo}
                           onChange={(hora) =>
                             this.obterHoraInicio(
                               hora,
@@ -275,6 +276,7 @@ class CadastroHorarioComboAlimentacao extends Component {
                           placeholder="Hora Término"
                           horaAtual={horario.hora_final}
                           component={InputHorario}
+                          habilitarCorrecaoHorario={this.props.usarNovoFluxo}
                           onChange={(hora) =>
                             this.obterHoraFim(
                               hora,
