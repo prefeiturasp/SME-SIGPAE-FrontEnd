@@ -398,6 +398,13 @@ describe("Testes de comportamento para componente - ModalRelatorio Consolidado d
     ).toBeInTheDocument();
   });
 
+  it("centraliza o modal verticalmente na tela", () => {
+    const modalDialog = document.querySelector(".modal-dialog");
+
+    expect(modalDialog).toHaveClass("modal-dialog-centered");
+    expect(modalDialog).toHaveClass("modal-relatorio-unificado");
+  });
+
   it("lista todos os grupos retornados pela API", () => {
     expect(screen.getByText("Grupo 1 (CCI, CEI, CEI CEU)")).toBeInTheDocument();
     expect(screen.getByText("Grupo 2 (CEMEI, CEU CEMEI)")).toBeInTheDocument();
