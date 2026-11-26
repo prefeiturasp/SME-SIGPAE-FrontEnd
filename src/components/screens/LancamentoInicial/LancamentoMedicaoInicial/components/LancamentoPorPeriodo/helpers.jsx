@@ -117,11 +117,16 @@ export const montarSearchPeriodo = (
   ano,
   recreioNasFerias,
   dataSimulada,
+  solicitacaoUuid = null,
 ) => {
   let search = `?mes=${mes}&ano=${ano}`;
 
   if (recreioNasFerias) {
     search += `&recreio_nas_ferias=${recreioNasFerias}`;
+  }
+
+  if (solicitacaoUuid) {
+    search += `&solicitacao=${solicitacaoUuid}`;
   }
 
   if (dataSimulada) {
