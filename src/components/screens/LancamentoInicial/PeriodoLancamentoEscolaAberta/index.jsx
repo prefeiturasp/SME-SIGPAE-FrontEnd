@@ -52,6 +52,11 @@ import {
   validarLancamentos,
   validarValorAlimentacao,
 } from "./helper";
+import {
+  diaDentroDoPeriodoApontamento,
+  ehMedicaoDividida,
+  rotuloComEmpresa,
+} from "../LancamentoMedicaoInicial/helper";
 
 const obterSolicitacaoDaUrl = (location, solicitacaoParam) => {
   const params = new URLSearchParams(location.search);
@@ -102,6 +107,8 @@ export const PeriodoLancamentoEscolaAberta = ({
   const [formErrors, setFormErrors] = useState({});
   const [diasLiberadosCorrecao, setDiasLiberadosCorrecao] = useState([]);
 
+  const solicitacaoMedicao =
+    solicitacaoParam || location.state?.solicitacaoMedicaoInicial;
   const statusPeriodo = location.state?.status_periodo;
   const statusSolicitacao = location.state?.status_solicitacao;
   const justificativaCorrecao = location.state?.justificativa_periodo;
@@ -189,6 +196,10 @@ export const PeriodoLancamentoEscolaAberta = ({
         valoresSalvos: valoresIniciaisSalvos,
       });
       valoresIniciais.justificativa_periodo = justificativaCorrecao || "";
+      valoresIniciais.mes_lancamento = rotuloComEmpresa(
+        valoresIniciais.mes_lancamento,
+        solicitacaoMedicao,
+      );
 
       setDados({
         uuid,
@@ -231,8 +242,16 @@ export const PeriodoLancamentoEscolaAberta = ({
 
   const montarColunas = (mesAno, cadastro, semana = semanaSelecionada) =>
     montarDiasDaSemana(mesAno, Number(semana)).map((diaInfo) => {
-      const dataDisponivel = dataNoPeriodo(diaInfo, mesAno, cadastro);
-      let habilitado = dataHabilitada(diaInfo, mesAno, cadastro);
+      const dentroDoPeriodoDaEmpresa = diaDentroDoPeriodoApontamento(
+        solicitacaoMedicao,
+        diaInfo.dia,
+        diaInfo.mes,
+        diaInfo.ano,
+      );
+      const dataDisponivel =
+        dataNoPeriodo(diaInfo, mesAno, cadastro) && dentroDoPeriodoDaEmpresa;
+      let habilitado =
+        dataHabilitada(diaInfo, mesAno, cadastro) && dentroDoPeriodoDaEmpresa;
 
       if (somenteLeitura) {
         habilitado = dataDisponivel;
@@ -392,8 +411,11 @@ export const PeriodoLancamentoEscolaAberta = ({
       const mes = String(dados.mesAno.getMonth() + 1).padStart(2, "0");
       const ano = String(dados.mesAno.getFullYear());
       toastSuccess("Correções salvas com sucesso!");
+      const solicitacaoDaUrl = ehMedicaoDividida(solicitacaoMedicao)
+        ? `&solicitacao=${solicitacaoMedicao.uuid}`
+        : "";
       navigate(
-        `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?mes=${mes}&ano=${ano}`,
+        `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?mes=${mes}&ano=${ano}${solicitacaoDaUrl}`,
       );
     } catch {
       toastError("Erro ao salvar correções.");

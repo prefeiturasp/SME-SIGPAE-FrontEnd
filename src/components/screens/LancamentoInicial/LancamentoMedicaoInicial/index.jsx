@@ -46,9 +46,17 @@ import {
   getPeriodosEscolaCemeiComAlunosEmei,
   getSolicitacaoMedicaoInicial,
   getSolicitacoesLancadas,
+  retrieveSolicitacaoMedicaoInicial,
   updateSolicitacaoMedicaoInicial,
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import { listarRecreioNasFerias } from "src/services/recreioFerias.service";
+import {
+  ehMedicaoDividida,
+  nomeEmpresaMedicao,
+  ordenarPorInicioApontamento,
+  podeFinalizarMedicaoDividida,
+  rotuloComEmpresa,
+} from "./helper";
 import { FluxoDeStatusMedicaoInicial } from "./components/FluxoDeStatusMedicaoInicial";
 import InformacoesEscola from "./components/InformacoesEscola";
 import InformacoesMedicaoInicial from "./components/InformacoesMedicaoInicial";
@@ -73,6 +81,8 @@ export default () => {
   const [nomeTerceirizada, setNomeTerceirizada] = useState();
   const [objectoPeriodos, setObjectoPeriodos] = useState([]);
   const [periodoSelecionado, setPeriodoSelecionado] = useState(null);
+  const [solicitacaoUuidSelecionada, setSolicitacaoUuidSelecionada] =
+    useState(null);
   const [escolaInstituicao, setEscolaInstituicao] = useState(null);
   const [ehIMR, setEhIMR] = useState(false);
   const [loteEscolaSimples, setLoteEscolaSimples] = useState(null);
@@ -237,9 +247,19 @@ export default () => {
     recreioNasFeriasParam,
     periodos,
     cadastrosRecreioPreparados,
+    solicitacaoParam = null,
   ) => {
     if (!periodos.length) {
       return null;
+    }
+
+    if (solicitacaoParam) {
+      const periodoDividido = periodos.find(
+        (periodo) => periodo.solicitacao_uuid === solicitacaoParam,
+      );
+      if (periodoDividido) {
+        return periodoDividido.dataBRT.toString();
+      }
     }
 
     const semMesAno = !mesParam || !anoParam;
@@ -323,12 +343,17 @@ export default () => {
     anoParam,
     recreioNasFeriasParam,
     cadastrosRecreioPreparados,
+    solicitacaoParam = null,
   ) => {
     if (!mesParam || !anoParam) {
       return;
     }
 
     const periodoJaExiste = periodosDisponiveis.some((periodoDisponivel) => {
+      if (solicitacaoParam) {
+        return periodoDisponivel.solicitacao_uuid === solicitacaoParam;
+      }
+
       const mesmoMesAno =
         format(periodoDisponivel.dataBRT, "MM") ===
           String(mesParam).padStart(2, "0") &&
@@ -396,6 +421,7 @@ export default () => {
         " / " +
         anoParam,
       recreio_nas_ferias: recreioNasFeriasParam || undefined,
+      ...(solicitacaoParam && { solicitacao_uuid: solicitacaoParam }),
     });
   };
 
@@ -403,6 +429,7 @@ export default () => {
     periodoSelecionado,
     periodosDisponiveis,
     recreioNasFeriasParam = null,
+    solicitacaoParam = null,
   ) => {
     if (!periodoSelecionado) {
       return {
@@ -410,11 +437,16 @@ export default () => {
         ano: null,
         periodoLabel: null,
         recreio_nas_ferias: recreioNasFeriasParam,
+        solicitacao_uuid: null,
       };
     }
 
     const dataPeriodoSelecionado = new Date(periodoSelecionado);
     const periodoEncontrado = periodosDisponiveis.find((periodoDisponivel) => {
+      if (solicitacaoParam) {
+        return periodoDisponivel.solicitacao_uuid === solicitacaoParam;
+      }
+
       if (recreioNasFeriasParam) {
         return periodoDisponivel.recreio_nas_ferias === recreioNasFeriasParam;
       }
@@ -434,6 +466,7 @@ export default () => {
       periodoLabel: periodoEncontrado?.periodo || null,
       recreio_nas_ferias:
         periodoEncontrado?.recreio_nas_ferias || recreioNasFeriasParam || null,
+      solicitacao_uuid: periodoEncontrado?.solicitacao_uuid || null,
     };
   };
 
@@ -491,6 +524,7 @@ export default () => {
     acessoDesdeDate,
     solicitacoesLancadasResultados,
     cadastrosRecreioPreparados,
+    solicitacoesDivididas = [],
   ) => {
     for (let mes_ = 0; mes_ <= PROXIMOS_DOZE_MESES; mes_++) {
       const dataBRT = addMonths(obterDataAtual(), -mes_);
@@ -502,7 +536,29 @@ export default () => {
         mesString.charAt(0).toUpperCase() + mesString.slice(1) + " / " + ano;
 
       if (!ehPeriodoAnteriorAoAcessoDesde(ano, mes, acessoDesdeDate)) {
-        if (location.pathname.includes(LANCAMENTO_MEDICAO_INICIAL)) {
+        const divididasDoMes = solicitacoesDivididas.filter((solicitacao) =>
+          ehSolicitacaoLancadaDoMesAno(solicitacao, mes, ano),
+        );
+
+        if (
+          location.pathname.includes(LANCAMENTO_MEDICAO_INICIAL) &&
+          divididasDoMes.length
+        ) {
+          ordenarPorInicioApontamento(divididasDoMes)
+            .reverse()
+            .filter(
+              (solicitacao) =>
+                solicitacao.status ===
+                "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
+            )
+            .forEach((solicitacao) => {
+              periodos.push({
+                dataBRT,
+                periodo: rotuloComEmpresa(periodoFormatado, solicitacao),
+                solicitacao_uuid: solicitacao.uuid,
+              });
+            });
+        } else if (location.pathname.includes(LANCAMENTO_MEDICAO_INICIAL)) {
           const temSolicitacaoLancada = solicitacoesLancadasResultados.some(
             (solicitacao) =>
               ehSolicitacaoLancadaDoMesAno(solicitacao, mes, ano),
@@ -557,6 +613,7 @@ export default () => {
       dadosPeriodoInicial.ano,
       dadosPeriodoInicial.recreio_nas_ferias,
       obterDataSimuladaDaUrl(),
+      dadosPeriodoInicial.solicitacao_uuid,
     );
 
     if (location.search !== searchParams) {
@@ -599,10 +656,12 @@ export default () => {
 
     setObjectoPeriodos(periodos);
     setPeriodoSelecionado(periodoInicialSelecionado);
+    setSolicitacaoUuidSelecionada(dadosPeriodoInicial.solicitacao_uuid);
     await getSolicitacaoMedInicial(
       periodoInicialSelecionado,
       escola.uuid,
       dadosPeriodoInicial.recreio_nas_ferias,
+      dadosPeriodoInicial.solicitacao_uuid,
     );
     setLoadingSolicitacaoMedicaoInicial(false);
   };
@@ -633,13 +692,20 @@ export default () => {
       if (location.pathname.includes(LANCAMENTO_MEDICAO_INICIAL)) {
         const payload = {
           escola: escola.uuid,
+          incluir_divididas: true,
         };
 
         solicitacoesLancadas = await getSolicitacoesLancadas(payload);
       }
 
       let cadastrosRecreioPreparados = [];
-      const solicitacoesLancadasResultados = solicitacoesLancadas.data || [];
+      const todasSolicitacoesLancadas = solicitacoesLancadas?.data || [];
+      const solicitacoesDivididas = todasSolicitacoesLancadas.filter(
+        (solicitacao) => solicitacao.eh_medicao_dividida === true,
+      );
+      const solicitacoesLancadasResultados = todasSolicitacoesLancadas.filter(
+        (solicitacao) => solicitacao.eh_medicao_dividida !== true,
+      );
 
       setRecreiosLancados(
         solicitacoesLancadasResultados
@@ -686,12 +752,14 @@ export default () => {
         acessoDesdeDate,
         solicitacoesLancadasResultados,
         cadastrosRecreioPreparados,
+        solicitacoesDivididas,
       );
 
       const params = new URLSearchParams(location.search);
       const mesParamOriginal = params.get("mes");
       const anoParamOriginal = params.get("ano");
       const recreioNasFeriasParam = params.get("recreio_nas_ferias");
+      const solicitacaoParam = params.get("solicitacao");
 
       if (
         location.pathname.includes(LANCAMENTO_MEDICAO_INICIAL) &&
@@ -718,6 +786,7 @@ export default () => {
         anoParam,
         recreioNasFeriasParam,
         cadastrosRecreioPreparados,
+        solicitacaoParam,
       );
 
       const periodoInicialSelecionado = getPeriodoInicialSelecionado(
@@ -726,12 +795,14 @@ export default () => {
         recreioNasFeriasParam,
         periodos,
         cadastrosRecreioPreparados,
+        solicitacaoParam,
       );
 
       const dadosPeriodoInicial = getDadosPeriodoSelecionado(
         periodoInicialSelecionado,
         periodos,
         recreioNasFeriasParam,
+        solicitacaoParam,
       );
 
       if (!dadosPeriodoInicial.mes || !dadosPeriodoInicial.ano) {
@@ -750,10 +821,37 @@ export default () => {
     if (meusDados) fetch();
   }, [meusDados]);
 
+  const buscarSolicitacaoMedicaoDividida = async (solicitacaoUuid) => {
+    const response = await retrieveSolicitacaoMedicaoInicial(solicitacaoUuid);
+    if (response?.status === HTTP_STATUS.OK) {
+      return response.data;
+    }
+    toastError("Erro ao carregar a Medição Inicial selecionada.");
+    return null;
+  };
+
+  const atualizarRotuloOpcaoMedicaoDividida = (solicitacao) => {
+    if (!ehMedicaoDividida(solicitacao)) return;
+    const nomeEmpresa = nomeEmpresaMedicao(solicitacao);
+    if (!nomeEmpresa) return;
+    setObjectoPeriodos((periodosAtuais) =>
+      periodosAtuais.map((periodo) =>
+        periodo.solicitacao_uuid === solicitacao.uuid &&
+        !periodo.periodo.endsWith(`(${nomeEmpresa})`)
+          ? {
+              ...periodo,
+              periodo: rotuloComEmpresa(periodo.periodo, solicitacao),
+            }
+          : periodo,
+      ),
+    );
+  };
+
   const getSolicitacaoMedInicial = async (
     periodo,
     escolaUuid,
     recreio_nas_ferias,
+    solicitacaoUuid = null,
   ) => {
     const payload = {
       escola_uuid: escolaUuid,
@@ -762,6 +860,16 @@ export default () => {
       recreio_nas_ferias,
       voltar_unico_registro: true,
     };
+
+    if (solicitacaoUuid) {
+      const solicitacaoDividida =
+        await buscarSolicitacaoMedicaoDividida(solicitacaoUuid);
+      await getDiasCalendarioAsync(payload, solicitacaoDividida);
+      setSolicitacaoMedicaoInicial(solicitacaoDividida);
+      setComOcorrencias(solicitacaoDividida?.com_ocorrencias ? "true" : "");
+      atualizarRotuloOpcaoMedicaoDividida(solicitacaoDividida);
+      return;
+    }
 
     const solicitacao = await getSolicitacaoMedicaoInicial(payload);
     await getDiasCalendarioAsync(payload, solicitacao.data[0]);
@@ -775,7 +883,11 @@ export default () => {
     ? objectoPeriodos
         .filter((periodo) => !ehOpcaoDeRecreioLancado(periodo))
         .map((periodo) => {
-          return <Option key={periodo.dataBRT}>{periodo.periodo}</Option>;
+          return (
+            <Option key={periodo.solicitacao_uuid || periodo.dataBRT}>
+              {periodo.periodo}
+            </Option>
+          );
         })
     : [];
 
@@ -809,6 +921,14 @@ export default () => {
     setNaoPodeFinalizar(
       naoPodeFinalizarSeAindaNaoPassouDataFimRecreioNasFerias,
     );
+    return true;
+  };
+
+  const validarFinalizacaoMedicaoDividida = (solicitacao) => {
+    if (!ehMedicaoDividida(solicitacao)) {
+      return false;
+    }
+    setNaoPodeFinalizar(!podeFinalizarMedicaoDividida(solicitacao));
     return true;
   };
 
@@ -942,6 +1062,10 @@ export default () => {
         return;
       }
 
+      if (validarFinalizacaoMedicaoDividida(solicitacao)) {
+        return;
+      }
+
       await validarFinalizacaoLancamentoComum(
         payload,
         solicitacao,
@@ -962,20 +1086,31 @@ export default () => {
     setComOcorrencias("");
     setOpen(false);
     setLoadingSolicitacaoMedicaoInicial(true);
-    setPeriodoSelecionado(value);
-    const dataPeriodo = new Date(value);
-    const recreio_nas_ferias = objectoPeriodos.find(
-      (o) => o.dataBRT.getTime() === dataPeriodo.getTime(),
-    )?.recreio_nas_ferias;
+    const opcaoMedicaoDividida = objectoPeriodos.find(
+      (o) => o.solicitacao_uuid && o.solicitacao_uuid === value,
+    );
+    const solicitacaoUuid = opcaoMedicaoDividida?.solicitacao_uuid || null;
+    const valorPeriodo = opcaoMedicaoDividida
+      ? opcaoMedicaoDividida.dataBRT.toString()
+      : value;
+    setPeriodoSelecionado(valorPeriodo);
+    setSolicitacaoUuidSelecionada(solicitacaoUuid);
+    const dataPeriodo = new Date(valorPeriodo);
+    const recreio_nas_ferias = opcaoMedicaoDividida
+      ? undefined
+      : objectoPeriodos.find(
+          (o) => o.dataBRT.getTime() === dataPeriodo.getTime(),
+        )?.recreio_nas_ferias;
 
     try {
       await getSolicitacaoMedInicial(
-        value,
+        valorPeriodo,
         escolaInstituicao.uuid,
         recreio_nas_ferias,
+        solicitacaoUuid,
       );
-      const mes = format(new Date(value), "MM").toString();
-      const ano = getYear(new Date(value)).toString();
+      const mes = format(new Date(valorPeriodo), "MM").toString();
+      const ano = getYear(new Date(valorPeriodo)).toString();
       setMes(mes);
       setAno(ano);
       const historicoEscola = await getHistoricoEscolaAsync(
@@ -1011,6 +1146,7 @@ export default () => {
             ano,
             recreio_nas_ferias,
             obterDataSimuladaDaUrl(),
+            solicitacaoUuid,
           ),
         },
         { replace: true },
@@ -1026,6 +1162,17 @@ export default () => {
     const mes = params.get("mes");
     const ano = params.get("ano");
     const recreio_nas_ferias = params.get("recreio_nas_ferias");
+    const solicitacaoUuid = params.get("solicitacao");
+
+    if (solicitacaoUuid) {
+      const solicitacaoDividida =
+        await buscarSolicitacaoMedicaoDividida(solicitacaoUuid);
+      if (solicitacaoDividida) {
+        setSolicitacaoMedicaoInicial(solicitacaoDividida);
+        setComOcorrencias(solicitacaoDividida.com_ocorrencias ? "true" : "");
+      }
+      return;
+    }
 
     const payload = {
       escola_uuid: escolaInstituicao.uuid,
@@ -1095,7 +1242,14 @@ export default () => {
     } else {
       setErrosAoSalvar(response.data);
       setFinalizandoMedicao(false);
-      if (justificativaSemLancamentos) {
+      const errosGeraisMedicaoDividida =
+        ehMedicaoDividida(solicitacaoMedicaoInicial) &&
+        Array.isArray(response.data)
+          ? response.data.filter((erro) => erro?.erro && !erro.periodo_escolar)
+          : [];
+      if (errosGeraisMedicaoDividida.length) {
+        toastError(errosGeraisMedicaoDividida.map((e) => e.erro).join(" "));
+      } else if (justificativaSemLancamentos) {
         toastError("Não foi possível enviar a medição sem lançamentos!");
       } else {
         toastError("Não foi possível finalizar as alterações!");
@@ -1136,7 +1290,7 @@ export default () => {
                   onBlur={() => setOpen(false)}
                   name="periodo_lancamento"
                   placeholder="Selecione..."
-                  value={periodoSelecionado}
+                  value={solicitacaoUuidSelecionada || periodoSelecionado}
                   onChange={(value) => handleChangeSelectPeriodo(value)}
                 >
                   {opcoesPeriodos}
@@ -1168,7 +1322,11 @@ export default () => {
           <InformacoesMedicaoInicial
             periodoSelecionado={periodoSelecionado}
             escolaInstituicao={escolaInstituicao}
-            nomeTerceirizada={nomeTerceirizada}
+            nomeTerceirizada={
+              (ehMedicaoDividida(solicitacaoMedicaoInicial) &&
+                nomeEmpresaMedicao(solicitacaoMedicaoInicial)) ||
+              nomeTerceirizada
+            }
             solicitacaoMedicaoInicial={solicitacaoMedicaoInicial}
             onClickInfoBasicas={onClickInfoBasicas}
             objectoPeriodos={objectoPeriodos}

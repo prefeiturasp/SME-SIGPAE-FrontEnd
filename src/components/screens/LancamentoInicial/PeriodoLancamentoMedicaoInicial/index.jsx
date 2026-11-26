@@ -16,7 +16,7 @@ import {
 import { ptBR } from "date-fns/locale/pt-BR";
 import arrayMutators from "final-form-arrays";
 import HTTP_STATUS from "http-status-codes";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Field, Form, FormSpy } from "react-final-form";
 import { useLocation, useNavigate } from "react-router-dom";
 import Botao from "src/components/Shareable/Botao";
@@ -99,6 +99,11 @@ import {
   trataCategoriasMedicaoRecreio,
   formatarParaSlug,
 } from "./helper";
+import {
+  diaDentroDoPeriodoApontamento,
+  ehMedicaoDividida,
+  rotuloComEmpresa,
+} from "../LancamentoMedicaoInicial/helper";
 import "./styles.scss";
 import {
   botaoAdicionarObrigatorio,
@@ -215,6 +220,7 @@ export default () => {
 
   const [dadosIniciais, setDadosIniciais] = useState(null);
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);
+  const formComValidacaoPausadaRef = useRef(null);
   const [mesAnoConsiderado, setMesAnoConsiderado] = useState(null);
   const [mesAnoFormatadoState, setMesAnoFormatadoState] = useState(null);
   const [weekColumns, setWeekColumns] = useState(initialStateWeekColumns);
@@ -1578,7 +1584,10 @@ export default () => {
     }
 
     const dadosMesPeriodo = {
-      mes_lancamento: mesAnoFormatado,
+      mes_lancamento: rotuloComEmpresa(
+        mesAnoFormatado,
+        location.state?.solicitacaoMedicaoInicial,
+      ),
       periodo_escolar: periodoEscolar,
       justificativa_periodo: justificativaPeriodo,
     };
@@ -2286,6 +2295,12 @@ export default () => {
       tabelaAlimentacaoProgramasProjetosOuEscolaSemAlunosRegularesRows,
     );
 
+    if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+      payload.valores_medicao = payload.valores_medicao.filter(
+        (valor) => !diaForaDoPeriodoApontamento(valor.dia),
+      );
+    }
+
     if (payload.valores_medicao.length === 0)
       return (
         !ehSalvamentoAutomatico && toastWarn("Não há valores para serem salvos")
@@ -2330,6 +2345,13 @@ export default () => {
 
         if (recreioNasFeriasUuid) {
           searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
+        }
+
+        if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+          searchParams.set(
+            "solicitacao",
+            location.state.solicitacaoMedicaoInicial.uuid,
+          );
         }
 
         navigate(
@@ -2393,11 +2415,19 @@ export default () => {
     setDisableBotaoSalvarLancamentos(true);
   };
 
-  const onChangeSemana = async (values, key) => {
+  const onChangeSemana = async (values, key, form = null) => {
     if (exibirTooltip && disableBotaoSalvarLancamentos) {
       setMsgModalErro(null);
       setShowModalErro(true);
     } else {
+      if (
+        form &&
+        !formComValidacaoPausadaRef.current &&
+        ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)
+      ) {
+        form.pauseValidation();
+        formComValidacaoPausadaRef.current = form;
+      }
       setSemanaSelecionada(key);
       !ehFluxoCorrecao &&
         onSubmit(
@@ -2410,6 +2440,14 @@ export default () => {
       return (values["week"] = Number(key));
     }
   };
+
+  useEffect(() => {
+    const formPausado = formComValidacaoPausadaRef.current;
+    if (formPausado) {
+      formComValidacaoPausadaRef.current = null;
+      formPausado.resumeValidation();
+    }
+  }, [weekColumns]);
 
   const onChangeTabAlunos = async (key) => {
     if (exibirTooltip && disableBotaoSalvarLancamentos) {
@@ -2443,10 +2481,21 @@ export default () => {
     );
   };
 
+  const diaForaDoPeriodoApontamento = (dia) =>
+    !diaDentroDoPeriodoApontamento(
+      location.state?.solicitacaoMedicaoInicial,
+      dia,
+    );
+
+  const desabilitarFieldNoPeriodo = (dia, ...demaisParametros) =>
+    diaForaDoPeriodoApontamento(dia) ||
+    desabilitarField(dia, ...demaisParametros);
+
   const colunaDesabilitada = (column) => {
     return (
       validacaoSemana(column.dia) ||
-      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado))
+      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado)) ||
+      diaForaDoPeriodoApontamento(column.dia)
     );
   };
 
@@ -3092,7 +3141,7 @@ export default () => {
   };
 
   const isInputDisabled = (row, column, categoria) => {
-    return desabilitarField(
+    return desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -3203,6 +3252,10 @@ export default () => {
 
   const getClassNameToInput = (row, column, categoria, index, step) => {
     if (!column || row.name === "observacoes") {
+      return undefined;
+    }
+
+    if (diaForaDoPeriodoApontamento(column.dia)) {
       return undefined;
     }
 
@@ -3681,7 +3734,7 @@ export default () => {
   };
 
   const renderizarCelulaAlimentacao = (column, row, categoria, index, form) => {
-    const campoDesabilitado = desabilitarField(
+    const campoDesabilitado = desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -4178,7 +4231,7 @@ export default () => {
                         onChange={(key) => {
                           calendarioMesConsiderado &&
                             feriadosNoMes &&
-                            onChangeSemana(formValuesAtualizados, key);
+                            onChangeSemana(formValuesAtualizados, key, form);
                         }}
                         type="card"
                         className={`${
@@ -4402,7 +4455,7 @@ export default () => {
                                                         )}
                                                         apenasNumeros
                                                         name={`${row.name}__dia_${column.dia}__categoria_${categoria.id}`}
-                                                        disabled={desabilitarField(
+                                                        disabled={desabilitarFieldNoPeriodo(
                                                           column.dia,
                                                           row.name,
                                                           categoria.id,
