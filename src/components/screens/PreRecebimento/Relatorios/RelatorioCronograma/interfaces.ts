@@ -8,6 +8,8 @@ export interface FiltrosRelatorioCronograma {
   data_inicial?: string;
   data_final?: string;
   situacao?: string[];
+  tipo_programa?: string[];
+  modalidade?: string[];
 }
 
 export interface EmpresaFiltros {
