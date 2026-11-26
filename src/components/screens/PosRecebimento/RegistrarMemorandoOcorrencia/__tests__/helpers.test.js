@@ -43,27 +43,35 @@ describe("helpers do Memorando de Ocorrências", () => {
     expect(loteEstaCompleto()).toBe(false);
   });
 
-  it("monta o payload com unidade de medida no topo, tipo_ocorrencia fixo e campos sem espaços", () => {
-    const payload = montarPayload({
-      categoria: "NAO_PERECIVEIS",
-      produto: "  ARROZ  ",
-      unidade_medida: "uuid-kg",
-      lotes: [
-        {
-          lote: "  L1 ",
-          marca: " MARCA A ",
-          data_fabricacao: "01/01/2026",
-          data_validade: "01/01/2027",
-          quantidade_problema_devolucao: "1.234,50",
-        },
-      ],
-    });
+  it("monta o payload com os campos da ocorrência, anexos e textos sem espaços", () => {
+    const payload = montarPayload(
+      {
+        categoria: "NAO_PERECIVEIS",
+        produto: "  ARROZ  ",
+        unidade_medida: "uuid-kg",
+        tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
+        motivo: "OUTROS",
+        descricao_detalhada: "  detalhe  ",
+        lotes: [
+          {
+            lote: "  L1 ",
+            marca: " MARCA A ",
+            data_fabricacao: "01/01/2026",
+            data_validade: "01/01/2027",
+            quantidade_problema_devolucao: "1.234,50",
+          },
+        ],
+      },
+      [{ nome: "foto.jpg", arquivo: "base64", base64: "base64" }],
+    );
 
     expect(payload).toEqual({
       categoria: "NAO_PERECIVEIS",
       produto: "ARROZ",
-      tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
       unidade_medida: "uuid-kg",
+      tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
+      motivo: "OUTROS",
+      descricao_detalhada: "detalhe",
       lotes: [
         {
           lote: "L1",
@@ -73,6 +81,7 @@ describe("helpers do Memorando de Ocorrências", () => {
           quantidade_problema_devolucao: "1234.50",
         },
       ],
+      anexos: [{ nome: "foto.jpg", arquivo: "base64" }],
     });
   });
 
