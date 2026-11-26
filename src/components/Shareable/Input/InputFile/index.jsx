@@ -16,6 +16,82 @@ import { toastSuccess, toastError } from "../../Toast/dialogs";
 import { truncarString } from "../../../../helpers/utilities";
 import { DEZ_MB, VINTE_CINCO_MB } from "../../../../constants/shared";
 
+const EXTENSOES_PADRAO = [
+  "doc",
+  "docx",
+  "png",
+  "pdf",
+  "jpg",
+  "jpeg",
+  "xlsx",
+  "xls",
+  "xlsm",
+];
+const EXTENSOES_PLANILHA = ["xls", "xlsx", "xlsm"];
+
+const obterListaExtensoes = (accept) => {
+  if (!accept) {
+    return EXTENSOES_PADRAO;
+  }
+  const acceptLower = accept.toLowerCase();
+  return EXTENSOES_PADRAO.filter((ext) => acceptLower.includes(ext));
+};
+
+const validarArquivoPlanilhaMedicao = (file, extensao, hasPDF, hasXLS) => {
+  let valido = true;
+  if (extensao === "pdf" && hasPDF) {
+    toastError("Já existe um arquivo PDF anexado.");
+    valido = false;
+  } else if (EXTENSOES_PLANILHA.includes(extensao) && hasXLS) {
+    toastError("Já existe uma planilha anexada.");
+    valido = false;
+  }
+  if (!["xls", "xlsx", "xlsm", "pdf"].includes(extensao)) {
+    toastError(`Extensão do arquivo não suportada: ${extensao}`);
+    return false;
+  }
+  if (extensao === "pdf" && file.size > DEZ_MB) {
+    toastError("Tamanho máximo: 10MB");
+    return false;
+  }
+  if (EXTENSOES_PLANILHA.includes(extensao) && file.size > VINTE_CINCO_MB) {
+    toastError("Tamanho máximo: 25MB");
+    return false;
+  }
+  return valido;
+};
+
+const validarArquivoGenerico = (
+  file,
+  extensao,
+  listaExtensoes,
+  limiteTamanho,
+) => {
+  if (!listaExtensoes.includes(extensao)) {
+    toastError(`Extensão do arquivo não suportada: ${extensao.toUpperCase()}`);
+    return false;
+  }
+  if (limiteTamanho && file.size > limiteTamanho) {
+    toastError(
+      `Arquivo superior a ${Math.floor(
+        limiteTamanho / 10 ** 6,
+      )}MB, não é possível fazer o upload`,
+    );
+    return false;
+  }
+  if (extensao === "pdf" && file.size > DEZ_MB) {
+    toastError("Arquivo PDF superior a 10MB, não é possível fazer o upload");
+    return false;
+  }
+  if (EXTENSOES_PLANILHA.includes(extensao) && file.size > VINTE_CINCO_MB) {
+    toastError(
+      "Arquivo de planilha superior a 25MB, não é possível fazer o upload",
+    );
+    return false;
+  }
+  return true;
+};
+
 const InputFile = forwardRef((props, ref) => {
   const [files, setFiles] = useState(props.arquivosPreCarregados || []);
 
@@ -50,28 +126,8 @@ const InputFile = forwardRef((props, ref) => {
 
   const onInputChange = async (event) => {
     let valido = true;
-    let lista_extensoes = [
-      "doc",
-      "docx",
-      "png",
-      "pdf",
-      "jpg",
-      "jpeg",
-      "xlsx",
-      "xls",
-      "xlsm",
-    ];
-    const { accept } = props;
+    const lista_extensoes = obterListaExtensoes(props.accept);
     const QUANTIDADE_ARQUIVOS = event.target.files.length;
-    if (accept) {
-      let nova_lista_extensoes = [];
-      lista_extensoes.forEach((ext) => {
-        if (accept.toLowerCase().includes(ext)) {
-          nova_lista_extensoes.push(ext);
-        }
-      });
-      lista_extensoes = nova_lista_extensoes;
-    }
 
     const hasPDF = files.some((file) => file.nome.includes("pdf"));
     const hasXLS = files.some(
@@ -84,54 +140,16 @@ const InputFile = forwardRef((props, ref) => {
       const nameParts = file.name.split(".");
       const extensao = nameParts[nameParts.length - 1].toLowerCase();
 
-      if (props.ehPlanilhaMedicaoInicial) {
-        if (extensao === "pdf" && hasPDF) {
-          toastError("Já existe um arquivo PDF anexado.");
-          valido = false;
-        } else if (["xls", "xlsx", "xlsm"].includes(extensao) && hasXLS) {
-          toastError("Já existe uma planilha anexada.");
-          valido = false;
-        }
-        if (!["xls", "xlsx", "xlsm", "pdf"].includes(extensao)) {
-          toastError(`Extensão do arquivo não suportada: ${extensao}`);
-          valido = false;
-        } else if (extensao === "pdf" && file.size > DEZ_MB) {
-          toastError(`Tamanho máximo: 10MB`);
-          valido = false;
-        } else if (
-          ["xls", "xlsx", "xlsm"].includes(extensao) &&
-          file.size > VINTE_CINCO_MB
-        ) {
-          toastError(`Tamanho máximo: 25MB`);
-          valido = false;
-        }
-      } else {
-        if (!lista_extensoes.includes(extensao)) {
-          toastError(
-            `Extensão do arquivo não suportada: ${extensao.toUpperCase()}`,
+      const arquivoValido = props.ehPlanilhaMedicaoInicial
+        ? validarArquivoPlanilhaMedicao(file, extensao, hasPDF, hasXLS)
+        : validarArquivoGenerico(
+            file,
+            extensao,
+            lista_extensoes,
+            props.limiteTamanho,
           );
-          valido = false;
-        } else if (props.limiteTamanho && file.size > props.limiteTamanho) {
-          toastError(
-            `Arquivo superior a ${Math.floor(
-              props.limiteTamanho / 10 ** 6,
-            )}MB, não é possível fazer o upload`,
-          );
-          valido = false;
-        } else if (extensao === "pdf" && file.size > DEZ_MB) {
-          toastError(
-            `Arquivo PDF superior a 10MB, não é possível fazer o upload`,
-          );
-          valido = false;
-        } else if (
-          ["xls", "xlsx", "xlsm"].includes(extensao) &&
-          file.size > VINTE_CINCO_MB
-        ) {
-          toastError(
-            `Arquivo de planilha superior a 25MB, não é possível fazer o upload`,
-          );
-          valido = false;
-        }
+      if (!arquivoValido) {
+        valido = false;
       }
     });
     if (valido) {
@@ -150,14 +168,11 @@ const InputFile = forwardRef((props, ref) => {
               toastSuccess(
                 props.toastSuccess || "Laudo(s) incluso(s) com sucesso",
               );
-              if (props.concatenarNovosArquivos) {
-                const allFiles = [...files, ...localFiles];
-                props.setFiles(allFiles);
-                setFiles(allFiles);
-              } else {
-                props.setFiles(localFiles);
-                setFiles(localFiles);
-              }
+              const arquivosFinais = props.concatenarNovosArquivos
+                ? [...files, ...localFiles]
+                : localFiles;
+              props.setFiles(arquivosFinais);
+              setFiles(arquivosFinais);
             }
           });
       });

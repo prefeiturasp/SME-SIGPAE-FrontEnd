@@ -122,6 +122,8 @@ export default ({ naoEditavel = false, botaoVoltar, voltarPara, fiscal }) => {
     setGuiaModal(guia);
   };
 
+  const handleClickAbrirModalGuia = (guia) => () => abriModalGuia(guia);
+
   const getPrevisoesContratuais = (previsoes, ocorrencias) => {
     let values = {};
     previsoes.forEach((prev) => {
@@ -446,7 +448,7 @@ export default ({ naoEditavel = false, botaoVoltar, voltarPara, fiscal }) => {
                                     key={index}
                                     role="button"
                                     tabIndex={0}
-                                    onClick={() => abriModalGuia(guia)}
+                                    onClick={handleClickAbrirModalGuia(guia)}
                                     onKeyDown={handleKeyDownAbrirModal(guia)}
                                     className="numero-guia"
                                   >

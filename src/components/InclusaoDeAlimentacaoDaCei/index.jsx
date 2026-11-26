@@ -98,6 +98,93 @@ const criarOnClickPeriodoIntegral = (form, values, periodo) => (e) => {
   form.change("periodos_e_faixas", _periodos_e_faixas);
 };
 
+const limparQuantidadeAlunosFaixa = (fx) => {
+  if (fx["quantidade_alunos"]) {
+    delete fx["quantidade_alunos"];
+  }
+  return fx;
+};
+
+const limparPeriodosIntegral = (periodos) =>
+  periodos.map((_periodo) => {
+    _periodo.checked = false;
+    _periodo.faixas_etarias = _periodo.faixas_etarias.map(
+      limparQuantidadeAlunosFaixa,
+    );
+    return _periodo;
+  });
+
+const limparQuantidadesPeriodo = (periodosEFaixas, nomePeriodo) =>
+  periodosEFaixas.map((_periodo_faixa) => {
+    if (_periodo_faixa.nome !== nomePeriodo) {
+      return _periodo_faixa;
+    }
+    if (nomePeriodo === "INTEGRAL") {
+      _periodo_faixa.periodos = limparPeriodosIntegral(_periodo_faixa.periodos);
+    } else {
+      _periodo_faixa.faixas_etarias = _periodo_faixa.faixas_etarias.map(
+        limparQuantidadeAlunosFaixa,
+      );
+    }
+    return _periodo_faixa;
+  });
+
+const somarQuantidadesFaixas = (faixasEtarias) =>
+  faixasEtarias.reduce(
+    (somatorio, f) =>
+      somatorio + parseInt(f.quantidade_alunos ? f.quantidade_alunos : 0),
+    0,
+  );
+
+const TabelaFaixasEtariasPeriodo = ({
+  periodo,
+  periodoFaixaIdx,
+  periodoIdx,
+}) => (
+  <div className="col-12 mt-3">
+    <table className="table faixas-etarias-cei-alteracao">
+      <thead>
+        <tr>
+          <th className="col-7">Faixa Etária</th>
+          <th className="col-3 text-center">Alunos Matriculados</th>
+          <th className="col-2 text-center">Quantidade</th>
+        </tr>
+      </thead>
+      <tbody>
+        {periodo.faixas_etarias.map((fa, k) => (
+          <tr key={k}>
+            <td>{fa.faixa_etaria.__str__}</td>
+            <td className="text-center">{fa.count}</td>
+            <td className="text-center">
+              <Field
+                component={InputText}
+                dataTestId={`periodos_e_faixas[${periodoFaixaIdx}].periodos[${periodoIdx}].faixas_etarias[${k}].quantidade_alunos`}
+                type="number"
+                step="1"
+                min="0"
+                max={parseInt(fa.count ? fa.count : 0)}
+                name={`periodos_e_faixas[${periodoFaixaIdx}].periodos[${periodoIdx}].faixas_etarias[${k}].quantidade_alunos`}
+                validate={composeValidators(
+                  naoPodeSerZero,
+                  maxValue(parseInt(fa.count ? fa.count : 0)),
+                )}
+                className="input-quantidades"
+              />
+            </td>
+          </tr>
+        ))}
+        <tr>
+          <td>Total</td>
+          <td className="text-center">{periodo.total_matriculados}</td>
+          <td className="text-center">
+            {somarQuantidadesFaixas(periodo.faixas_etarias)}
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+);
+
 export const InclusaoDeAlimentacaoDaCei = ({ ...props }) => {
   const {
     meusDados,
@@ -510,66 +597,12 @@ export const InclusaoDeAlimentacaoDaCei = ({ ...props }) => {
                                   let _periodos_e_faixas = deepCopy(
                                     values.periodos_e_faixas,
                                   );
-                                  if (
-                                    !value &&
-                                    periodo_faixa.nome === "INTEGRAL"
-                                  ) {
-                                    _periodos_e_faixas = _periodos_e_faixas.map(
-                                      (_periodo_faixa) => {
-                                        if (
-                                          _periodo_faixa.nome ===
-                                          periodo_faixa.nome
-                                        ) {
-                                          _periodo_faixa.periodos =
-                                            _periodo_faixa.periodos.map(
-                                              (_periodo) => {
-                                                _periodo.checked = false;
-                                                _periodo.faixas_etarias =
-                                                  _periodo.faixas_etarias.map(
-                                                    (_fx) => {
-                                                      if (
-                                                        _fx["quantidade_alunos"]
-                                                      ) {
-                                                        delete _fx[
-                                                          "quantidade_alunos"
-                                                        ];
-                                                      }
-                                                      return _fx;
-                                                    },
-                                                  );
-                                                return _periodo;
-                                              },
-                                            );
-                                        }
-                                        return _periodo_faixa;
-                                      },
-                                    );
-                                  }
-                                  if (
-                                    !value &&
-                                    periodo_faixa.nome !== "INTEGRAL"
-                                  ) {
-                                    _periodos_e_faixas = _periodos_e_faixas.map(
-                                      (_periodo_faixa) => {
-                                        if (
-                                          _periodo_faixa.nome ===
-                                          periodo_faixa.nome
-                                        ) {
-                                          _periodo_faixa.faixas_etarias =
-                                            _periodo_faixa.faixas_etarias.map(
-                                              (_fx) => {
-                                                if (_fx["quantidade_alunos"]) {
-                                                  delete _fx[
-                                                    "quantidade_alunos"
-                                                  ];
-                                                }
-                                                return _fx;
-                                              },
-                                            );
-                                        }
-                                        return _periodo_faixa;
-                                      },
-                                    );
+                                  if (!value) {
+                                    _periodos_e_faixas =
+                                      limparQuantidadesPeriodo(
+                                        _periodos_e_faixas,
+                                        periodo_faixa.nome,
+                                      );
                                   }
                                   form.change(
                                     "periodos_e_faixas",
@@ -749,95 +782,15 @@ export const InclusaoDeAlimentacaoDaCei = ({ ...props }) => {
                                     )}
                                     {values.periodos_e_faixas[periodo_faixa_idx]
                                       .periodos[periodo_idx].checked && (
-                                      <div className="col-12 mt-3">
-                                        <table className="table faixas-etarias-cei-alteracao">
-                                          <thead>
-                                            <tr>
-                                              <th className="col-7">
-                                                Faixa Etária
-                                              </th>
-                                              <th className="col-3 text-center">
-                                                Alunos Matriculados
-                                              </th>
-                                              <th className="col-2 text-center">
-                                                Quantidade
-                                              </th>
-                                            </tr>
-                                          </thead>
-                                          <tbody>
-                                            {values.periodos_e_faixas[
-                                              periodo_faixa_idx
-                                            ].periodos[
-                                              periodo_idx
-                                            ].faixas_etarias.map((fa, k) => {
-                                              return (
-                                                <tr key={k}>
-                                                  <td>
-                                                    {fa.faixa_etaria.__str__}
-                                                  </td>
-                                                  <td className="text-center">
-                                                    {fa.count}
-                                                  </td>
-                                                  <td className="text-center">
-                                                    <Field
-                                                      component={InputText}
-                                                      dataTestId={`periodos_e_faixas[${periodo_faixa_idx}].periodos[${periodo_idx}].faixas_etarias[${k}].quantidade_alunos`}
-                                                      type="number"
-                                                      step="1"
-                                                      min="0"
-                                                      max={parseInt(
-                                                        fa.count ? fa.count : 0,
-                                                      )}
-                                                      name={`periodos_e_faixas[${periodo_faixa_idx}].periodos[${periodo_idx}].faixas_etarias[${k}].quantidade_alunos`}
-                                                      validate={composeValidators(
-                                                        naoPodeSerZero,
-                                                        maxValue(
-                                                          parseInt(
-                                                            fa.count
-                                                              ? fa.count
-                                                              : 0,
-                                                          ),
-                                                        ),
-                                                      )}
-                                                      className="input-quantidades"
-                                                    />
-                                                  </td>
-                                                </tr>
-                                              );
-                                            })}
-                                            <tr>
-                                              <td>Total</td>
-                                              <td className="text-center">
-                                                {
-                                                  values.periodos_e_faixas[
-                                                    periodo_faixa_idx
-                                                  ].periodos[periodo_idx]
-                                                    .total_matriculados
-                                                }
-                                              </td>
-                                              <td className="text-center">
-                                                {values.periodos_e_faixas[
-                                                  periodo_faixa_idx
-                                                ].periodos[
-                                                  periodo_idx
-                                                ].faixas_etarias.reduce(
-                                                  (somatorio, f) => {
-                                                    return (
-                                                      somatorio +
-                                                      parseInt(
-                                                        f.quantidade_alunos
-                                                          ? f.quantidade_alunos
-                                                          : 0,
-                                                      )
-                                                    );
-                                                  },
-                                                  0,
-                                                )}
-                                              </td>
-                                            </tr>
-                                          </tbody>
-                                        </table>
-                                      </div>
+                                      <TabelaFaixasEtariasPeriodo
+                                        periodo={
+                                          values.periodos_e_faixas[
+                                            periodo_faixa_idx
+                                          ].periodos[periodo_idx]
+                                        }
+                                        periodoFaixaIdx={periodo_faixa_idx}
+                                        periodoIdx={periodo_idx}
+                                      />
                                     )}
                                   </div>
                                 );

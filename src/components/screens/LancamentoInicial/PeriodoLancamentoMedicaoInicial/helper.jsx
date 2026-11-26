@@ -4,9 +4,11 @@ import HTTP_STATUS from "http-status-codes";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
 import {
   deepCopy,
+  ehDiaDezembroBloqueadoParaLancamento,
   ehEscolaTipoCEI,
   ehEscolaTipoCEMEI,
   escolaNaoPossuiAlunosRegulares,
+  obterMesAnoReferenciaSolicitacao,
   tiposAlimentacaoETEC,
   usuarioEhEscolaCEMEI,
 } from "src/helpers/utilities";
@@ -1158,6 +1160,18 @@ export const desabilitarField = (
 ) => {
   const grupoRecreio = ehGrupoRecreioNasFerias(grupoLocation);
   const ehProgramasEProjetos = grupoLocation === "Programas e Projetos";
+  const mesAnoReferencia = obterMesAnoReferenciaSolicitacao(
+    location?.state?.solicitacaoMedicaoInicial,
+    mesAnoConsiderado,
+  );
+
+  if (
+    !grupoRecreio &&
+    ehDiaDezembroBloqueadoParaLancamento(mesAnoReferencia, mesAnoDefault, dia)
+  ) {
+    return true;
+  }
+
   const valorAtual = values[`${rowName}__dia_${dia}__categoria_${categoria}`];
 
   if (["Mês anterior", "Mês posterior"].includes(valorAtual)) {
@@ -2053,14 +2067,12 @@ export const textoBotaoObservacao = (
         String(valor.categoria_medicao) === String(categoria),
     );
   if (value && !["<p></p>", "<p></p>\n", null, "", undefined].includes(value)) {
-    if (
+    const exibeComoAdicionar =
       escolaEhEMEBS &&
       valorObs &&
       ALUNOS_EMEBS[valorObs.infantil_ou_fundamental].key !==
-        alunosTabSelecionada
-    ) {
-      text = "Adicionar";
-    } else {
+        alunosTabSelecionada;
+    if (!exibeComoAdicionar) {
       text = "Visualizar";
     }
     if (
@@ -2070,13 +2082,11 @@ export const textoBotaoObservacao = (
       text = "Visualizar";
     }
   } else if (valorObs) {
-    if (
+    const exibeComoAdicionar =
       escolaEhEMEBS &&
       ALUNOS_EMEBS[valorObs.infantil_ou_fundamental].key !==
-        alunosTabSelecionada
-    ) {
-      text = "Adicionar";
-    } else {
+        alunosTabSelecionada;
+    if (!exibeComoAdicionar) {
       text = "Visualizar";
     }
   }

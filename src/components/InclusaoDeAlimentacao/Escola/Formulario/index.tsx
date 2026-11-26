@@ -66,6 +66,20 @@ import {
   ValuesFormInclusaoDeAlimentacaoInterface,
 } from "./interfaces";
 
+export const formatarPayloadSubmissao = (
+  valuesCopy: ValuesFormInclusaoDeAlimentacaoInterface,
+  tipoSolicitacao: string,
+  ehMotivoETEC: boolean,
+) => {
+  if (tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_NORMAL) {
+    return formatarSubmissaoSolicitacaoNormal(valuesCopy);
+  }
+  const payloadContinuo = formatarSubmissaoSolicitacaoContinua(valuesCopy);
+  return ehMotivoETEC
+    ? formatarSubmissaoSolicitacaoNormal(payloadContinuo)
+    : payloadContinuo;
+};
+
 export const InclusaoDeAlimentacao = ({ ...props }) => {
   const [rascunhos, setRascunhos] = useState<
     Array<RascunhosInclusaoDeAlimentacaoInterface> | undefined
@@ -452,50 +466,36 @@ export const InclusaoDeAlimentacao = ({ ...props }) => {
       toastError(erro);
       return;
     }
-    if (!uuid) {
-      const response = await createInclusaoAlimentacao(
-        tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_NORMAL
-          ? formatarSubmissaoSolicitacaoNormal(values_)
-          : motivoETECSelecionado(values)
-            ? formatarSubmissaoSolicitacaoNormal(
-                formatarSubmissaoSolicitacaoContinua(values_),
-              )
-            : formatarSubmissaoSolicitacaoContinua(values_),
-        tipoSolicitacao,
-      );
-      if (response.status === HTTP_STATUS.CREATED) {
-        if (values.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedido(response.data.uuid, tipoSolicitacao, form);
-        } else {
-          toastSuccess("Solicitação Rascunho criada com sucesso!");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
-    } else {
-      const response = await updateInclusaoAlimentacao(
-        uuid,
-        tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_NORMAL
-          ? formatarSubmissaoSolicitacaoNormal(values_)
-          : motivoETECSelecionado(values)
-            ? formatarSubmissaoSolicitacaoNormal(
-                formatarSubmissaoSolicitacaoContinua(values_),
-              )
-            : formatarSubmissaoSolicitacaoContinua(values_),
-        tipoSolicitacao,
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        if (values.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedido(uuid, tipoSolicitacao, form);
-        } else {
-          toastSuccess("Rascunho atualizado com sucesso");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
+    const payload = formatarPayloadSubmissao(
+      values_,
+      tipoSolicitacao,
+      motivoETECSelecionado(values),
+    );
+    const ehEdicao = Boolean(uuid);
+    const response = ehEdicao
+      ? await updateInclusaoAlimentacao(uuid, payload, tipoSolicitacao)
+      : await createInclusaoAlimentacao(payload, tipoSolicitacao);
+    const statusEsperado = ehEdicao ? HTTP_STATUS.OK : HTTP_STATUS.CREATED;
+
+    if (response.status !== statusEsperado) {
+      toastError(getError(response.data));
+      return;
     }
+
+    if (values.status === STATUS_DRE_A_VALIDAR) {
+      iniciarPedido(
+        ehEdicao ? uuid : response.data.uuid,
+        tipoSolicitacao,
+        form,
+      );
+    } else {
+      toastSuccess(
+        ehEdicao
+          ? "Rascunho atualizado com sucesso"
+          : "Solicitação Rascunho criada com sucesso!",
+      );
+    }
+    refresh(form);
   };
 
   const onDataChanged = (value: string): void => {

@@ -44,6 +44,72 @@ import { SolicitacoesSimilaresKitLanche } from "src/components/Shareable/Solicit
 import { ModalAprovarSolicitacaoKitLanche } from "../ModalAprovarSolicitacaoKitLanche";
 import { existeLogDeQuestionamentoDaCODAE } from "src/components/Shareable/RelatorioHistoricoQuestionamento/helper";
 
+const ENDPOINTS_CONFERENCIA = {
+  [TIPO_SOLICITACAO.SOLICITACAO_CEI]: "solicitacoes-kit-lanche-cei-avulsa",
+  [TIPO_SOLICITACAO.SOLICITACAO_CEMEI]: "solicitacao-kit-lanche-cemei",
+};
+
+export const obterEndpointConferencia = (tipoSolicitacao) =>
+  Object.prototype.hasOwnProperty.call(ENDPOINTS_CONFERENCIA, tipoSolicitacao)
+    ? ENDPOINTS_CONFERENCIA[tipoSolicitacao]
+    : "solicitacoes-kit-lanche-avulsa";
+
+export const calcularVisibilidadeBotoes = ({
+  visao,
+  solicitacaoKitLancheCEMEI,
+  tipoPerfil,
+  textoBotaoNaoAprova,
+  textoBotaoAprova,
+  ehUsuarioEmpresaLogado,
+}) => {
+  const ehPerfilTerceirizada = [
+    TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
+    TIPO_PERFIL.TERCEIRIZADA,
+  ].includes(tipoPerfil);
+
+  const exibirBotaoNaoAprovar =
+    visao !== TERCEIRIZADA ||
+    (solicitacaoKitLancheCEMEI &&
+      solicitacaoKitLancheCEMEI.prioridade !== "REGULAR" &&
+      solicitacaoKitLancheCEMEI.status === statusEnum.CODAE_QUESTIONADO &&
+      textoBotaoNaoAprova);
+
+  const exibirBotaoMarcarConferencia =
+    !ehUsuarioEmpresaLogado &&
+    visao === TERCEIRIZADA &&
+    solicitacaoKitLancheCEMEI &&
+    [statusEnum.CODAE_AUTORIZADO, statusEnum.ESCOLA_CANCELOU].includes(
+      solicitacaoKitLancheCEMEI.status,
+    );
+
+  const podeAprovarPorStatus =
+    solicitacaoKitLancheCEMEI &&
+    (solicitacaoKitLancheCEMEI.prioridade === "REGULAR" ||
+      [
+        statusEnum.TERCEIRIZADA_RESPONDEU_QUESTIONAMENTO,
+        statusEnum.CODAE_AUTORIZADO,
+      ].includes(solicitacaoKitLancheCEMEI.status));
+
+  const exibirBotaoAprovar =
+    (!ehPerfilTerceirizada && textoBotaoAprova) ||
+    (podeAprovarPorStatus && textoBotaoAprova);
+
+  const exibirBotaoQuestionamento =
+    ehPerfilTerceirizada &&
+    solicitacaoKitLancheCEMEI &&
+    solicitacaoKitLancheCEMEI.prioridade !== "REGULAR" &&
+    [statusEnum.DRE_VALIDADO, statusEnum.CODAE_QUESTIONADO].includes(
+      solicitacaoKitLancheCEMEI.status,
+    );
+
+  return {
+    EXIBIR_BOTAO_NAO_APROVAR: exibirBotaoNaoAprovar,
+    EXIBIR_BOTAO_MARCAR_CONFERENCIA: exibirBotaoMarcarConferencia,
+    EXIBIR_BOTAO_APROVAR: exibirBotaoAprovar,
+    EXIBIR_BOTAO_QUESTIONAMENTO: exibirBotaoQuestionamento,
+  };
+};
+
 export const CorpoRelatorio = ({ ...props }) => {
   const {
     solicitacoesSimilares,
@@ -76,55 +142,30 @@ export const CorpoRelatorio = ({ ...props }) => {
   const tipoPerfil = localStorage.getItem("tipo_perfil");
   const tipoSolicitacao = urlParams.get("tipoSolicitacao");
 
-  const EXIBIR_BOTAO_NAO_APROVAR =
-    visao !== TERCEIRIZADA ||
-    (solicitacaoKitLancheCEMEI &&
-      solicitacaoKitLancheCEMEI.prioridade !== "REGULAR" &&
-      solicitacaoKitLancheCEMEI.status === statusEnum.CODAE_QUESTIONADO &&
-      textoBotaoNaoAprova);
-  const EXIBIR_BOTAO_MARCAR_CONFERENCIA =
-    !ehUsuarioEmpresa() &&
-    visao === TERCEIRIZADA &&
-    solicitacaoKitLancheCEMEI &&
-    [statusEnum.CODAE_AUTORIZADO, statusEnum.ESCOLA_CANCELOU].includes(
-      solicitacaoKitLancheCEMEI.status
-    );
-  const EXIBIR_BOTAO_APROVAR =
-    (![
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
-      TIPO_PERFIL.TERCEIRIZADA,
-    ].includes(tipoPerfil) &&
-      textoBotaoAprova) ||
-    (solicitacaoKitLancheCEMEI &&
-      (solicitacaoKitLancheCEMEI.prioridade === "REGULAR" ||
-        [
-          statusEnum.TERCEIRIZADA_RESPONDEU_QUESTIONAMENTO,
-          statusEnum.CODAE_AUTORIZADO,
-        ].includes(solicitacaoKitLancheCEMEI.status)) &&
-      textoBotaoAprova);
-  const EXIBIR_BOTAO_QUESTIONAMENTO =
-    [
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
-      TIPO_PERFIL.TERCEIRIZADA,
-    ].includes(tipoPerfil) &&
-    solicitacaoKitLancheCEMEI &&
-    (solicitacaoKitLancheCEMEI.prioridade !== "REGULAR" ||
-      (visao === CODAE &&
-        solicitacaoKitLancheCEMEI.prioridade !== "REGULAR")) &&
-    [statusEnum.DRE_VALIDADO, statusEnum.CODAE_QUESTIONADO].includes(
-      solicitacaoKitLancheCEMEI.status
-    );
+  const {
+    EXIBIR_BOTAO_NAO_APROVAR,
+    EXIBIR_BOTAO_MARCAR_CONFERENCIA,
+    EXIBIR_BOTAO_APROVAR,
+    EXIBIR_BOTAO_QUESTIONAMENTO,
+  } = calcularVisibilidadeBotoes({
+    visao,
+    solicitacaoKitLancheCEMEI,
+    tipoPerfil,
+    textoBotaoNaoAprova,
+    textoBotaoAprova,
+    ehUsuarioEmpresaLogado: ehUsuarioEmpresa(),
+  });
 
   const solicitacaoAlimentacaoContext = useContext(
-    SolicitacaoAlimentacaoContext
+    SolicitacaoAlimentacaoContext,
   );
 
   const justificativaNegacao = justificativaAoNegarSolicitacao(
-    solicitacaoKitLancheCEMEI.logs
+    solicitacaoKitLancheCEMEI.logs,
   );
 
   const justificativaAprovacao = justificativaAoAprovarSolicitacao(
-    solicitacaoKitLancheCEMEI.logs
+    solicitacaoKitLancheCEMEI.logs,
   );
 
   const EXIBIR_HISTORICO =
@@ -134,16 +175,16 @@ export const CorpoRelatorio = ({ ...props }) => {
   const onClickBotaoAprovar = async () => {
     const resp = await endpointAprovaSolicitacao(
       solicitacaoKitLancheCEMEI.uuid,
-      {}
+      {},
     );
     if (resp.status === HTTP_STATUS.OK) {
       toastSuccess(toastAprovaMensagem);
       const response = await getSolicitacaoKitLancheCEMEI(
-        solicitacaoKitLancheCEMEI.uuid
+        solicitacaoKitLancheCEMEI.uuid,
       );
       if (response.status === HTTP_STATUS.OK) {
         solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
-          response.data
+          response.data,
         );
       }
     } else {
@@ -169,7 +210,7 @@ export const CorpoRelatorio = ({ ...props }) => {
       <div className="row mb-2">
         <p
           className={`col-6 ${corDaMensagem(
-            checaPrazo(solicitacaoKitLancheCEMEI.prioridade)
+            checaPrazo(solicitacaoKitLancheCEMEI.prioridade),
           )}`}
         >
           <b>{checaPrazo(solicitacaoKitLancheCEMEI.prioridade)}</b>
@@ -185,7 +226,7 @@ export const CorpoRelatorio = ({ ...props }) => {
               await getRelatorioKitLancheCEMEI(
                 tipoSolicitacao,
                 solicitacaoKitLancheCEMEI.uuid,
-                solicitacaoKitLancheCEMEI?.escola?.nome
+                solicitacaoKitLancheCEMEI?.escola?.nome,
               );
               setImprimindo(false);
             }}
@@ -339,7 +380,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                 Opção desejada:{" "}
                 <b className="green ms-1">
                   {kitsSelecionados(
-                    solicitacaoKitLancheCEMEI.solicitacao_cei.kits
+                    solicitacaoKitLancheCEMEI.solicitacao_cei.kits,
                   )}
                 </b>
               </p>
@@ -362,7 +403,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                   </div>
                   <div className="quantidade">{faixa.quantidade_alunos}</div>
                 </article>
-              )
+              ),
             )}
             <article>
               <div className="faixa-etaria">Total</div>
@@ -403,7 +444,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                       <div className="nome">{aluno.nome}</div>
                     </article>
                   );
-                }
+                },
               )}
             </section>
           </Fragment>
@@ -435,7 +476,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                 Opção desejada:{" "}
                 <b className="green ms-1">
                   {kitsSelecionados(
-                    solicitacaoKitLancheCEMEI.solicitacao_emei.kits
+                    solicitacaoKitLancheCEMEI.solicitacao_emei.kits,
                   )}
                 </b>
               </p>
@@ -482,7 +523,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                       <div className="nome">{aluno.nome}</div>
                     </article>
                   );
-                }
+                },
               )}
             </section>
           </Fragment>
@@ -530,7 +571,7 @@ export const CorpoRelatorio = ({ ...props }) => {
             </p>
             <p>{`${
               solicitacaoKitLancheCEMEI.logs.find(
-                (log) => log.status_evento_explicacao === "CODAE autorizou"
+                (log) => log.status_evento_explicacao === "CODAE autorizou",
               ).criado_em
             } - Informações da CODAE`}</p>
             <p
@@ -586,7 +627,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                 (log) =>
                   log.status_evento_explicacao ===
                     "Terceirizada respondeu questionamento" &&
-                  !log.resposta_sim_nao
+                  !log.resposta_sim_nao,
               ).length > 0 ? null : (
                 <Botao
                   texto={textoBotaoAprova}
@@ -643,13 +684,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                 fetchData();
               }}
               uuid={solicitacaoKitLancheCEMEI.uuid}
-              endpoint={
-                tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_CEI
-                  ? "solicitacoes-kit-lanche-cei-avulsa"
-                  : tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_CEMEI
-                  ? "solicitacao-kit-lanche-cemei"
-                  : "solicitacoes-kit-lanche-avulsa"
-              }
+              endpoint={obterEndpointConferencia(tipoSolicitacao)}
             />
             {showQuestionamentoModal && ModalQuestionamento && (
               <ModalQuestionamento

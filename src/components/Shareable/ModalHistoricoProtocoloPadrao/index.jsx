@@ -5,6 +5,82 @@ import moment from "moment";
 import { formatarCPFouCNPJ } from "src/helpers/utilities";
 import "./styles.scss";
 
+const formatarTipoSubstituicao = (valor) => {
+  if (!valor) return "";
+  return valor === "I" ? "Isento" : "Substituir";
+};
+
+const renderizarListaSubstitutos = (lista) =>
+  lista
+    ? lista.map((alimento) => <li key={alimento.uuid}>{alimento.nome}</li>)
+    : "";
+
+const TabelaAlteracaoSubstituicao = ({ change, index }) => (
+  <table className="table table-bordered table-alimentacao">
+    <col style={{ width: "30%" }} />
+    <col style={{ width: "30%" }} />
+    <col style={{ width: "40%" }} />
+    <thead>
+      <tr key={`${index}_header`} className="table-head-alimentacao ">
+        <th>Campo</th>
+        <th>De</th>
+        <th>Para</th>
+      </tr>
+    </thead>
+    <tbody>
+      {Object.prototype.hasOwnProperty.call(change, "tipo") && (
+        <tr key={`${index}_tipo`} className="table-body-alimentacao">
+          <td>Isenção/Substituição</td>
+          <td>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: formatarTipoSubstituicao(change.tipo.from),
+              }}
+            />
+          </td>
+          <td>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: formatarTipoSubstituicao(change.tipo.to),
+              }}
+            />
+          </td>
+        </tr>
+      )}
+      {Object.prototype.hasOwnProperty.call(change, "alimento") && (
+        <tr key={`${index}_alimento`} className="table-body-alimentacao">
+          <td>Alimento</td>
+          <td>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: change.alimento.from ? change.alimento.from.nome : "",
+              }}
+            />
+          </td>
+          <td>
+            <div
+              dangerouslySetInnerHTML={{
+                __html: change.alimento.to ? change.alimento.to.nome : "",
+              }}
+            />
+          </td>
+        </tr>
+      )}
+      {Object.prototype.hasOwnProperty.call(change, "substitutos") && (
+        <tr key={`${index}_substitutos`} className="table-body-alimentacao">
+          <td>Alimento/Ingrediente</td>
+          <td>
+            <ul>{renderizarListaSubstitutos(change.substitutos.from)}</ul>
+          </td>
+          <td>
+            <ul>{renderizarListaSubstitutos(change.substitutos.to)}</ul>
+          </td>
+        </tr>
+      )}
+    </tbody>
+  </table>
+);
+
 export default class ModalHistoricoProtocoloPadrao extends Component {
   constructor(props) {
     super(props);
@@ -22,7 +98,7 @@ export default class ModalHistoricoProtocoloPadrao extends Component {
     });
 
     if (!ativo) {
-      history[index].ativo = !ativo;
+      history[index].ativo = true;
       histSelecionado = history[index];
     } else {
       histSelecionado = null;
@@ -373,137 +449,13 @@ export default class ModalHistoricoProtocoloPadrao extends Component {
                                 </p>
                                 {this.findFieldSubstituicoes(
                                   histSelecionado,
-                                ).changes.map((change, index) => {
-                                  return (
-                                    <table
-                                      key={`${index}_table`}
-                                      className="table table-bordered table-alimentacao"
-                                    >
-                                      <col style={{ width: "30%" }} />
-                                      <col style={{ width: "30%" }} />
-                                      <col style={{ width: "40%" }} />
-                                      <thead>
-                                        <tr
-                                          key={`${index}_header`}
-                                          className="table-head-alimentacao "
-                                        >
-                                          <th>Campo</th>
-                                          <th>De</th>
-                                          <th>Para</th>
-                                        </tr>
-                                      </thead>
-                                      <tbody>
-                                        {Object.prototype.hasOwnProperty.call(
-                                          change,
-                                          "tipo",
-                                        ) ? (
-                                          <tr
-                                            key={`${index}_tipo`}
-                                            className="table-body-alimentacao"
-                                          >
-                                            <td>Isenção/Substituição</td>
-                                            <td>
-                                              <div
-                                                dangerouslySetInnerHTML={{
-                                                  __html: change.tipo.from
-                                                    ? change.tipo.from === "I"
-                                                      ? "Isento"
-                                                      : "Substituir"
-                                                    : "",
-                                                }}
-                                              />
-                                            </td>
-                                            <td>
-                                              <div
-                                                dangerouslySetInnerHTML={{
-                                                  __html: change.tipo.to
-                                                    ? change.tipo.to === "I"
-                                                      ? "Isento"
-                                                      : "Substituir"
-                                                    : "",
-                                                }}
-                                              />
-                                            </td>
-                                          </tr>
-                                        ) : null}
-                                        {Object.prototype.hasOwnProperty.call(
-                                          change,
-                                          "alimento",
-                                        ) ? (
-                                          <tr
-                                            key={`${index}_alimento`}
-                                            className="table-body-alimentacao"
-                                          >
-                                            <td>Alimento</td>
-                                            <td>
-                                              <div
-                                                dangerouslySetInnerHTML={{
-                                                  __html: change.alimento.from
-                                                    ? change.alimento.from.nome
-                                                    : "",
-                                                }}
-                                              />
-                                            </td>
-                                            <td>
-                                              <div
-                                                dangerouslySetInnerHTML={{
-                                                  __html: change.alimento.to
-                                                    ? change.alimento.to.nome
-                                                    : "",
-                                                }}
-                                              />
-                                            </td>
-                                          </tr>
-                                        ) : null}
-                                        {Object.prototype.hasOwnProperty.call(
-                                          change,
-                                          "substitutos",
-                                        ) ? (
-                                          <tr
-                                            key={`${index}_substitutos`}
-                                            className="table-body-alimentacao"
-                                          >
-                                            <td>Alimento/Ingrediente</td>
-                                            <td>
-                                              <ul>
-                                                {change.substitutos.from
-                                                  ? change.substitutos.from.map(
-                                                      (alimento) => {
-                                                        return (
-                                                          <li
-                                                            key={alimento.uuid}
-                                                          >
-                                                            {alimento.nome}
-                                                          </li>
-                                                        );
-                                                      },
-                                                    )
-                                                  : ""}
-                                              </ul>
-                                            </td>
-                                            <td>
-                                              <ul>
-                                                {change.substitutos.to
-                                                  ? change.substitutos.to.map(
-                                                      (alimento) => {
-                                                        return (
-                                                          <li
-                                                            key={alimento.uuid}
-                                                          >
-                                                            {alimento.nome}
-                                                          </li>
-                                                        );
-                                                      },
-                                                    )
-                                                  : ""}
-                                              </ul>
-                                            </td>
-                                          </tr>
-                                        ) : null}
-                                      </tbody>
-                                    </table>
-                                  );
-                                })}
+                                ).changes.map((change, index) => (
+                                  <TabelaAlteracaoSubstituicao
+                                    key={`${index}_table`}
+                                    change={change}
+                                    index={index}
+                                  />
+                                ))}
                               </td>
                             </tr>
                           </tbody>
