@@ -8,11 +8,14 @@ export const Rascunhos = ({
 }) => {
   return (
     <div>
-      {rascunhosAlteracaoCardapio.map((alteracaoDeCardapio, key) => {
+      {rascunhosAlteracaoCardapio.map((alteracaoDeCardapio) => {
         const { id_externo, uuid } = alteracaoDeCardapio;
         let backgroundColor = "#DADADA";
         return (
-          <div key={key} className="draft bg-white border rounded mt-1 p-2">
+          <div
+            key={uuid || id_externo}
+            className="draft bg-white border rounded mt-1 p-2"
+          >
             <div className="mt-2">
               <label className="bold ms-3">
                 {`Alteração do Tipo de Alimentação # ${id_externo}`}

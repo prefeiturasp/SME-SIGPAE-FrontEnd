@@ -42,6 +42,39 @@ import { PermissaoLancamentosEspeciaisInterface } from "src/interfaces/medicao_i
 import "./style.scss";
 import { NovaPermissaoInterface } from "./interfaces";
 
+const PARES_ALIMENTACAO_ACOPLADOS: Record<string, string> = {
+  "2ª Refeição 1ª oferta": "Repetição 2ª Refeição",
+  "Repetição 2ª Refeição": "2ª Refeição 1ª oferta",
+  "2ª Sobremesa 1ª oferta": "Repetição 2ª Sobremesa",
+  "Repetição 2ª Sobremesa": "2ª Sobremesa 1ª oferta",
+};
+
+const calcularAlimentacoesSelecionadas = (
+  valorSelecionado: string,
+  checked: boolean,
+  aliLancEspeciais: any[],
+  selecionadas: string[],
+): string[] => {
+  const itemAtual = aliLancEspeciais.find(
+    (ali) => ali.uuid === valorSelecionado,
+  );
+  const nomePar = itemAtual
+    ? PARES_ALIMENTACAO_ACOPLADOS[itemAtual.nome]
+    : undefined;
+  const parUuid = nomePar
+    ? aliLancEspeciais.find((ali) => ali.nome === nomePar)?.uuid
+    : undefined;
+
+  if (checked && !selecionadas.includes(valorSelecionado)) {
+    return parUuid
+      ? [...selecionadas, valorSelecionado, parUuid]
+      : [...selecionadas, valorSelecionado];
+  }
+  return selecionadas.filter(
+    (ali) => ali !== valorSelecionado && (!parUuid || ali !== parUuid),
+  );
+};
+
 export const NovaPermissaoLancamentoEspecial: React.FC = () => {
   const { meusDados } = useContext(MeusDadosContext);
   const navigate = useNavigate();
@@ -61,7 +94,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
     { label: string; value: string }[]
   >([]);
   const [periodos, setPeriodos] = useState<{ nome: string; uuid: string }[]>(
-    []
+    [],
   );
   const [aliLancEspeciais, setAliLancEspeciais] = useState<
     { nome: string; uuid: string }[]
@@ -86,7 +119,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
             nome: dre.nome,
             uuid: dre.uuid,
           };
-        })
+        }),
       );
     } else {
       setErroAPI("Erro ao carregar DREs. Tente novamente mais tarde.");
@@ -104,11 +137,11 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
             nome: alimentacao.nome,
             uuid: alimentacao.uuid,
           };
-        })
+        }),
       );
     } else {
       setErroAPI(
-        "Erro ao carregar Alimentações de Lançamentos Especiais. Tente novamente mais tarde."
+        "Erro ao carregar Alimentações de Lançamentos Especiais. Tente novamente mais tarde.",
       );
     }
     setLoading(false);
@@ -125,8 +158,8 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
               uuid: escola.uuid,
               label: `${escola.codigo_eol} - ${escola.nome}`,
             };
-          }
-        )
+          },
+        ),
       );
       setLabelEscolas(
         response.data.map(
@@ -135,8 +168,8 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
               label: `${escola.codigo_eol} - ${escola.nome}`,
               value: `${escola.codigo_eol} - ${escola.nome}`,
             };
-          }
-        )
+          },
+        ),
       );
     } else {
       setErroAPI("Erro ao carregar escolas. Tente novamente mais tarde.");
@@ -158,12 +191,12 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
                 nome: periodo.nome,
                 uuid: periodo.uuid,
               };
-            }
-          )
+            },
+          ),
         );
       } else {
         setErroAPI(
-          "Erro ao carregar unidade educacional. Tente novamente mais tarde."
+          "Erro ao carregar unidade educacional. Tente novamente mais tarde.",
         );
       }
     }
@@ -211,144 +244,12 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
   }, []);
 
   const onChangeCheckBox = (form: FormApi, e: CheckboxChangeEvent) => {
-    let listaSelecionados: string[] = [];
-
-    if (
-      e.target.value ===
-      aliLancEspeciais.find((ali) => ali.nome === "2ª Refeição 1ª oferta").uuid
-    ) {
-      if (
-        e.target.checked &&
-        !aliLancEspeciaisSelecionadas.includes(
-          aliLancEspeciais.find((ali) => ali.nome === "2ª Refeição 1ª oferta")
-            .uuid
-        )
-      ) {
-        listaSelecionados = [
-          ...aliLancEspeciaisSelecionadas,
-          e.target.value,
-          aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Refeição")
-            .uuid,
-        ];
-      } else {
-        listaSelecionados = aliLancEspeciaisSelecionadas.filter(
-          (ali) =>
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "2ª Refeição 1ª oferta"
-              ).uuid &&
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "Repetição 2ª Refeição"
-              ).uuid
-        );
-      }
-    } else if (
-      e.target.value ===
-      aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Refeição").uuid
-    ) {
-      if (
-        e.target.checked &&
-        !aliLancEspeciaisSelecionadas.includes(
-          aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Refeição")
-            .uuid
-        )
-      ) {
-        listaSelecionados = [
-          ...aliLancEspeciaisSelecionadas,
-          e.target.value,
-          aliLancEspeciais.find((ali) => ali.nome === "2ª Refeição 1ª oferta")
-            .uuid,
-        ];
-      } else {
-        listaSelecionados = aliLancEspeciaisSelecionadas.filter(
-          (ali) =>
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "Repetição 2ª Refeição"
-              ).uuid &&
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "2ª Refeição 1ª oferta"
-              ).uuid
-        );
-      }
-    } else if (
-      e.target.value ===
-      aliLancEspeciais.find((ali) => ali.nome === "2ª Sobremesa 1ª oferta").uuid
-    ) {
-      if (
-        e.target.checked &&
-        !aliLancEspeciaisSelecionadas.includes(
-          aliLancEspeciais.find((ali) => ali.nome === "2ª Sobremesa 1ª oferta")
-            .uuid
-        )
-      ) {
-        listaSelecionados = [
-          ...aliLancEspeciaisSelecionadas,
-          e.target.value,
-          aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Sobremesa")
-            .uuid,
-        ];
-      } else {
-        listaSelecionados = aliLancEspeciaisSelecionadas.filter(
-          (ali) =>
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "2ª Sobremesa 1ª oferta"
-              ).uuid &&
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "Repetição 2ª Sobremesa"
-              ).uuid
-        );
-      }
-    } else if (
-      e.target.value ===
-      aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Sobremesa").uuid
-    ) {
-      if (
-        e.target.checked &&
-        !aliLancEspeciaisSelecionadas.includes(
-          aliLancEspeciais.find((ali) => ali.nome === "Repetição 2ª Sobremesa")
-            .uuid
-        )
-      ) {
-        listaSelecionados = [
-          ...aliLancEspeciaisSelecionadas,
-          e.target.value,
-          aliLancEspeciais.find((ali) => ali.nome === "2ª Sobremesa 1ª oferta")
-            .uuid,
-        ];
-      } else {
-        listaSelecionados = aliLancEspeciaisSelecionadas.filter(
-          (ali) =>
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "Repetição 2ª Sobremesa"
-              ).uuid &&
-            ali !==
-              aliLancEspeciais.find(
-                (ali) => ali.nome === "2ª Sobremesa 1ª oferta"
-              ).uuid
-        );
-      }
-    } else {
-      if (
-        e.target.checked &&
-        !aliLancEspeciaisSelecionadas.includes(
-          aliLancEspeciais.find((ali) => ali.uuid === e.target.value).uuid
-        )
-      ) {
-        listaSelecionados = [...aliLancEspeciaisSelecionadas, e.target.value];
-      } else {
-        listaSelecionados = aliLancEspeciaisSelecionadas.filter(
-          (ali) =>
-            ali !==
-            aliLancEspeciais.find((ali) => ali.uuid === e.target.value).uuid
-        );
-      }
-    }
+    const listaSelecionados = calcularAlimentacoesSelecionadas(
+      e.target.value,
+      e.target.checked,
+      aliLancEspeciais,
+      aliLancEspeciaisSelecionadas,
+    );
 
     form.change("alimentacoes_lancamento_especial", listaSelecionados);
     setAliLancEspeciaisSelecionadas(listaSelecionados);
@@ -357,13 +258,13 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
   const formatarValues = (values: Record<string, any>) => {
     let values_ = deepCopy(values);
     values_.escola = escolas?.find(
-      (escola) => escola.label === values.escola
+      (escola) => escola.label === values.escola,
     )?.uuid;
     values_.criado_por = meusDados.uuid;
     if (values_?.data_inicial?.includes("-")) {
       values_.data_inicial = format(
         parseISO(values_.data_inicial),
-        "dd/MM/yyy"
+        "dd/MM/yyy",
       );
     }
     if (values_?.data_final?.includes("-")) {
@@ -379,7 +280,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
     if (values.uuid) {
       response = await atualizarPermissaoLancamentoEspecial(
         payload,
-        values.uuid
+        values.uuid,
       );
     } else {
       response = await criarPermissaoLancamentoEspecial(payload);
@@ -387,7 +288,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
     if ([HTTP_STATUS.CREATED, HTTP_STATUS.OK].includes(response.status)) {
       toastSuccess("Permissão de Lançamento Especial salva com sucesso!");
       navigate(
-        "/configuracoes/cadastros/tipos-alimentacao/permissao-lancamentos-especiais"
+        "/configuracoes/cadastros/tipos-alimentacao/permissao-lancamentos-especiais",
       );
     } else {
       toastError(getError(response.data));
@@ -438,7 +339,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
                         options={labelEscolas}
                         filterOption={(
                           inputValue: string,
-                          option: { label: string }
+                          option: { label: string },
                         ) =>
                           option!.label
                             .toUpperCase()
@@ -500,7 +401,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
                             const dataInicioSelecionada = new Date(
                               Number(ano),
                               Number(mes) - 1,
-                              Number(dia)
+                              Number(dia),
                             );
                             setDataInicio(dataInicioSelecionada);
                             if (dataFim && dataInicioSelecionada > dataFim) {
@@ -536,8 +437,8 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
                                 new Date(
                                   Number(ano),
                                   Number(mes) - 1,
-                                  Number(dia)
-                                )
+                                  Number(dia),
+                                ),
                               );
                             } else {
                               setDataFim(null);

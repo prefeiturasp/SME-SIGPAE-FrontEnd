@@ -24,6 +24,80 @@ import ModalAutorizarAposQuestionamento from "src/components/Shareable/ModalAuto
 import ModalMarcarConferencia from "src/components/Shareable/ModalMarcarConferencia";
 import { Spin } from "antd";
 
+const calcularPermissoesBotoesRelatorio = ({
+  solicitacaoUnificada,
+  visao,
+  tipoPerfil,
+  nomeEscola,
+  textoBotaoNaoAprova,
+  textoBotaoAprova,
+  ehUsuarioEmpresaLogado,
+}) => {
+  let exibirBotaoNaoAprovar =
+    tipoPerfil !== TIPO_PERFIL.TERCEIRIZADA ||
+    (solicitacaoUnificada &&
+      solicitacaoUnificada.prioridade !== "REGULAR" &&
+      solicitacaoUnificada.status === statusEnum.CODAE_QUESTIONADO &&
+      textoBotaoNaoAprova);
+
+  if (solicitacaoUnificada && visao === ESCOLA) {
+    const escolaQuantidade = solicitacaoUnificada.escolas_quantidades.filter(
+      (eq) => eq.escola.nome.includes(nomeEscola.replace(/"/g, "")),
+    )[0];
+    exibirBotaoNaoAprovar = !escolaQuantidade.cancelado;
+  }
+
+  const ehPerfilTerceirizada = [
+    TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
+    TIPO_PERFIL.TERCEIRIZADA,
+  ].includes(tipoPerfil);
+
+  const podeAprovarPorStatus =
+    solicitacaoUnificada &&
+    (solicitacaoUnificada.prioridade === "REGULAR" ||
+      [
+        statusEnum.TERCEIRIZADA_RESPONDEU_QUESTIONAMENTO,
+        statusEnum.CODAE_AUTORIZADO,
+      ].includes(solicitacaoUnificada.status));
+
+  const exibirBotaoAprovar =
+    (!ehPerfilTerceirizada || podeAprovarPorStatus) &&
+    Boolean(textoBotaoAprova);
+
+  const exibirBotaoQuestionamento =
+    ehPerfilTerceirizada &&
+    Boolean(solicitacaoUnificada) &&
+    solicitacaoUnificada.prioridade !== "REGULAR" &&
+    [statusEnum.CODAE_A_AUTORIZAR, statusEnum.CODAE_QUESTIONADO].includes(
+      solicitacaoUnificada.status,
+    );
+
+  const exibirModalAutorizacao =
+    visao === CODAE &&
+    Boolean(solicitacaoUnificada) &&
+    solicitacaoUnificada.prioridade !== "REGULAR" &&
+    !solicitacaoUnificada.logs[solicitacaoUnificada.logs.length - 1]
+      .resposta_sim_nao;
+
+  const exibirBotaoMarcarConferencia =
+    !ehUsuarioEmpresaLogado &&
+    visao === TERCEIRIZADA &&
+    Boolean(solicitacaoUnificada) &&
+    [
+      statusEnum.CODAE_AUTORIZADO,
+      statusEnum.ESCOLA_CANCELOU,
+      statusEnum.DRE_CANCELOU,
+    ].includes(solicitacaoUnificada.status);
+
+  return {
+    EXIBIR_BOTAO_NAO_APROVAR: exibirBotaoNaoAprovar,
+    EXIBIR_BOTAO_APROVAR: exibirBotaoAprovar,
+    EXIBIR_BOTAO_QUESTIONAMENTO: exibirBotaoQuestionamento,
+    EXIBIR_MODAL_AUTORIZACAO: exibirModalAutorizacao,
+    EXIBIR_BOTAO_MARCAR_CONFERENCIA: exibirBotaoMarcarConferencia,
+  };
+};
+
 const Relatorio = (props) => {
   let {
     visao,
@@ -135,59 +209,21 @@ const Relatorio = (props) => {
   const tipoPerfil = localStorage.getItem("tipo_perfil");
   const nomeEscola = localStorage.getItem("nome_instituicao");
 
-  let EXIBIR_BOTAO_NAO_APROVAR =
-    tipoPerfil !== TIPO_PERFIL.TERCEIRIZADA ||
-    (solicitacaoUnificada &&
-      solicitacaoUnificada.prioridade !== "REGULAR" &&
-      solicitacaoUnificada.status === statusEnum.CODAE_QUESTIONADO &&
-      textoBotaoNaoAprova);
-  if (solicitacaoUnificada && visao === ESCOLA) {
-    const escolaQuantidade = solicitacaoUnificada.escolas_quantidades.filter(
-      (eq) => {
-        return eq.escola.nome.includes(nomeEscola.replace(/"/g, ""));
-      },
-    )[0];
-    EXIBIR_BOTAO_NAO_APROVAR = !escolaQuantidade.cancelado;
-  }
-  const EXIBIR_BOTAO_APROVAR =
-    (![
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
-      TIPO_PERFIL.TERCEIRIZADA,
-    ].includes(tipoPerfil) &&
-      textoBotaoAprova) ||
-    (solicitacaoUnificada &&
-      (solicitacaoUnificada.prioridade === "REGULAR" ||
-        [
-          statusEnum.TERCEIRIZADA_RESPONDEU_QUESTIONAMENTO,
-          statusEnum.CODAE_AUTORIZADO,
-        ].includes(solicitacaoUnificada.status)) &&
-      textoBotaoAprova);
-  const EXIBIR_BOTAO_QUESTIONAMENTO =
-    [
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
-      TIPO_PERFIL.TERCEIRIZADA,
-    ].includes(tipoPerfil) &&
-    solicitacaoUnificada &&
-    (solicitacaoUnificada.prioridade !== "REGULAR" ||
-      (visao === CODAE && solicitacaoUnificada.prioridade !== "REGULAR")) &&
-    [statusEnum.CODAE_A_AUTORIZAR, statusEnum.CODAE_QUESTIONADO].includes(
-      solicitacaoUnificada.status,
-    );
-  const EXIBIR_MODAL_AUTORIZACAO =
-    visao === CODAE &&
-    solicitacaoUnificada &&
-    solicitacaoUnificada.prioridade !== "REGULAR" &&
-    !solicitacaoUnificada.logs[solicitacaoUnificada.logs.length - 1]
-      .resposta_sim_nao;
-  const EXIBIR_BOTAO_MARCAR_CONFERENCIA =
-    !ehUsuarioEmpresa() &&
-    visao === TERCEIRIZADA &&
-    solicitacaoUnificada &&
-    [
-      statusEnum.CODAE_AUTORIZADO,
-      statusEnum.ESCOLA_CANCELOU,
-      statusEnum.DRE_CANCELOU,
-    ].includes(solicitacaoUnificada.status);
+  const {
+    EXIBIR_BOTAO_NAO_APROVAR,
+    EXIBIR_BOTAO_APROVAR,
+    EXIBIR_BOTAO_QUESTIONAMENTO,
+    EXIBIR_MODAL_AUTORIZACAO,
+    EXIBIR_BOTAO_MARCAR_CONFERENCIA,
+  } = calcularPermissoesBotoesRelatorio({
+    solicitacaoUnificada,
+    visao,
+    tipoPerfil,
+    nomeEscola,
+    textoBotaoNaoAprova,
+    textoBotaoAprova,
+    ehUsuarioEmpresaLogado: ehUsuarioEmpresa(),
+  });
 
   const BotaoMarcarConferencia = () => {
     return (

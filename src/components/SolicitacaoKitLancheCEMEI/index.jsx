@@ -79,36 +79,29 @@ export const SolicitacaoKitLancheCEMEI = ({ ...props }) => {
 
   const onSubmit = async (values, form) => {
     const values_ = deepCopy(values);
-    if (!values_.uuid) {
-      const response = await createSolicitacaoKitLancheCEMEI(
-        formataSubmit(values_, faixasEtariasCEI),
-      );
-      if (response.status === HTTP_STATUS.CREATED) {
-        if (values.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedido(response.data.uuid, form);
-        } else {
-          toastSuccess("Solicitação Rascunho criada com sucesso!");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
-    } else {
-      const response = await updateSolicitacaoKitLancheCEMEI(
-        values_.uuid,
-        formataSubmit(values_, faixasEtariasCEI),
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        if (values_.status === STATUS_DRE_A_VALIDAR) {
-          iniciarPedido(values_.uuid, form);
-        } else {
-          toastSuccess("Rascunho atualizado com sucesso");
-        }
-        refresh(form);
-      } else {
-        toastError(getError(response.data));
-      }
+    const ehEdicao = Boolean(values_.uuid);
+    const payload = formataSubmit(values_, faixasEtariasCEI);
+    const response = ehEdicao
+      ? await updateSolicitacaoKitLancheCEMEI(values_.uuid, payload)
+      : await createSolicitacaoKitLancheCEMEI(payload);
+    const statusEsperado = ehEdicao ? HTTP_STATUS.OK : HTTP_STATUS.CREATED;
+
+    if (response.status !== statusEsperado) {
+      toastError(getError(response.data));
+      return;
     }
+
+    const statusSubmissao = ehEdicao ? values_.status : values.status;
+    if (statusSubmissao === STATUS_DRE_A_VALIDAR) {
+      iniciarPedido(ehEdicao ? values_.uuid : response.data.uuid, form);
+    } else {
+      toastSuccess(
+        ehEdicao
+          ? "Rascunho atualizado com sucesso"
+          : "Solicitação Rascunho criada com sucesso!",
+      );
+    }
+    refresh(form);
   };
 
   const iniciarPedido = async (uuid, form) => {
