@@ -1,4 +1,4 @@
-import React, { useEffect, useMemo, useState } from "react";
+import React, { useEffect, useMemo, useRef, useState } from "react";
 import { Spin, Tooltip } from "antd";
 import arrayMutators from "final-form-arrays";
 import { Field, Form } from "react-final-form";
@@ -11,24 +11,34 @@ import {
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { InputComData } from "src/components/Shareable/DatePicker";
+import InputFile from "src/components/Shareable/Input/InputFile";
 import InputText from "src/components/Shareable/Input/InputText";
 import ModalGenerico from "src/components/Shareable/ModalGenerico";
 import Select from "src/components/Shareable/Select";
+import { TextArea } from "src/components/Shareable/TextArea/TextArea";
 import { toastSuccess } from "src/components/Shareable/Toast/dialogs";
 import { MEMORANDO_OCORRENCIAS, POS_RECEBIMENTO } from "src/configs/constants";
 import { required } from "src/helpers/fieldValidators";
-import { exibeError } from "src/helpers/utilities";
-import { cadastraMemorandoOcorrencia } from "src/services/posRecebimento.service";
+import { DEZ_MB } from "src/constants/shared";
+import { exibeError, formataMilharDecimal } from "src/helpers/utilities";
+import {
+  cadastraMemorandoOcorrencia,
+  getOpcoesMemorandoOcorrencia,
+} from "src/services/posRecebimento.service";
 import { getUnidadesDeMedidaLogistica } from "src/services/cronograma.service";
 
 import {
+  calcularQuantidadeTotal,
   criarLote,
   indicesLotesDuplicados,
   loteEstaCompleto,
+  mapearOpcoes,
   montarPayload,
   MSG_LOTE_DUPLICADO,
-  OPCOES_CATEGORIA,
+  opcoesMotivoPorCategoriaETipo,
+  opcoesTipoPorCategoria,
   padronizarTextoMaiusculoSemAcento,
+  PLACEHOLDER_CATEGORIA,
   quantidadeValida,
 } from "./helpers";
 
@@ -42,6 +52,33 @@ const PLACEHOLDER_UNIDADE_MEDIDA = {
   nome: "Selecione uma unidade de medida",
 };
 
+const LimparCamposDependentes = ({
+  categoria,
+  tipoOcorrencia,
+  motivo,
+  motivosQueExigemDescricao,
+  form,
+}) => {
+  const anterior = useRef({ categoria, tipoOcorrencia, motivo });
+  useEffect(() => {
+    if (anterior.current.categoria !== categoria) {
+      form.change("tipo_ocorrencia", undefined);
+      form.change("motivo", undefined);
+      form.change("descricao_detalhada", undefined);
+    } else if (anterior.current.tipoOcorrencia !== tipoOcorrencia) {
+      form.change("motivo", undefined);
+      form.change("descricao_detalhada", undefined);
+    } else if (
+      anterior.current.motivo !== motivo &&
+      !motivosQueExigemDescricao.includes(motivo)
+    ) {
+      form.change("descricao_detalhada", undefined);
+    }
+    anterior.current = { categoria, tipoOcorrencia, motivo };
+  }, [categoria, tipoOcorrencia, motivo, motivosQueExigemDescricao, form]);
+  return null;
+};
+
 const RegistrarMemorandoOcorrencia = () => {
   const navigate = useNavigate();
   const valoresIniciais = useMemo(() => ({ lotes: [criarLote()] }), []);
@@ -50,6 +87,15 @@ const RegistrarMemorandoOcorrencia = () => {
   const [opcoesUnidadeMedida, setOpcoesUnidadeMedida] = useState([
     PLACEHOLDER_UNIDADE_MEDIDA,
   ]);
+  const [opcoesMemorando, setOpcoesMemorando] = useState({
+    categorias: [],
+    tipos_ocorrencia: [],
+    motivos: [],
+    tipos_por_categoria: {},
+    motivos_por_categoria_e_tipo: {},
+    motivos_que_exigem_descricao: [],
+  });
+  const [anexos, setAnexos] = useState([]);
 
   useEffect(() => {
     const carregarUnidadesDeMedida = async () => {
@@ -64,8 +110,30 @@ const RegistrarMemorandoOcorrencia = () => {
         // O serviço já exibe o toast de erro.
       }
     };
+    const carregarOpcoesMemorando = async () => {
+      try {
+        const response = await getOpcoesMemorandoOcorrencia();
+        setOpcoesMemorando(response.data);
+      } catch {
+        // O serviço já exibe o toast de erro.
+      }
+    };
     carregarUnidadesDeMedida();
+    carregarOpcoesMemorando();
   }, []);
+
+  const opcoesCategoria = useMemo(
+    () => [PLACEHOLDER_CATEGORIA, ...mapearOpcoes(opcoesMemorando.categorias)],
+    [opcoesMemorando.categorias],
+  );
+  const opcoesTipoOcorrenciaMapeadas = useMemo(
+    () => mapearOpcoes(opcoesMemorando.tipos_ocorrencia),
+    [opcoesMemorando.tipos_ocorrencia],
+  );
+  const opcoesMotivoMapeadas = useMemo(
+    () => mapearOpcoes(opcoesMemorando.motivos),
+    [opcoesMemorando.motivos],
+  );
 
   const voltarParaListagem = () =>
     navigate(`/${POS_RECEBIMENTO}/${MEMORANDO_OCORRENCIAS}`);
@@ -73,7 +141,9 @@ const RegistrarMemorandoOcorrencia = () => {
   const enviar = async (values) => {
     try {
       setCarregando(true);
-      const response = await cadastraMemorandoOcorrencia(montarPayload(values));
+      const response = await cadastraMemorandoOcorrencia(
+        montarPayload(values, anexos),
+      );
 
       if (response.status === 201) {
         toastSuccess("Ocorrência registrada com sucesso!");
@@ -108,6 +178,15 @@ const RegistrarMemorandoOcorrencia = () => {
               const temDuplicados = indicesDuplicados.size > 0;
               return (
                 <form onSubmit={handleSubmit}>
+                  <LimparCamposDependentes
+                    categoria={values.categoria}
+                    tipoOcorrencia={values.tipo_ocorrencia}
+                    motivo={values.motivo}
+                    motivosQueExigemDescricao={
+                      opcoesMemorando.motivos_que_exigem_descricao
+                    }
+                    form={form}
+                  />
                   <ModalGenerico
                     show={loteParaExcluir !== null}
                     titulo="Excluir Lote"
@@ -128,7 +207,7 @@ const RegistrarMemorandoOcorrencia = () => {
                         component={Select}
                         name="categoria"
                         label="Categoria"
-                        options={OPCOES_CATEGORIA}
+                        options={opcoesCategoria}
                         required
                         validate={required}
                         dataTestId="categoria"
@@ -299,6 +378,127 @@ const RegistrarMemorandoOcorrencia = () => {
 
                   <hr />
 
+                  <div className="row">
+                    <p className="head-green">
+                      <b>Dados da Ocorrência</b>
+                    </p>
+                  </div>
+
+                  <div className="row">
+                    <div className="col-6">
+                      <Field
+                        component={Select}
+                        name="tipo_ocorrencia"
+                        label="Tipo de Ocorrência"
+                        options={opcoesTipoPorCategoria(
+                          values.categoria,
+                          opcoesTipoOcorrenciaMapeadas,
+                          opcoesMemorando.tipos_por_categoria,
+                        )}
+                        disabled={!values.categoria}
+                        required
+                        validate={required}
+                        dataTestId="tipo-ocorrencia"
+                      />
+                    </div>
+                    <div className="col-6">
+                      <Field
+                        component={Select}
+                        name="motivo"
+                        label="Motivo / Justificativa"
+                        options={opcoesMotivoPorCategoriaETipo(
+                          values.categoria,
+                          values.tipo_ocorrencia,
+                          opcoesMotivoMapeadas,
+                          opcoesMemorando.motivos_por_categoria_e_tipo,
+                        )}
+                        disabled={!values.categoria || !values.tipo_ocorrencia}
+                        required
+                        validate={required}
+                        dataTestId="motivo"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row mt-3">
+                    {opcoesMemorando.motivos_que_exigem_descricao.includes(
+                      values.motivo,
+                    ) && (
+                      <div className="col-8">
+                        <Field
+                          component={TextArea}
+                          name="descricao_detalhada"
+                          label="Descreva detalhadamente o Motivo / Justificativa da Ocorrência"
+                          placeholder="Digite aqui a descrição detalhada do motivo / justificativa da ocorrência"
+                          required
+                          validate={required}
+                          dataTestId="descricao-detalhada"
+                        />
+                      </div>
+                    )}
+                    <div className="col-4">
+                      <InputText
+                        label="Quantidade Total com Problema / Devolução"
+                        disabled
+                        valorInicial={formataMilharDecimal(
+                          calcularQuantidadeTotal(values.lotes),
+                        )}
+                        suffix={
+                          opcoesUnidadeMedida.find(
+                            (opcao) => opcao.uuid === values.unidade_medida,
+                          )?.nome || ""
+                        }
+                        dataTestId="quantidade-total"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row mt-4">
+                    <p className="head-green">
+                      <b>Anexos</b>
+                    </p>
+                    <div className="col-3">
+                      <p className="anexos-obrigatorio mb-2">
+                        <span className="required-asterisk">*</span>
+                        Obrigatório anexar Fotos do Produto
+                      </p>
+                      <InputFile
+                        name="anexos"
+                        className="inputfile"
+                        alignLeft
+                        texto="Anexar Fotos do Produto"
+                        accept=".pdf,.png,.jpg,.jpeg"
+                        helpText="Extensões permitidas: PDF, PNG, JPG, JPEG. Tamanho máximo: 10MB."
+                        limiteTamanho={DEZ_MB}
+                        concatenarNovosArquivos
+                        input={{ name: "anexos", multiple: true }}
+                        setFiles={(novos) => setAnexos(novos)}
+                        removeFile={(index) =>
+                          setAnexos((atuais) =>
+                            atuais.filter((_, i) => i !== index),
+                          )
+                        }
+                        dataTestId="anexos"
+                      />
+                    </div>
+                  </div>
+
+                  <div className="row mt-3">
+                    <div className="col-12">
+                      <p className="texto-responsabilidade">
+                        Os dados apontados neste relatório são de
+                        responsabilidade do Diretor (Decreto n° 29.692, de 23 de
+                        abril de 1991 e Portaria intersecretarial
+                        001/2008/SMGSME) e de suma importância para o
+                        abastecimento da unidade, caso ocorra algum erro no seu
+                        preenchimento, poderá acarretar o envio inadequado do(s)
+                        alimento(s).
+                      </p>
+                    </div>
+                  </div>
+
+                  <hr />
+
                   <div className="mt-4 mb-4">
                     <Botao
                       texto="Registrar Ocorrência"
@@ -306,7 +506,11 @@ const RegistrarMemorandoOcorrencia = () => {
                       style={BUTTON_STYLE.GREEN}
                       className="float-end ms-3"
                       dataTestId="salvar-ocorrencia"
-                      disabled={Object.keys(errors).length > 0 || temDuplicados}
+                      disabled={
+                        Object.keys(errors).length > 0 ||
+                        temDuplicados ||
+                        anexos.length === 0
+                      }
                     />
                     <Botao
                       texto="Cancelar"

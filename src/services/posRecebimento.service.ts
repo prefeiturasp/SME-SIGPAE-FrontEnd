@@ -191,11 +191,20 @@ export interface LoteMemorandoOcorrenciaPayload {
   quantidade_problema_devolucao: string;
 }
 
+export interface AnexoMemorandoOcorrenciaPayload {
+  nome: string;
+  arquivo: string;
+}
+
 export interface MemorandoOcorrenciaPayload {
   categoria: string;
   produto: string;
+  unidade_medida: string;
   tipo_ocorrencia: string;
+  motivo: string;
+  descricao_detalhada?: string;
   lotes: LoteMemorandoOcorrenciaPayload[];
+  anexos: AnexoMemorandoOcorrenciaPayload[];
 }
 
 export const cadastraMemorandoOcorrencia = async (
@@ -207,4 +216,24 @@ export const cadastraMemorandoOcorrencia = async (
     toastError(getMensagemDeErro(error.response?.status));
     throw error;
   }
+};
+
+export interface OpcaoMemorandoOcorrencia {
+  valor: string;
+  label: string;
+}
+
+export interface OpcoesMemorandoOcorrencia {
+  categorias: OpcaoMemorandoOcorrencia[];
+  tipos_ocorrencia: OpcaoMemorandoOcorrencia[];
+  motivos: OpcaoMemorandoOcorrencia[];
+  tipos_por_categoria: Record<string, string[]>;
+  motivos_por_categoria_e_tipo: Record<string, Record<string, string[]>>;
+  motivos_que_exigem_descricao: string[];
+}
+
+export const getOpcoesMemorandoOcorrencia = async () => {
+  return await axios.get<OpcoesMemorandoOcorrencia>(
+    "/pos-recebimento/memorandos-ocorrencia/opcoes/",
+  );
 };

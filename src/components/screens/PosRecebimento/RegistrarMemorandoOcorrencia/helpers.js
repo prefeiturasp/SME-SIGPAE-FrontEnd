@@ -11,31 +11,49 @@ export const padronizarTextoMaiusculoSemAcento = (valor) => {
     .replace(/[^A-Z0-9 ]/g, "");
 };
 
-export const OPCOES_CATEGORIA = [
-  { nome: "Selecione a Categoria", uuid: "" },
-  { nome: "Não Perecíveis", uuid: "NAO_PERECIVEIS" },
-  {
-    nome: "Perecíveis - Resfriados e Congelados",
-    uuid: "PERECIVEIS_RESFRIADOS_CONGELADOS",
-  },
-  { nome: "FLV", uuid: "FLV" },
-  { nome: "Leve Leite", uuid: "LEVE_LEITE" },
+export const PLACEHOLDER_CATEGORIA = {
+  uuid: "",
+  nome: "Selecione a Categoria",
+};
+
+export const PLACEHOLDER_TIPO_OCORRENCIA = {
+  uuid: "",
+  nome: "Selecione o Tipo de Ocorrência",
+};
+
+export const PLACEHOLDER_MOTIVO = {
+  uuid: "",
+  nome: "Selecione o Motivo / Justificativa",
+};
+
+export const mapearOpcoes = (opcoes = []) =>
+  opcoes.map((opcao) => ({ uuid: opcao.valor, nome: opcao.label }));
+
+const filtrarOpcoes = (opcoes = [], valoresPermitidos) => {
+  if (!Array.isArray(valoresPermitidos)) return [];
+  const permitidos = new Set(valoresPermitidos);
+  return opcoes.filter((opcao) => permitidos.has(opcao.uuid));
+};
+
+export const opcoesTipoPorCategoria = (categoria, opcoes, mapa) => [
+  PLACEHOLDER_TIPO_OCORRENCIA,
+  ...filtrarOpcoes(opcoes, mapa?.[categoria]),
 ];
 
-export const OPCOES_TIPO_OCORRENCIA = [
-  { nome: "Selecione o Tipo de Ocorrência", uuid: "" },
-  { nome: "Reclamação de Qualidade", uuid: "RECLAMACAO_QUALIDADE" },
-  {
-    nome: "Retirada de Alimento Impróprio para o Consumo",
-    uuid: "RETIRADA_ALIMENTO_IMPROPRIO",
-  },
-  {
-    nome: "Devolução de Alimento Próprio para o Consumo",
-    uuid: "DEVOLUCAO_ALIMENTO_PROPRIO",
-  },
-];
+export const opcoesMotivoPorCategoriaETipo = (
+  categoria,
+  tipo,
+  opcoes,
+  mapa,
+) => [PLACEHOLDER_MOTIVO, ...filtrarOpcoes(opcoes, mapa?.[categoria]?.[tipo])];
 
-export const TIPO_OCORRENCIA_PADRAO = "RECLAMACAO_QUALIDADE";
+export const calcularQuantidadeTotal = (lotes = []) =>
+  lotes.reduce((soma, lote) => {
+    const numero = Number(
+      converterValorParaDecimal(lote?.quantidade_problema_devolucao),
+    );
+    return soma + (Number.isNaN(numero) ? 0 : numero);
+  }, 0);
 
 export const MSG_LOTE_DUPLICADO =
   "Este lote já foi informado para o produto. Verifique os dados e tente novamente.";
@@ -103,11 +121,13 @@ export const quantidadeValida = (valor) => {
   return undefined;
 };
 
-export const montarPayload = (values) => ({
+export const montarPayload = (values, anexos = []) => ({
   categoria: values.categoria,
   produto: values.produto?.trim(),
-  tipo_ocorrencia: TIPO_OCORRENCIA_PADRAO,
   unidade_medida: values.unidade_medida,
+  tipo_ocorrencia: values.tipo_ocorrencia,
+  motivo: values.motivo,
+  descricao_detalhada: values.descricao_detalhada?.trim(),
   lotes: (values.lotes || []).map((lote) => ({
     lote: lote.lote?.trim(),
     marca: lote.marca?.trim(),
@@ -116,5 +136,9 @@ export const montarPayload = (values) => ({
     quantidade_problema_devolucao: converterValorParaDecimal(
       lote.quantidade_problema_devolucao,
     ),
+  })),
+  anexos: anexos.map((anexo) => ({
+    nome: anexo.nome,
+    arquivo: anexo.arquivo,
   })),
 });

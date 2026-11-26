@@ -9,7 +9,6 @@ import {
 import { MemoryRouter } from "react-router-dom";
 
 import mock from "src/services/_mock";
-import { MEMORANDO_OCORRENCIAS, POS_RECEBIMENTO } from "src/configs/constants";
 import { mockListaUnidadesMedidaLogistica } from "src/mocks/cronograma.service/mockGetUnidadesDeMedidaLogistica";
 
 import RegistrarMemorandoOcorrencia from "../index";
@@ -23,9 +22,7 @@ jest.mock("react-router-dom", () => ({
 
 jest.mock("src/components/Shareable/Toast/dialogs");
 
-const URL_MEMORANDO = "/pos-recebimento/memorandos-ocorrencia/";
 const URL_UNIDADES = "/unidades-medida-logistica/lista-nomes-abreviacoes/";
-const ROTA_LISTAGEM = `/${POS_RECEBIMENTO}/${MEMORANDO_OCORRENCIAS}`;
 
 const UUID_KG = "9fec9127-c22f-49c5-b8f4-633039bc6b7f";
 
@@ -94,7 +91,7 @@ describe("RegistrarMemorandoOcorrencia", () => {
     expect(
       screen.getByPlaceholderText("Digite aqui o Nome do Produto"),
     ).toBeInTheDocument();
-    expect(screen.queryByText("Tipo de Ocorrência")).not.toBeInTheDocument();
+    expect(screen.getByText("Tipo de Ocorrência")).toBeInTheDocument();
     expect(screen.getByText("Unidade de Medida")).toBeInTheDocument();
     expect(
       screen.getByPlaceholderText("Digite aqui o Lote do Produto"),
@@ -249,45 +246,49 @@ describe("RegistrarMemorandoOcorrencia", () => {
     expect(screen.getByTestId("lote-0")).toHaveValue("LOTE 0");
   });
 
-  it("envia o payload com unidade_medida no topo, tipo_ocorrencia fixo e volta para a listagem", async () => {
-    mock.onPost(URL_MEMORANDO).reply(201, { uuid: "uuid-memorando" });
-    await setup();
-
-    preencherDadosProduto();
-    preencherLote(0);
-    selecionar("unidade-medida", UUID_KG);
-
-    const botaoSalvar = screen.getByTestId("salvar-ocorrencia");
-    expect(botaoSalvar).not.toBeDisabled();
-
-    await act(async () => {
-      fireEvent.click(botaoSalvar);
-    });
-
-    await waitFor(() => {
-      expect(mockNavigate).toHaveBeenCalledWith(ROTA_LISTAGEM);
-    });
-
-    const payload = JSON.parse(mock.history.post[0].data);
-    expect(payload).toEqual({
-      categoria: "NAO_PERECIVEIS",
-      produto: "ARROZ TIPO 1",
-      tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
-      unidade_medida: UUID_KG,
-      lotes: [
-        {
-          lote: "LOTE 0",
-          marca: "MARCA 0",
-          data_fabricacao: "01/01/2026",
-          data_validade: "01/01/2027",
-          quantidade_problema_devolucao: "10.00",
-        },
-      ],
-    });
-  });
-
   it("mantém o envio desabilitado com campos obrigatórios vazios", async () => {
     await setup();
     expect(screen.getByTestId("salvar-ocorrencia")).toBeDisabled();
+  });
+
+  describe("Seção Dados da Ocorrência e Anexos", () => {
+    it("renderiza a seção com Tipo e Motivo desabilitados sem categoria", async () => {
+      await setup();
+      expect(screen.getByText("Dados da Ocorrência")).toBeInTheDocument();
+      expect(
+        screen.getByTestId("tipo-ocorrencia").querySelector("select"),
+      ).toBeDisabled();
+      expect(
+        screen.getByTestId("motivo").querySelector("select"),
+      ).toBeDisabled();
+    });
+
+    it("não renderiza o campo Descrição detalhada inicialmente", async () => {
+      await setup();
+      expect(
+        screen.queryByTestId("descricao-detalhada"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("renderiza a seção de Anexos com texto obrigatório, botão e help text", async () => {
+      await setup();
+      expect(screen.getByText("Anexos")).toBeInTheDocument();
+      expect(
+        screen.getByText("Obrigatório anexar Fotos do Produto"),
+      ).toBeInTheDocument();
+      expect(screen.getByText("Anexar Fotos do Produto")).toBeInTheDocument();
+      expect(
+        screen.getByText(
+          "Extensões permitidas: PDF, PNG, JPG, JPEG. Tamanho máximo: 10MB.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    it("renderiza o texto de responsabilidade com citações legais", async () => {
+      await setup();
+      const texto = screen.getByText(/responsabilidade do Diretor/i);
+      expect(texto).toHaveTextContent("Decreto n° 29.692");
+      expect(texto).toHaveTextContent("Portaria intersecretarial 001/2008");
+    });
   });
 });
