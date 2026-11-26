@@ -23,8 +23,30 @@ jest.mock("react-router-dom", () => ({
 jest.mock("src/components/Shareable/Toast/dialogs");
 
 const URL_UNIDADES = "/unidades-medida-logistica/lista-nomes-abreviacoes/";
+const URL_OPCOES = "/pos-recebimento/memorandos-ocorrencia/opcoes/";
 
 const UUID_KG = "9fec9127-c22f-49c5-b8f4-633039bc6b7f";
+const UUID_GRAMA = "757d6fb9-bfc7-47fe-84ca-4cc5ef952c72";
+
+const TIPO_RETIRADA = "RETIRADA_IMPROPRIO_CONSUMO";
+const TIPO_OUTRO = "RECLAMACAO_QUALIDADE";
+
+const mockOpcoesComRetirada = {
+  categorias: [{ valor: "NAO_PERECIVEIS", label: "Não Perecíveis" }],
+  tipos_ocorrencia: [
+    {
+      valor: TIPO_RETIRADA,
+      label: "Retirada de Alimento Impróprio para Consumo",
+    },
+    { valor: TIPO_OUTRO, label: "Reclamação de Qualidade" },
+  ],
+  motivos: [],
+  tipos_por_categoria: { NAO_PERECIVEIS: [TIPO_RETIRADA, TIPO_OUTRO] },
+  motivos_por_categoria_e_tipo: {},
+  motivos_que_exigem_descricao: [],
+  tipos_que_exigem_quantidade_minima: [TIPO_RETIRADA],
+  quantidade_minima_retirada_kg: 10,
+};
 
 const setup = async () => {
   render(
@@ -289,6 +311,51 @@ describe("RegistrarMemorandoOcorrencia", () => {
       const texto = screen.getByText(/responsabilidade do Diretor/i);
       expect(texto).toHaveTextContent("Decreto n° 29.692");
       expect(texto).toHaveTextContent("Portaria intersecretarial 001/2008");
+    });
+  });
+
+  describe("Validação de quantidade mínima", () => {
+    const preparar = async (uuidUnidade = UUID_KG) => {
+      mock.onGet(URL_OPCOES).reply(200, mockOpcoesComRetirada);
+      await setup();
+      selecionar("categoria", "NAO_PERECIVEIS");
+      selecionar("unidade-medida", uuidUnidade);
+      selecionar("tipo-ocorrencia", TIPO_RETIRADA);
+    };
+
+    it("exibe alerta laranja ao selecionar o tipo de retirada", async () => {
+      await preparar();
+      expect(
+        await screen.findByTestId("alerta-quantidade-minima"),
+      ).toBeInTheDocument();
+    });
+
+    it("exibe erro de quantidade mínima e bloqueia o envio quando total < 10 kg", async () => {
+      await preparar();
+      expect(
+        await screen.findByTestId("erro-quantidade-minima"),
+      ).toHaveTextContent("Quantidade mínima para retirada é de 10 kg");
+      expect(screen.getByTestId("salvar-ocorrencia")).toBeDisabled();
+    });
+
+    it("não exibe erro quando a unidade de medida não é kg", async () => {
+      await preparar(UUID_GRAMA);
+      expect(
+        screen.queryByTestId("erro-quantidade-minima"),
+      ).not.toBeInTheDocument();
+    });
+
+    it("oculta alerta e erro ao trocar para outro tipo de ocorrência", async () => {
+      await preparar();
+      selecionar("tipo-ocorrencia", TIPO_OUTRO);
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId("alerta-quantidade-minima"),
+        ).not.toBeInTheDocument();
+      });
+      expect(
+        screen.queryByTestId("erro-quantidade-minima"),
+      ).not.toBeInTheDocument();
     });
   });
 });

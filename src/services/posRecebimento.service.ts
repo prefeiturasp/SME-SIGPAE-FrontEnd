@@ -230,6 +230,8 @@ export interface OpcoesMemorandoOcorrencia {
   tipos_por_categoria: Record<string, string[]>;
   motivos_por_categoria_e_tipo: Record<string, Record<string, string[]>>;
   motivos_que_exigem_descricao: string[];
+  tipos_que_exigem_quantidade_minima: string[];
+  quantidade_minima_retirada_kg: number;
 }
 
 export const getOpcoesMemorandoOcorrencia = async () => {

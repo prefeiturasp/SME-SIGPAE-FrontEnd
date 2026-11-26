@@ -94,6 +94,8 @@ const RegistrarMemorandoOcorrencia = () => {
     tipos_por_categoria: {},
     motivos_por_categoria_e_tipo: {},
     motivos_que_exigem_descricao: [],
+    tipos_que_exigem_quantidade_minima: [],
+    quantidade_minima_retirada_kg: 0,
   });
   const [anexos, setAnexos] = useState([]);
 
@@ -176,6 +178,18 @@ const RegistrarMemorandoOcorrencia = () => {
             render={({ handleSubmit, values, errors, form }) => {
               const indicesDuplicados = indicesLotesDuplicados(values.lotes);
               const temDuplicados = indicesDuplicados.size > 0;
+              const quantidadeTotal = calcularQuantidadeTotal(values.lotes);
+              const abreviacaoUnidade =
+                opcoesUnidadeMedida.find(
+                  (opcao) => opcao.uuid === values.unidade_medida,
+                )?.nome || "";
+              const exigeQuantidadeMinima =
+                opcoesMemorando.tipos_que_exigem_quantidade_minima.includes(
+                  values.tipo_ocorrencia,
+                ) && abreviacaoUnidade.toLowerCase() === "kg";
+              const abaixoDoMinimo =
+                exigeQuantidadeMinima &&
+                quantidadeTotal < opcoesMemorando.quantidade_minima_retirada_kg;
               return (
                 <form onSubmit={handleSubmit}>
                   <LimparCamposDependentes
@@ -436,22 +450,50 @@ const RegistrarMemorandoOcorrencia = () => {
                         />
                       </div>
                     )}
-                    <div className="col-4">
+                    <div
+                      className={`col-4 ${
+                        abaixoDoMinimo ? "quantidade-total-com-erro" : ""
+                      }`}
+                    >
                       <InputText
                         label="Quantidade Total com Problema / Devolução"
                         disabled
-                        valorInicial={formataMilharDecimal(
-                          calcularQuantidadeTotal(values.lotes),
-                        )}
-                        suffix={
-                          opcoesUnidadeMedida.find(
-                            (opcao) => opcao.uuid === values.unidade_medida,
-                          )?.nome || ""
-                        }
+                        valorInicial={formataMilharDecimal(quantidadeTotal)}
+                        suffix={abreviacaoUnidade}
                         dataTestId="quantidade-total"
                       />
+                      {abaixoDoMinimo && (
+                        <div
+                          className="erro-quantidade-minima"
+                          data-testid="erro-quantidade-minima"
+                        >
+                          Quantidade mínima para retirada é de 10 kg
+                        </div>
+                      )}
                     </div>
                   </div>
+
+                  {opcoesMemorando.tipos_que_exigem_quantidade_minima.includes(
+                    values.tipo_ocorrencia,
+                  ) && (
+                    <div className="row mt-3">
+                      <div className="col-12">
+                        <div
+                          className="alerta-quantidade-minima"
+                          data-testid="alerta-quantidade-minima"
+                        >
+                          <i className="fas fa-exclamation-triangle" />
+                          <span>
+                            A quantidade mínima para retirada de não perecíveis
+                            é de 10 kg. Quantidades inferiores da indicada,
+                            solicitamos entrar em contato com o cogestor ou
+                            Setor de Alimentação da DRE para maiores
+                            esclarecimentos e orientações.
+                          </span>
+                        </div>
+                      </div>
+                    </div>
+                  )}
 
                   <div className="row mt-4">
                     <p className="head-green">
@@ -509,7 +551,8 @@ const RegistrarMemorandoOcorrencia = () => {
                       disabled={
                         Object.keys(errors).length > 0 ||
                         temDuplicados ||
-                        anexos.length === 0
+                        anexos.length === 0 ||
+                        abaixoDoMinimo
                       }
                     />
                     <Botao
