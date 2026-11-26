@@ -42,9 +42,11 @@ import {
   ehFimDeSemanaUTC,
   escolaNaoPossuiAlunosRegulares,
   escolaEhEMEBS,
+  obterDataSimuladaDaUrl,
   tiposAlimentacaoETEC,
   usuarioEhEscolaCIEJA,
 } from "src/helpers/utilities";
+import { obterDataSimulada } from "../LancamentoMedicaoInicial/components/LancamentoPorPeriodo/helpers";
 import {
   getTiposDeAlimentacao,
   getVinculosTipoAlimentacaoPorEscola,
@@ -153,6 +155,38 @@ const obterQuantidadeAminoacidos = (logs, dia) =>
       dia === log.dia &&
       log.classificacao.toUpperCase().includes("AMINOÁCIDOS"),
   )?.quantidade || 0;
+
+const obterQuantidadeAminoacidosPorAba = (logs, dia, alunosTabSelecionada) => {
+  const logsDaAba = logs.filter(
+    (log) =>
+      log.infantil_ou_fundamental !== "N/A" &&
+      ALUNOS_EMEBS[log.infantil_ou_fundamental].key === alunosTabSelecionada,
+  );
+  return obterQuantidadeAminoacidos(logsDaAba, dia);
+};
+
+const preencherValoresForaDoMes = ({
+  grupos,
+  diasSemana,
+  mesAno,
+  categoriaId,
+  destino,
+}) => {
+  grupos.filter(Boolean).forEach((grupo) => {
+    grupo.forEach((tipo) => {
+      for (const { dia, mes, ano } of diasSemana) {
+        const result = verificarMesAnteriorOuPosterior(
+          { dia, mes, ano },
+          mesAno,
+        );
+        if (result) {
+          destino[`${tipo.name}__dia_${dia}__categoria_${categoriaId}`] =
+            result;
+        }
+      }
+    });
+  });
+};
 
 const filtrarObservacoesDoDia = (valores, categoriaId, dia) =>
   valores.filter(
@@ -290,7 +324,7 @@ export default () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  let mesAnoDefault = new Date();
+  let mesAnoDefault = obterDataSimulada(obterDataSimuladaDaUrl()) || new Date();
 
   const urlParams = new URLSearchParams(window.location.search);
   const ehGrupoSolicitacoesDeAlimentacaoUrlParam =
@@ -1606,20 +1640,11 @@ export default () => {
                     `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
                   ] = `${
                     logFiltrado.quantidade +
-                    (logQtdDietasAutorizadas
-                      .filter(
-                        (log) =>
-                          log.infantil_ou_fundamental !== "N/A" &&
-                          ALUNOS_EMEBS[log.infantil_ou_fundamental].key ===
-                            alunosTabSelecionada,
-                      )
-                      .find(
-                        (log) =>
-                          logFiltrado.dia === log.dia &&
-                          log.classificacao
-                            .toUpperCase()
-                            .includes("AMINOÁCIDOS"),
-                      )?.quantidade || 0)
+                    obterQuantidadeAminoacidosPorAba(
+                      logQtdDietasAutorizadas,
+                      logFiltrado.dia,
+                      alunosTabSelecionada,
+                    )
                   }`),
               );
 
@@ -1807,29 +1832,18 @@ export default () => {
           (rowsDietas ||
             rowsSolicitacoesAlimentacao ||
             tiposAlimentacaoEtecFormatadas) &&
-          [
-            tiposAlimentacaoFormatadas,
-            rowsDietas,
-            rowsSolicitacoesAlimentacao,
-            tiposAlimentacaoEtecFormatadas,
-          ].forEach(
-            (each) =>
-              each &&
-              each.forEach((tipo) => {
-                for (let { dia, mes, ano } of diasSemana) {
-                  const dataCompleta = { dia, mes, ano };
-                  let result = verificarMesAnteriorOuPosterior(
-                    dataCompleta,
-                    mesAno,
-                  );
-                  if (result) {
-                    dadosValoresForaDoMes[
-                      `${tipo.name}__dia_${dia}__categoria_${categoria.id}`
-                    ] = result;
-                  }
-                }
-              }),
-          );
+          preencherValoresForaDoMes({
+            grupos: [
+              tiposAlimentacaoFormatadas,
+              rowsDietas,
+              rowsSolicitacoesAlimentacao,
+              tiposAlimentacaoEtecFormatadas,
+            ],
+            diasSemana,
+            mesAno,
+            categoriaId: categoria.id,
+            destino: dadosValoresForaDoMes,
+          });
 
         if (escolaEhEMEBS()) {
           valoresMedicao &&
@@ -2454,15 +2468,8 @@ export default () => {
     }
   };
 
-  const defaultValue = (column, row) => {
-    const prefixo = ehRecreioNasFerias() ? "participantes" : "matriculados";
-
-    let result = null;
-    if (row.name === prefixo) {
-      result = null;
-    }
-    result = verificarMesAnteriorOuPosterior(column, mesAnoConsiderado);
-    return result;
+  const defaultValue = (column) => {
+    return verificarMesAnteriorOuPosterior(column, mesAnoConsiderado);
   };
 
   const validacaoSemana = (dia) => {
@@ -2724,17 +2731,6 @@ export default () => {
       algumErro = true;
     }
 
-    const valuesFrequencia = Object.fromEntries(
-      Object.entries(values).filter(([key]) => key.includes("frequencia")),
-    );
-    let arrayDiasComFrequenciaZero = [];
-    for (const key in valuesFrequencia) {
-      if (Number(valuesFrequencia[key]) === 0) {
-        const keySplitted = key.split("__");
-        const dia = keySplitted[1].match(/\d/g).join("");
-        arrayDiasComFrequenciaZero.push(dia);
-      }
-    }
     desabilitaTooltip(values);
     setCorrecaoPossuiCampoVazio(
       form.getRegisteredFields().some((fieldName) => {
@@ -3041,7 +3037,7 @@ export default () => {
         }
       }
 
-      return validacoesTabelasDietas(
+      return validacoesTabelasDietas({
         categoriasDeMedicao,
         rowName,
         dia,
@@ -3049,12 +3045,12 @@ export default () => {
         value,
         allValues,
         location,
-        valoresPeriodosLancamentos[0]?.medicao_uuid,
+        medicaoUuid: valoresPeriodosLancamentos[0]?.medicao_uuid,
         validacaoDiaLetivo,
         dadosValoresInclusoesAutorizadasState,
         inclusoesAutorizadas,
         alteracoesAlimentacaoAutorizadas,
-      );
+      });
     };
 
   const classNameFieldTabelaAlimentacao = (
@@ -4077,7 +4073,7 @@ export default () => {
                   `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
                 ]
               }
-              defaultValue={defaultValue(column, row)}
+              defaultValue={defaultValue(column)}
               validate={fieldValidationsTabelaAlimentacao(
                 row.name,
                 column.dia,
@@ -4496,7 +4492,6 @@ export default () => {
                                                         maxFrequenciaAlimentacao
                                                         defaultValue={defaultValue(
                                                           column,
-                                                          row,
                                                         )}
                                                         exibirTooltipPeriodosZeradosNoProgramasProjetos={exibirTooltipPeriodosZeradosNoProgramasProjetos(
                                                           row.name,

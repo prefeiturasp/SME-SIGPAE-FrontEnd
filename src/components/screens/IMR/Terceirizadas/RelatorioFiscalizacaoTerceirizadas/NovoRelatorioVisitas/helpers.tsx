@@ -11,7 +11,7 @@ export const formataPayloadUpdate = (
   escolaSelecionada: EscolaLabelInterface,
   anexos: Array<ArquivoInterface>,
   notificacoes_assinadas: Array<ArquivoInterface>,
-  respostasOcorrenciaNaoSeAplica?: Array<any>
+  respostasOcorrenciaNaoSeAplica?: Array<any>,
 ) => {
   let values_ = deepCopy(values);
   values_.escola = escolaSelecionada.uuid;
@@ -19,7 +19,7 @@ export const formataPayloadUpdate = (
 
   const { respostas: ocorrencias_nao_se_aplica } = formatOcorrenciasNaoSeAplica(
     values,
-    respostasOcorrenciaNaoSeAplica
+    respostasOcorrenciaNaoSeAplica,
   );
 
   const { respostas: ocorrencias } = formatOcorrencias(values);
@@ -40,7 +40,7 @@ export const formataPayload = (
   values: NovoRelatorioVisitasFormInterface,
   escolaSelecionada: EscolaLabelInterface,
   anexos: Array<ArquivoInterface>,
-  notificacoes_assinadas: Array<ArquivoInterface>
+  notificacoes_assinadas: Array<ArquivoInterface>,
 ) => {
   let values_ = deepCopy(values);
   values_.escola = escolaSelecionada.uuid;
@@ -48,7 +48,7 @@ export const formataPayload = (
 
   const { respostas: ocorrencias_nao_se_aplica } = formatOcorrenciasNaoSeAplica(
     values,
-    []
+    [],
   );
   const { respostas: ocorrencias } = formatOcorrencias(values);
 
@@ -76,7 +76,7 @@ const formatOcorrenciasSim = (values: NovoRelatorioVisitasFormInterface) => {
 
 const formatOcorrenciasNaoSeAplica = (
   values: NovoRelatorioVisitasFormInterface,
-  respostasOcorrenciaNaoSeAplica?: Array<any>
+  respostasOcorrenciaNaoSeAplica?: Array<any>,
 ) => {
   const ocorrencias_nao_se_aplica = [];
 
@@ -85,7 +85,7 @@ const formatOcorrenciasNaoSeAplica = (
       const tipoOcorrenciaUUID = key.split("_")[1];
       const descricao = values[`descricao_${tipoOcorrenciaUUID}`];
       const _resposta = respostasOcorrenciaNaoSeAplica.find(
-        (_resposta) => _resposta.tipo_ocorrencia === tipoOcorrenciaUUID
+        (_resposta) => _resposta.tipo_ocorrencia === tipoOcorrenciaUUID,
       );
       const uuidResposta = _resposta ? _resposta.uuid : null;
       ocorrencias_nao_se_aplica.push({
@@ -117,7 +117,7 @@ const formatOcorrencias = (values: NovoRelatorioVisitasFormInterface) => {
   const processRespostas = (
     grupo: any,
     tipoOcorrenciaUUID: string,
-    indexGrupo: number
+    indexGrupo: number,
   ) => {
     Object.keys(grupo).forEach((keyGrupo: string) => {
       const itemsKey = keyGrupo.split("_");
@@ -168,9 +168,24 @@ const formatOcorrencias = (values: NovoRelatorioVisitasFormInterface) => {
   return { ocorrenciasNao, respostas, grupos };
 };
 
+const grupoEstaValido = (
+  parametrizacoes: Array<any>,
+  respostas: Array<any>,
+  indexGrupo: number,
+): boolean =>
+  parametrizacoes.every((_parametrizacao) => {
+    // valida a existência de resposta de cada parametrização da ocorrência
+    const _resposta = respostas.find(
+      (_resp) =>
+        _resp.grupo === indexGrupo + 1 &&
+        _resp.parametrizacao === _parametrizacao.uuid,
+    );
+    return (_resposta && _resposta.resposta) || false;
+  });
+
 export const validarFormulariosTiposOcorrencia = (
   values: NovoRelatorioVisitasFormInterface,
-  tiposOcorrencia: Array<TipoOcorrenciaInterface>
+  tiposOcorrencia: Array<TipoOcorrenciaInterface>,
 ) => {
   const { respostas, ocorrenciasNao, grupos } = formatOcorrencias(values);
 
@@ -178,7 +193,7 @@ export const validarFormulariosTiposOcorrencia = (
   const listaValidacaoPorTipoOcorrencia = ocorrenciasNao
     .map((_ocorrenciaUUID) => {
       const _tipoOcorrencia = tiposOcorrencia.find(
-        (_tipo_ocorrencia) => _tipo_ocorrencia.uuid === _ocorrenciaUUID
+        (_tipo_ocorrencia) => _tipo_ocorrencia.uuid === _ocorrenciaUUID,
       );
 
       if (!_tipoOcorrencia) {
@@ -189,21 +204,12 @@ export const validarFormulariosTiposOcorrencia = (
       const gruposPorTipoOcorrencia = grupos[_tipoOcorrencia.uuid];
       if (gruposPorTipoOcorrencia) {
         _validacaoTodosOsGrupos = gruposPorTipoOcorrencia.map(
-          (_respostas, indexGrupo) => {
-            const _validacaoPorGrupo = _tipoOcorrencia.parametrizacoes.map(
-              (_parametrizacao) => {
-                // valida a existência de resposta de cada parametrização da ocorrência
-                const _resposta = respostas.find(
-                  (_resp) =>
-                    _resp.grupo === indexGrupo + 1 &&
-                    _resp.parametrizacao === _parametrizacao.uuid
-                );
-                return (_resposta && _resposta.resposta) || false;
-              }
-            );
-            const grupoIsValid = _validacaoPorGrupo.every(Boolean);
-            return grupoIsValid;
-          }
+          (_respostas, indexGrupo) =>
+            grupoEstaValido(
+              _tipoOcorrencia.parametrizacoes,
+              respostas,
+              indexGrupo,
+            ),
         );
       }
       // checa o resultado da validação de todas as parametrizações do tipo de ocorrência
@@ -214,24 +220,24 @@ export const validarFormulariosTiposOcorrencia = (
     .filter((resultado) => resultado !== null);
 
   const formulariosValidos = listaValidacaoPorTipoOcorrencia.every(
-    (resultado) => resultado.valid
+    (resultado) => resultado.valid,
   );
   return { listaValidacaoPorTipoOcorrencia, formulariosValidos };
 };
 
 export const validarFormulariosParaCategoriasDeNotificacao = (
   values: NovoRelatorioVisitasFormInterface,
-  tiposOcorrencia: Array<TipoOcorrenciaInterface>
+  tiposOcorrencia: Array<TipoOcorrenciaInterface>,
 ) => {
   const tiposOcorrenciaFiltradosPorCategoria = tiposOcorrencia.filter(
     (tipo) =>
       tipo.categoria.nome ===
         "QUANTIDADE/QUALIDADE DE UTENSÍLIOS/MOBILIÁRIOS/EQUIPAMENTOS" ||
-      tipo.categoria.nome === "MANUTENÇÃO DE EQUIPAMENTOS/REPARO E ADAPTAÇÃO"
+      tipo.categoria.nome === "MANUTENÇÃO DE EQUIPAMENTOS/REPARO E ADAPTAÇÃO",
   );
   const _validarFormulariosTiposOcorrencia = validarFormulariosTiposOcorrencia(
     values,
-    tiposOcorrenciaFiltradosPorCategoria
+    tiposOcorrenciaFiltradosPorCategoria,
   );
 
   return _validarFormulariosTiposOcorrencia;

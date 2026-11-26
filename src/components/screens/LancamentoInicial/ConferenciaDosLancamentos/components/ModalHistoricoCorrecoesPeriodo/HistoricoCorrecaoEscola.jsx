@@ -2,6 +2,41 @@ import React, { Fragment } from "react";
 import { formataMesNome } from "src/helpers/utilities";
 import "./style.scss";
 
+const ListaCamposDia = ({ campos }) => (
+  <ul className="mb-5">
+    {campos.map((campo, campoIdx) => (
+      <Fragment key={campoIdx}>
+        <li className="cor-texo-detalhes">{campo.campo_nome}</li>
+        <ul>
+          <li className="cor-texo-detalhes">
+            <b>DE:</b> {campo.de}
+          </li>
+          <li className="cor-texo-detalhes">
+            <b>PARA:</b> {campo.para}
+          </li>
+        </ul>
+      </Fragment>
+    ))}
+  </ul>
+);
+
+const ListaSemanasCategoria = ({ semanas }) => (
+  <ul>
+    {semanas.map((semana) =>
+      semana.dias.map((dia, diaIdx) => (
+        <Fragment key={diaIdx}>
+          <li className="cor-texo-detalhes">
+            <b>
+              Semana {semana.semana} - DIA {dia.dia}:
+            </b>
+          </li>
+          <ListaCamposDia campos={dia.campos} />
+        </Fragment>
+      )),
+    )}
+  </ul>
+);
+
 export const HistoricoCorrecaoEscola = ({ ...props }) => {
   const { solicitacao, historico, retornaIniciais, formatarTitulo } = props;
 
@@ -49,43 +84,10 @@ export const HistoricoCorrecaoEscola = ({ ...props }) => {
                     <label className="cor-texo-detalhes mb-3">
                       <b>{`Período ${alteracao.periodo_escolar} - Tabela de ${categoria.categoria_medicao}`}</b>
                     </label>
-                    <ul>
-                      {categoria.semanas.map((semana) => {
-                        return semana.dias.map((dia, diaIdx) => {
-                          return (
-                            <Fragment key={diaIdx}>
-                              <li className="cor-texo-detalhes">
-                                <b>
-                                  Semana {semana.semana} - DIA {dia.dia}:
-                                </b>
-                              </li>
-                              <ul className="mb-5">
-                                {dia.campos.map((campo, campoIdx) => {
-                                  return (
-                                    <Fragment key={campoIdx}>
-                                      <li className="cor-texo-detalhes">
-                                        {campo.campo_nome}
-                                      </li>
-                                      <ul>
-                                        <li className="cor-texo-detalhes">
-                                          <b>DE:</b> {campo.de}
-                                        </li>
-                                        <li className="cor-texo-detalhes">
-                                          <b>PARA:</b> {campo.para}
-                                        </li>
-                                      </ul>
-                                    </Fragment>
-                                  );
-                                })}
-                              </ul>
-                            </Fragment>
-                          );
-                        });
-                      })}
-                    </ul>
+                    <ListaSemanasCategoria semanas={categoria.semanas} />
                   </div>
                 );
-              }
+              },
             );
           })}
       </div>

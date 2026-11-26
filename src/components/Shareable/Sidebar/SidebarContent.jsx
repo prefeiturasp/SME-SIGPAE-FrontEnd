@@ -64,6 +64,173 @@ import { MenuSupervisao } from "./menus/MenuSupervisao";
 import { ListItem } from "./menus/shared";
 import { usuarioEhDilogVisualizacao } from "../../../helpers/utilities";
 
+const podeExibirPainelInicial = (usuarioEscolaEhGestaoDiretaParceira) =>
+  (!usuarioEhEscolaAbastecimento() || usuarioEscolaEhGestaoDiretaParceira) &&
+  !usuarioEhEscolaAbastecimentoDiretor() &&
+  (!usuarioComAcessoTelaEntregasDilog() || usuarioEhCODAEGabinete()) &&
+  !usuarioEhLogistica() &&
+  !usuarioEhEmpresaDistribuidora() &&
+  !ehUsuarioRelatorios();
+
+const podeExibirGestaoAlimentacao = (exibeMenuValidandoAmbiente) =>
+  exibeMenuValidandoAmbiente &&
+  (usuarioEhCODAEGestaoAlimentacao() ||
+    usuarioEhCODAENutriManifestacao() ||
+    usuarioEhDRE() ||
+    usuarioEhMedicao() ||
+    usuarioEhEscolaTerceirizadaDiretor() ||
+    usuarioEhEscolaTerceirizada() ||
+    usuarioEhEmpresaTerceirizada() ||
+    usuarioEhNutricionistaSupervisao() ||
+    usuarioEhCODAEGabinete() ||
+    ehUsuarioRelatorios() ||
+    usuarioEhGticCODAE() ||
+    usuarioEhDinutreDiretoria());
+
+const podeExibirDietaEspecial = (usuarioEscolaEhGestaoDiretaParceira) =>
+  usuarioEhCODAEGestaoAlimentacao() ||
+  usuarioEhCODAENutriManifestacao() ||
+  usuarioEhCODAEDietaEspecial() ||
+  usuarioEhNutricionistaSupervisao() ||
+  usuarioEhEscolaTerceirizadaDiretor() ||
+  usuarioEhEscolaTerceirizada() ||
+  usuarioEhDRE() ||
+  usuarioEhEmpresaTerceirizada() ||
+  usuarioEhMedicao() ||
+  usuarioEhCODAEGabinete() ||
+  usuarioEscolaEhGestaoDiretaParceira ||
+  ehUsuarioRelatorios() ||
+  usuarioEhGticCODAE() ||
+  usuarioEhDinutreDiretoria();
+
+const podeExibirGestaoProduto = () =>
+  usuarioEhCODAEGestaoAlimentacao() ||
+  usuarioEhCODAENutriManifestacao() ||
+  usuarioEhCODAEGestaoProduto() ||
+  usuarioEhCODAEDietaEspecial() ||
+  usuarioEhNutricionistaSupervisao() ||
+  usuarioEhEscolaTerceirizadaDiretor() ||
+  usuarioEhEscolaTerceirizada() ||
+  usuarioEhDRE() ||
+  usuarioEhEmpresaTerceirizada() ||
+  usuarioEhOrgaoFiscalizador() ||
+  usuarioEhCODAEGabinete() ||
+  usuarioEhDinutreDiretoria();
+
+const podeExibirCadastros = (exibeMenuValidandoAmbiente) =>
+  usuarioEhCodaeDilog() ||
+  usuarioEhMedicao() ||
+  usuarioEhAdministradorCONTRATOS() ||
+  usuarioEhDilogQualidadeOuCronograma() ||
+  usuarioEhDilogVisualizacao() ||
+  usuarioEhEmpresaFornecedor() ||
+  usuarioEhCODAEGestaoProduto() ||
+  (!exibeMenuValidandoAmbiente && usuarioEhCODAEGestaoAlimentacao()) ||
+  (exibeMenuValidandoAmbiente &&
+    (usuarioEhCODAEGestaoAlimentacao() ||
+      usuarioEhEscolaTerceirizadaDiretor() ||
+      usuarioEhEscolaTerceirizada()));
+
+const podeExibirRelatorios = () =>
+  (!usuarioEhEscolaAbastecimento() &&
+    !usuarioEhEscolaAbastecimentoDiretor() &&
+    !(usuarioComAcessoTelaEntregasDilog() && !usuarioEhCODAEGabinete()) &&
+    !usuarioEhLogistica() &&
+    !usuarioEhEmpresaDistribuidora() &&
+    !usuarioEhEmpresaFornecedor() &&
+    !usuarioEscolaEhGestaoDireta() &&
+    !usuarioEhMedicao() &&
+    !usuarioEhPreRecebimento() &&
+    !usuarioEhAdministradorRepresentanteCodae() &&
+    !usuarioEhAdministradorCONTRATOS()) ||
+  usuarioEhDinutreDiretoria();
+
+const podeExibirConfiguracoes = () =>
+  !usuarioEhEscolaTerceirizada() &&
+  !usuarioEhAdministradorNutriSupervisao() &&
+  !usuarioEhEscolaAbastecimento() &&
+  !usuarioEhOutrosDilog() &&
+  !usuarioEhPreRecebimentoSemLogistica() &&
+  !usuarioEhQualquerUsuarioEmpresa() &&
+  !usuarioEhDilog() &&
+  !usuarioEhOrgaoFiscalizador() &&
+  !usuarioEhDinutreDiretoria() &&
+  !ehUsuarioRelatorios() &&
+  !usuarioEhDilogVisualizacao();
+
+const podeExibirMenuLogistica = () =>
+  usuarioEhLogistica() ||
+  usuarioEhEmpresaDistribuidora() ||
+  usuarioEhDRE() ||
+  usuarioEhEscolaAbastecimento() ||
+  usuarioEhEscolaAbastecimentoDiretor() ||
+  usuarioComAcessoTelaEntregasDilog() ||
+  usuarioEhCODAEGabinete() ||
+  usuarioEhDilogDiretoria();
+
+const podeExibirMenuPreRecebimento = () =>
+  usuarioEhPreRecebimento() ||
+  usuarioEhEmpresaFornecedor() ||
+  usuarioEhCoordenadorGpCODAE() ||
+  usuarioEhAdministradorGpCODAE() ||
+  usuarioEhCODAEGabinete() ||
+  usuarioEhGticCODAE();
+
+const podeExibirMenuRecebimento = () =>
+  usuarioEhRecebimento() ||
+  usuarioEhCronograma() ||
+  usuarioEhDilogAbastecimento() ||
+  usuarioEhCodaeDilog() ||
+  usuarioEhDilogDiretoria();
+
+const podeExibirMenuPosRecebimento = () =>
+  usuarioEhCronogramaOuCodae() ||
+  usuarioEhDilogDiretoria() ||
+  usuarioEhRecebimento() ||
+  exibirMemorandoOcorrencias();
+
+const podeExibirMenuSupervisao = () =>
+  (usuarioEhNutricionistaSupervisao() ||
+    usuarioEhCODAEGestaoAlimentacao() ||
+    usuarioEhMedicao() ||
+    usuarioEhCODAENutriManifestacao() ||
+    usuarioEhCODAEGabinete() ||
+    usuarioEhDinutreDiretoria() ||
+    usuarioEhDRE() ||
+    usuarioEhEmpresaTerceirizada()) &&
+  !ENVIRONMENT.includes("production");
+
+const obterPermissoesSidebar = () => {
+  // NOTE: essas condicoes consideram apenas codae e terceirizada.
+  // Para utilizar esse componente com outros perfis precisa atualizar os
+  // criterios de exibicao abaixo
+  const exibeMenuValidandoAmbiente = exibirGA();
+  const usuarioEscolaEhGestaoDiretaParceira =
+    (usuarioEscolaEhGestaoDireta() || usuarioEscolaEhGestaoParceira()) &&
+    !["production"].includes(ENVIRONMENT);
+
+  return {
+    exibirPainelInicial: podeExibirPainelInicial(
+      usuarioEscolaEhGestaoDiretaParceira,
+    ),
+    exibirGestaoAlimentacao: podeExibirGestaoAlimentacao(
+      exibeMenuValidandoAmbiente,
+    ),
+    exibirDietaEspecial: podeExibirDietaEspecial(
+      usuarioEscolaEhGestaoDiretaParceira,
+    ),
+    exibirGestaoProduto: podeExibirGestaoProduto(),
+    exibirCadastros: podeExibirCadastros(exibeMenuValidandoAmbiente),
+    exibirRelatorios: podeExibirRelatorios(),
+    exibirConfiguracoes: podeExibirConfiguracoes(),
+    exibirMenuLogistica: podeExibirMenuLogistica(),
+    exibirMenuPreRecebimento: podeExibirMenuPreRecebimento(),
+    exibirMenuRecebimento: podeExibirMenuRecebimento(),
+    exibirMenuPosRecebimento: podeExibirMenuPosRecebimento(),
+    exibirMenuSupervisao: podeExibirMenuSupervisao(),
+  };
+};
+
 export const SidebarContent = () => {
   const [activeMenu, setActiveMenu] = useState("");
   const [activeMenuCadastros, setActiveMenuCadastros] = useState("");
@@ -92,146 +259,20 @@ export const SidebarContent = () => {
     [activeSubmenu],
   );
 
-  // NOTE: essas condicoes consideram apenas codae e terceirizada.
-  // Para utilizar esse componente com outros perfis precisa atualizar os
-  // criterios de exibicao abaixo
-  const exibeMenuValidandoAmbiente = exibirGA();
-
-  const usuarioEscolaEhGestaoDiretaParceira =
-    (usuarioEscolaEhGestaoDireta() || usuarioEscolaEhGestaoParceira()) &&
-    !["production"].includes(ENVIRONMENT);
-
-  const exibirPainelInicial =
-    (!usuarioEhEscolaAbastecimento() || usuarioEscolaEhGestaoDiretaParceira) &&
-    !usuarioEhEscolaAbastecimentoDiretor() &&
-    (!usuarioComAcessoTelaEntregasDilog() || usuarioEhCODAEGabinete()) &&
-    !usuarioEhLogistica() &&
-    !usuarioEhEmpresaDistribuidora() &&
-    !ehUsuarioRelatorios();
-  const exibirGestaoAlimentacao =
-    exibeMenuValidandoAmbiente &&
-    (usuarioEhCODAEGestaoAlimentacao() ||
-      usuarioEhCODAENutriManifestacao() ||
-      usuarioEhDRE() ||
-      usuarioEhMedicao() ||
-      usuarioEhEscolaTerceirizadaDiretor() ||
-      usuarioEhEscolaTerceirizada() ||
-      usuarioEhEmpresaTerceirizada() ||
-      usuarioEhNutricionistaSupervisao() ||
-      usuarioEhCODAEGabinete() ||
-      ehUsuarioRelatorios() ||
-      usuarioEhGticCODAE() ||
-      usuarioEhDinutreDiretoria());
-  const exibirDietaEspecial =
-    usuarioEhCODAEGestaoAlimentacao() ||
-    usuarioEhCODAENutriManifestacao() ||
-    usuarioEhCODAEDietaEspecial() ||
-    usuarioEhNutricionistaSupervisao() ||
-    usuarioEhEscolaTerceirizadaDiretor() ||
-    usuarioEhEscolaTerceirizada() ||
-    usuarioEhDRE() ||
-    usuarioEhEmpresaTerceirizada() ||
-    usuarioEhMedicao() ||
-    usuarioEhCODAEGabinete() ||
-    usuarioEscolaEhGestaoDiretaParceira ||
-    ehUsuarioRelatorios() ||
-    usuarioEhGticCODAE() ||
-    usuarioEhDinutreDiretoria();
-  const exibirGestaoProduto =
-    usuarioEhCODAEGestaoAlimentacao() ||
-    usuarioEhCODAENutriManifestacao() ||
-    usuarioEhCODAEGestaoProduto() ||
-    usuarioEhCODAEDietaEspecial() ||
-    usuarioEhNutricionistaSupervisao() ||
-    usuarioEhEscolaTerceirizadaDiretor() ||
-    usuarioEhEscolaTerceirizada() ||
-    usuarioEhDRE() ||
-    usuarioEhEmpresaTerceirizada() ||
-    usuarioEhOrgaoFiscalizador() ||
-    usuarioEhCODAEGabinete() ||
-    usuarioEhDinutreDiretoria();
-  const exibirCadastros =
-    usuarioEhCodaeDilog() ||
-    usuarioEhMedicao() ||
-    usuarioEhAdministradorCONTRATOS() ||
-    usuarioEhDilogQualidadeOuCronograma() ||
-    usuarioEhDilogVisualizacao() ||
-    usuarioEhEmpresaFornecedor() ||
-    usuarioEhCODAEGestaoProduto() ||
-    (!exibeMenuValidandoAmbiente && usuarioEhCODAEGestaoAlimentacao()) ||
-    (exibeMenuValidandoAmbiente &&
-      (usuarioEhCODAEGestaoAlimentacao() ||
-        usuarioEhEscolaTerceirizadaDiretor() ||
-        usuarioEhEscolaTerceirizada()));
-  const exibirRelatorios =
-    (!usuarioEhEscolaAbastecimento() &&
-      !usuarioEhEscolaAbastecimentoDiretor() &&
-      !usuarioEhEscolaAbastecimentoDiretor() &&
-      !(usuarioComAcessoTelaEntregasDilog() && !usuarioEhCODAEGabinete()) &&
-      !usuarioEhLogistica() &&
-      !usuarioEhEmpresaDistribuidora() &&
-      !usuarioEhEmpresaFornecedor() &&
-      !usuarioEscolaEhGestaoDireta() &&
-      !usuarioEhMedicao() &&
-      !usuarioEhPreRecebimento() &&
-      !usuarioEhAdministradorRepresentanteCodae() &&
-      !usuarioEhAdministradorCONTRATOS()) ||
-    usuarioEhDinutreDiretoria();
-
-  const exibirConfiguracoes =
-    !usuarioEhEscolaTerceirizada() &&
-    !usuarioEhAdministradorNutriSupervisao() &&
-    !usuarioEhEscolaAbastecimento() &&
-    !usuarioEhOutrosDilog() &&
-    !usuarioEhPreRecebimentoSemLogistica() &&
-    !usuarioEhQualquerUsuarioEmpresa() &&
-    !usuarioEhDilog() &&
-    !usuarioEhOrgaoFiscalizador() &&
-    !usuarioEhDinutreDiretoria() &&
-    !ehUsuarioRelatorios() &&
-    !usuarioEhDilogVisualizacao();
-
-  const exibirMenuLogistica =
-    usuarioEhLogistica() ||
-    usuarioEhEmpresaDistribuidora() ||
-    usuarioEhDRE() ||
-    usuarioEhEscolaAbastecimento() ||
-    usuarioEhEscolaAbastecimentoDiretor() ||
-    usuarioComAcessoTelaEntregasDilog() ||
-    usuarioEhCODAEGabinete() ||
-    usuarioEhDilogDiretoria();
-
-  const exibirMenuPreRecebimento =
-    usuarioEhPreRecebimento() ||
-    usuarioEhEmpresaFornecedor() ||
-    usuarioEhCoordenadorGpCODAE() ||
-    usuarioEhAdministradorGpCODAE() ||
-    usuarioEhCODAEGabinete() ||
-    usuarioEhGticCODAE();
-
-  const exibirMenuRecebimento =
-    usuarioEhRecebimento() ||
-    usuarioEhCronograma() ||
-    usuarioEhDilogAbastecimento() ||
-    usuarioEhCodaeDilog() ||
-    usuarioEhDilogDiretoria();
-
-  const exibirMenuPosRecebimento =
-    usuarioEhCronogramaOuCodae() ||
-    usuarioEhDilogDiretoria() ||
-    usuarioEhRecebimento() ||
-    exibirMemorandoOcorrencias();
-
-  const exibirMenuSupervisao =
-    (usuarioEhNutricionistaSupervisao() ||
-      usuarioEhCODAEGestaoAlimentacao() ||
-      usuarioEhMedicao() ||
-      usuarioEhCODAENutriManifestacao() ||
-      usuarioEhCODAEGabinete() ||
-      usuarioEhDinutreDiretoria() ||
-      usuarioEhDRE() ||
-      usuarioEhEmpresaTerceirizada()) &&
-    !ENVIRONMENT.includes("production");
+  const {
+    exibirPainelInicial,
+    exibirGestaoAlimentacao,
+    exibirDietaEspecial,
+    exibirGestaoProduto,
+    exibirCadastros,
+    exibirRelatorios,
+    exibirConfiguracoes,
+    exibirMenuLogistica,
+    exibirMenuPreRecebimento,
+    exibirMenuRecebimento,
+    exibirMenuPosRecebimento,
+    exibirMenuSupervisao,
+  } = obterPermissoesSidebar();
 
   const _props = {
     activeMenu,

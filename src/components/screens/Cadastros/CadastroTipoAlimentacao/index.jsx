@@ -96,6 +96,8 @@ export default ({ tiposUnidadesEscolar }) => {
     setCarregando(false);
   };
 
+  const handleDesativarAlteracao = () => setAlterandoTiposDeAlimentacao(false);
+
   const handleKeyDownConfirmar = (e) => {
     if (e.key === "Enter" || e.key === " ") {
       setAlterandoTiposDeAlimentacao(false);
@@ -199,11 +201,7 @@ export default ({ tiposUnidadesEscolar }) => {
                                           key={idx}
                                         >
                                           <span
-                                            onClick={() =>
-                                              setAlterandoTiposDeAlimentacao(
-                                                false,
-                                              )
-                                            }
+                                            onClick={handleDesativarAlteracao}
                                             onKeyDown={handleKeyDownConfirmar}
                                           >
                                             <Field

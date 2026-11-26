@@ -12,9 +12,11 @@ interface Props {
 
 const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
   const alternarExpansao = (uuid: string) => {
-    ativos && ativos.includes(uuid)
-      ? setAtivos(ativos.filter((el: string) => el !== uuid))
-      : setAtivos(ativos ? [...ativos, uuid] : [uuid]);
+    if (ativos?.includes(uuid)) {
+      setAtivos(ativos.filter((el: string) => el !== uuid));
+    } else {
+      setAtivos(ativos ? [...ativos, uuid] : [uuid]);
+    }
   };
 
   return (
@@ -32,10 +34,9 @@ const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
         </div>
 
         {objetos.map((objeto) => {
-          const icone =
-            ativos && ativos.includes(objeto.uuid)
-              ? "chevron-up"
-              : "chevron-down";
+          const icone = ativos?.includes(objeto.uuid)
+            ? "chevron-up"
+            : "chevron-down";
           return (
             <>
               <div key={objeto.uuid} className="grid-table body-table">
@@ -54,9 +55,7 @@ const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
                     data-testid="icone-expandir"
                     role="button"
                     tabIndex={0}
-                    aria-expanded={Boolean(
-                      ativos && ativos.includes(objeto.uuid),
-                    )}
+                    aria-expanded={Boolean(ativos?.includes(objeto.uuid))}
                     onClick={() => alternarExpansao(objeto.uuid)}
                     onKeyDown={(e) =>
                       acionaComEnterOuEspaco(e, () =>
@@ -66,7 +65,7 @@ const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
                   />
                 </div>
               </div>
-              {ativos && ativos.includes(objeto.uuid) && (
+              {ativos?.includes(objeto.uuid) && (
                 <div className="sub-item">
                   <div className="row">
                     <div className="col-6">

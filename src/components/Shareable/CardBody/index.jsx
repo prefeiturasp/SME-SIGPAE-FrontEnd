@@ -28,6 +28,164 @@ import {
 import { getNomesUnicosEditais } from "src/services/produto.service";
 import "./style.scss";
 
+const obterClasseTitulo = ({
+  ehTerceirizada,
+  listaStatus,
+  listaLotes,
+  ehDashboardGestaoProduto,
+  exibirFiltrosDataEventoETipoSolicitacao,
+}) => {
+  if (ehTerceirizada && listaStatus && listaLotes) {
+    return "col-3";
+  }
+  if (ehDashboardGestaoProduto) {
+    return "col-12 text-end";
+  }
+  if (exibirFiltrosDataEventoETipoSolicitacao) {
+    return "col-12 col-sm-6 col-md-6 col-lg-3 px-0";
+  }
+  return "col-12 col-sm-6";
+};
+
+const obterClasseInputPesquisar = ({
+  ehTerceirizada,
+  listaStatus,
+  listaLotes,
+  exibirFiltrosDataEventoETipoSolicitacao,
+  ehDashboardGestaoProduto,
+}) => {
+  if (ehTerceirizada && listaStatus && listaLotes) {
+    return "offset-3 col-6";
+  }
+  if (exibirFiltrosDataEventoETipoSolicitacao) {
+    return "col-12 col-sm-6 col-md-3";
+  }
+  if (ehDashboardGestaoProduto) {
+    return "col-4";
+  }
+  return "offset-3 col-3";
+};
+
+const atualizarFiltroPorRota = (pathname, value, props) => {
+  if (pathname === "/painel-dieta-especial") {
+    props.updateTituloDieta(value);
+  } else if (pathname === "/painel-gestao-produto") {
+    props.updateNomeProduto(value);
+  } else if (pathname === "/painel-gestao-alimentacao") {
+    props.updateTituloAlimentacao(value);
+  }
+};
+
+const FiltroEditalProduto = ({
+  loadingDietas,
+  filtrosDesabilitados,
+  editais,
+  form,
+  onSelectEdital,
+}) => (
+  <div className="col-12 col-md-4 produtos-edital">
+    {loadingDietas && (
+      <div>
+        <Spin className="carregando-filtro" tip="Carregando Filtro..." />
+      </div>
+    )}
+    <Field
+      component={ASelect}
+      showSearch
+      name="edital"
+      placeholder={loadingDietas ? "" : "Número do Edital"}
+      disabled={loadingDietas || filtrosDesabilitados}
+      options={
+        editais
+          ? [{ label: "Número do Edital", value: "" }].concat(editais)
+          : []
+      }
+      onChange={(value) => onSelectEdital(form, value)}
+    />
+  </div>
+);
+
+const FiltrosTerceirizada = ({
+  listaStatus,
+  listaLotes,
+  pathname,
+  filtrosDesabilitados,
+  form,
+  props,
+}) => (
+  <div className="row">
+    {listaStatus && (
+      <div className="col-3">
+        <Field
+          component={Select}
+          options={listaStatus}
+          name="status"
+          placeholder="Conferência Status"
+          naoDesabilitarPrimeiraOpcao
+          onChangeEffect={(e) => {
+            const value = e.target.value;
+            const values_ = form.getState().values;
+            props.updateStatusAlimentacao(value);
+            props.updateStatusDieta(value);
+            props.onChange(values_);
+          }}
+        />
+      </div>
+    )}
+    {listaLotes && (
+      <div className="col-3">
+        <Field
+          component={Select}
+          options={listaLotes}
+          name="lote"
+          placeholder="Selecione um Lote"
+          naoDesabilitarPrimeiraOpcao
+          onChangeEffect={(e) => {
+            const value = e.target.value;
+            const values_ = form.getState().values;
+            props.updateLoteAlimentacao(value);
+            props.updateLoteDieta(value);
+            props.onChange(values_);
+          }}
+        />
+      </div>
+    )}
+    {pathname === "/painel-gestao-alimentacao" && (
+      <>
+        <div className="col-3">
+          <Field
+            component={Select}
+            options={TIPOS_SOLICITACOES_OPTIONS}
+            name="tipo_solicitacao"
+            disabled={filtrosDesabilitados}
+            naoDesabilitarPrimeiraOpcao
+            onChangeEffect={(e) => {
+              const value = e.target.value;
+              const values_ = form.getState().values;
+              props.updateTipoSolicitacaoAlimentacao(value);
+              props.onChange(values_);
+            }}
+          />
+        </div>
+        <div className="col-3">
+          <Field
+            name="data_evento"
+            minDate={null}
+            component={InputComData}
+            placeholder="Data do evento"
+            disabled={filtrosDesabilitados}
+            inputOnChange={(value) => {
+              const values_ = form.getState().values;
+              props.updateDataEventoAlimentacao(value);
+              props.onChange(values_);
+            }}
+          />
+        </div>
+      </>
+    )}
+  </div>
+);
+
 const CardBody = (props) => {
   const [editais, setEditais] = useState([]);
   const ehTerceirizada = usuarioEhEmpresaTerceirizada();
@@ -47,6 +205,21 @@ const CardBody = (props) => {
     })();
   }, []);
 
+  const classeTitulo = obterClasseTitulo({
+    ehTerceirizada,
+    listaStatus: props.listaStatus,
+    listaLotes: props.listaLotes,
+    ehDashboardGestaoProduto,
+    exibirFiltrosDataEventoETipoSolicitacao,
+  });
+  const classeInputPesquisar = obterClasseInputPesquisar({
+    ehTerceirizada,
+    listaStatus: props.listaStatus,
+    listaLotes: props.listaLotes,
+    exibirFiltrosDataEventoETipoSolicitacao,
+    ehDashboardGestaoProduto,
+  });
+
   return (
     <div className="card mt-3">
       <div className="card-body dash-terc">
@@ -57,17 +230,7 @@ const CardBody = (props) => {
             render={({ form, handleSubmit }) => (
               <form onSubmit={handleSubmit}>
                 <div className="row">
-                  <div
-                    className={`${
-                      ehTerceirizada && props.listaStatus && props.listaLotes
-                        ? "col-3"
-                        : ehDashboardGestaoProduto
-                          ? "col-12 text-end"
-                          : exibirFiltrosDataEventoETipoSolicitacao
-                            ? "col-12 col-sm-6 col-md-6 col-lg-3 px-0"
-                            : "col-12 col-sm-6"
-                    }`}
-                  >
+                  <div className={classeTitulo}>
                     <span>{props.titulo}</span>
                     <p className="current-date">
                       Data: <span>{props.dataAtual}</span>
@@ -75,47 +238,21 @@ const CardBody = (props) => {
                   </div>
 
                   {ehDashboardGestaoProduto && (
-                    <div className="col-12 col-md-4 produtos-edital">
-                      {loadingDietas && (
-                        <div>
-                          <Spin
-                            className="carregando-filtro"
-                            tip="Carregando Filtro..."
-                          />
-                        </div>
-                      )}
-                      <Field
-                        component={ASelect}
-                        showSearch
-                        name="edital"
-                        placeholder={loadingDietas ? "" : "Número do Edital"}
-                        disabled={loadingDietas || filtrosDesabilitados}
-                        options={
-                          editais
-                            ? [{ label: "Número do Edital", value: "" }].concat(
-                                editais,
-                              )
-                            : []
-                        }
-                        onChange={(value) => {
-                          form.change("edital", value);
-                          props.updateEditalProduto(value);
-                          props.onChange(form.getState().values);
-                        }}
-                      />
-                    </div>
+                    <FiltroEditalProduto
+                      loadingDietas={loadingDietas}
+                      filtrosDesabilitados={filtrosDesabilitados}
+                      editais={editais}
+                      form={form}
+                      onSelectEdital={(f, value) => {
+                        f.change("edital", value);
+                        props.updateEditalProduto(value);
+                        props.onChange(f.getState().values);
+                      }}
+                    />
                   )}
 
                   <div
-                    className={`${
-                      ehTerceirizada && props.listaStatus && props.listaLotes
-                        ? "offset-3 col-6"
-                        : exibirFiltrosDataEventoETipoSolicitacao
-                          ? "col-12 col-sm-6 col-md-3"
-                          : ehDashboardGestaoProduto
-                            ? "col-4"
-                            : "offset-3 col-3"
-                    } div-input-pesquisar`}
+                    className={`${classeInputPesquisar} div-input-pesquisar`}
                   >
                     {loadingDietas && (
                       <div>
@@ -138,13 +275,7 @@ const CardBody = (props) => {
                       inputOnChange={(e) => {
                         const value = e.target.value;
                         const values_ = form.getState().values;
-
-                        pathname === "/painel-dieta-especial" &&
-                          props.updateTituloDieta(value);
-                        pathname === "/painel-gestao-produto" &&
-                          props.updateNomeProduto(value);
-                        pathname === "/painel-gestao-alimentacao" &&
-                          props.updateTituloAlimentacao(value);
+                        atualizarFiltroPorRota(pathname, value, props);
                         props.onChange(values_);
                       }}
                     />
@@ -190,11 +321,7 @@ const CardBody = (props) => {
                     </>
                   )}
                   {ehDashboardGestaoProduto && (
-                    <div
-                      className={`${
-                        ehDashboardGestaoProduto ? "col-4" : "col-3"
-                      }`}
-                    >
+                    <div className="col-4">
                       <Field
                         component={InputText}
                         name="marca"
@@ -215,80 +342,14 @@ const CardBody = (props) => {
                   )}
                 </div>
                 {ehTerceirizada && (
-                  <div className="row">
-                    {props.listaStatus && (
-                      <div className="col-3">
-                        <Field
-                          component={Select}
-                          options={props.listaStatus}
-                          name="status"
-                          placeholder="Conferência Status"
-                          naoDesabilitarPrimeiraOpcao
-                          onChangeEffect={(e) => {
-                            const value = e.target.value;
-                            const values_ = form.getState().values;
-
-                            props.updateStatusAlimentacao(value);
-                            props.updateStatusDieta(value);
-                            props.onChange(values_);
-                          }}
-                        />
-                      </div>
-                    )}
-                    {props.listaLotes && (
-                      <div className="col-3">
-                        <Field
-                          component={Select}
-                          options={props.listaLotes}
-                          name="lote"
-                          placeholder="Selecione um Lote"
-                          naoDesabilitarPrimeiraOpcao
-                          onChangeEffect={(e) => {
-                            const value = e.target.value;
-                            const values_ = form.getState().values;
-
-                            props.updateLoteAlimentacao(value);
-                            props.updateLoteDieta(value);
-                            props.onChange(values_);
-                          }}
-                        />
-                      </div>
-                    )}
-                    {pathname === "/painel-gestao-alimentacao" && (
-                      <>
-                        <div className="col-3">
-                          <Field
-                            component={Select}
-                            options={TIPOS_SOLICITACOES_OPTIONS}
-                            name="tipo_solicitacao"
-                            disabled={props.filtrosDesabilitados}
-                            naoDesabilitarPrimeiraOpcao
-                            onChangeEffect={(e) => {
-                              const value = e.target.value;
-                              const values_ = form.getState().values;
-
-                              props.updateTipoSolicitacaoAlimentacao(value);
-                              props.onChange(values_);
-                            }}
-                          />
-                        </div>
-                        <div className="col-3">
-                          <Field
-                            name="data_evento"
-                            minDate={null}
-                            component={InputComData}
-                            placeholder="Data do evento"
-                            disabled={props.filtrosDesabilitados}
-                            inputOnChange={(value) => {
-                              const values_ = form.getState().values;
-                              props.updateDataEventoAlimentacao(value);
-                              props.onChange(values_);
-                            }}
-                          />
-                        </div>
-                      </>
-                    )}
-                  </div>
+                  <FiltrosTerceirizada
+                    listaStatus={props.listaStatus}
+                    listaLotes={props.listaLotes}
+                    pathname={pathname}
+                    filtrosDesabilitados={props.filtrosDesabilitados}
+                    form={form}
+                    props={props}
+                  />
                 )}
               </form>
             )}

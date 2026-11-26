@@ -1166,7 +1166,7 @@ const somarAlunosPorAlimentacao = (inclusoes, dia, alimentacao) => {
     .reduce((acc, item) => acc + (item.numero_alunos || 0), 0);
 };
 
-export const validacoesTabelasDietas = (
+export const validacoesTabelasDietas = ({
   categoriasDeMedicao,
   rowName,
   dia,
@@ -1179,7 +1179,7 @@ export const validacoesTabelasDietas = (
   dadosValoresInclusoesAutorizadasState,
   inclusoesAutorizadas,
   alteracoesAlimentacaoAutorizadas,
-) => {
+}) => {
   const idCategoriaAlimentacao = categoriasDeMedicao.find((categoria) =>
     categoria.nome.includes("ALIMENTAÇÃO"),
   ).id;

@@ -20,11 +20,21 @@ import {
   ehEscolaTipoCEI,
   ehEscolaTipoCEMEI,
   escolaNaoPossuiAlunosRegulares,
+  obterDataSimuladaDaUrl,
 } from "src/helpers/utilities";
 import { getVinculosTipoAlimentacaoPorEscola } from "src/services/cadastroTipoAlimentacao.service";
 import { getEscolaSimples } from "src/services/escola.service";
 import { getEscolaAbertaPorMesAno } from "src/services/medicaoInicial/escolaAberta.service";
-import { obterUltimoDiaAtendimentoEscolaAberta } from "./components/LancamentoPorPeriodo/helpers";
+import { getDataFinalizaMedicaoDezembro } from "src/services/medicaoInicial/dataFinalizaMedicaoDezembro.service";
+import {
+  deveBloquearFinalizacaoDezembro,
+  deveBloquearFinalizacaoDezembroPelaUltimaSolicitacao,
+  estaAntesDoFimDoPeriodoLetivo,
+  montarSearchPeriodo,
+  obterDataFinalizacaoMedicaoDezembro,
+  obterDataSimulada,
+  obterUltimoDiaAtendimentoEscolaAberta,
+} from "./components/LancamentoPorPeriodo/helpers";
 import {
   getDiasCalendario,
   getHistoricoEscola,
@@ -58,6 +68,10 @@ import { BUTTON_STYLE } from "src/components/Shareable/Botao/constants";
 import Botao from "src/components/Shareable/Botao";
 import { ModalHistoricoCorrecoesPeriodo } from "src/components/screens/LancamentoInicial/ConferenciaDosLancamentos/components/ModalHistoricoCorrecoesPeriodo/index.jsx";
 import "./styles.scss";
+
+const obterDataAtual = () => {
+  return obterDataSimulada(obterDataSimuladaDaUrl()) || new Date();
+};
 
 export default () => {
   const { meusDados } = useContext(MeusDadosContext);
@@ -94,6 +108,7 @@ export default () => {
 
   const [open, setOpen] = useState(false);
   const [naoPodeFinalizar, setNaoPodeFinalizar] = useState(true);
+  const [finalizacaoAntecipada, setFinalizacaoAntecipada] = useState(false);
   const [finalizandoMedicao, setFinalizandoMedicao] = useState(false);
   const [justificativaSemLancamentos, setJustificativaSemLancamentos] =
     useState("");
@@ -177,6 +192,9 @@ export default () => {
       mes,
       ano,
     };
+    if (String(mes) === DEZEMBRO) {
+      params.excluir_inclusoes_continuas = true;
+    }
     const response = await getUltimoDiaComSolicitacaoAutorizadaNoMes(params);
     if (response.status === HTTP_STATUS.OK) {
       return response.data.ultima_data;
@@ -184,6 +202,14 @@ export default () => {
       toastError("Erro ao obter o último dia com solicitação autorizada.");
       return null;
     }
+  };
+
+  const getDataFinalizaMedicaoDezembroAsync = async () => {
+    const response = await getDataFinalizaMedicaoDezembro();
+    if (response?.status === HTTP_STATUS.OK) {
+      return response.data?.data;
+    }
+    return null;
   };
 
   const getCadastrosRecreioNasFerias = async () => {
@@ -282,8 +308,9 @@ export default () => {
       };
     }
 
-    const mesAtual = Number(format(new Date(), "MM"));
-    const anoAtual = getYear(new Date());
+    const dataAtual = obterDataAtual();
+    const mesAtual = Number(format(dataAtual, "MM"));
+    const anoAtual = getYear(dataAtual);
     let mesNormalizado = Number(mesParam);
     let anoNormalizado = Number(anoParam);
 
@@ -500,7 +527,7 @@ export default () => {
     solicitacoesDivididas = [],
   ) => {
     for (let mes_ = 0; mes_ <= PROXIMOS_DOZE_MESES; mes_++) {
-      const dataBRT = addMonths(new Date(), -mes_);
+      const dataBRT = addMonths(obterDataAtual(), -mes_);
       const mes = getMonth(dataBRT) + 1;
       const ano = getYear(dataBRT);
       const mesString = format(dataBRT, "LLLL", { locale: ptBR });
@@ -581,7 +608,13 @@ export default () => {
     setMes(dadosPeriodoInicial.mes);
     setAno(dadosPeriodoInicial.ano);
 
-    const searchParams = `?mes=${dadosPeriodoInicial.mes}&ano=${dadosPeriodoInicial.ano}${dadosPeriodoInicial.recreio_nas_ferias ? `&recreio_nas_ferias=${dadosPeriodoInicial.recreio_nas_ferias}` : ""}${dadosPeriodoInicial.solicitacao_uuid ? `&solicitacao=${dadosPeriodoInicial.solicitacao_uuid}` : ""}`;
+    const searchParams = montarSearchPeriodo(
+      dadosPeriodoInicial.mes,
+      dadosPeriodoInicial.ano,
+      dadosPeriodoInicial.recreio_nas_ferias,
+      obterDataSimuladaDaUrl(),
+      dadosPeriodoInicial.solicitacao_uuid,
+    );
 
     if (location.search !== searchParams) {
       navigate(
@@ -883,7 +916,7 @@ export default () => {
     dataFimRecreioNasFerias.setHours(23, 59, 59, 999);
 
     const naoPodeFinalizarSeAindaNaoPassouDataFimRecreioNasFerias =
-      new Date().getTime() <= dataFimRecreioNasFerias.getTime();
+      obterDataAtual().getTime() <= dataFimRecreioNasFerias.getTime();
 
     setNaoPodeFinalizar(
       naoPodeFinalizarSeAindaNaoPassouDataFimRecreioNasFerias,
@@ -904,19 +937,27 @@ export default () => {
     solicitacao,
     diasCalendario,
   ) => {
-    const [ultimoDiaComSolicitacaoAutorizada_, escolaAberta] =
-      await Promise.all([
-        getUltimoDiaComSolicitacaoAutorizadaNoMesAsync(
-          payload["escola_uuid"],
-          payload["mes"],
-          payload["ano"],
-        ),
-        getEscolaAbertaPorMesAno({
-          escola_uuid: payload["escola_uuid"],
-          mes: payload["mes"],
-          ano: payload["ano"],
-        }),
-      ]);
+    const deveUsarDataFinalizacaoDezembro = payload["mes"] === DEZEMBRO;
+
+    const [
+      ultimoDiaComSolicitacaoAutorizada_,
+      escolaAberta,
+      dataFinalizaMedicaoDezembro,
+    ] = await Promise.all([
+      getUltimoDiaComSolicitacaoAutorizadaNoMesAsync(
+        payload["escola_uuid"],
+        payload["mes"],
+        payload["ano"],
+      ),
+      getEscolaAbertaPorMesAno({
+        escola_uuid: payload["escola_uuid"],
+        mes: payload["mes"],
+        ano: payload["ano"],
+      }),
+      deveUsarDataFinalizacaoDezembro
+        ? getDataFinalizaMedicaoDezembroAsync()
+        : Promise.resolve(null),
+    ]);
     const listaDiasLetivos = diasCalendario.filter(
       (dia) => dia.dia_letivo === true,
     );
@@ -929,6 +970,44 @@ export default () => {
             payload["ano"],
           )
         : null;
+
+    const dataFinalizacaoDezembro = obterDataFinalizacaoMedicaoDezembro(
+      dataFinalizaMedicaoDezembro,
+      payload["mes"],
+      payload["ano"],
+    );
+    const dataHoje = obterDataAtual();
+
+    if (dataFinalizacaoDezembro) {
+      const naoPodeFinalizarPelaDataDezembro = deveBloquearFinalizacaoDezembro(
+        dataFinalizacaoDezembro,
+        ultimoDiaAtendimentoEscolaAberta,
+        dataHoje,
+      );
+      const naoPodeFinalizarPelaUltimaSolicitacao =
+        deveBloquearFinalizacaoDezembroPelaUltimaSolicitacao(
+          dataFinalizacaoDezembro,
+          ultimoDiaComSolicitacaoAutorizada_,
+          dataHoje,
+        );
+      const naoPodeFinalizarNaMedicaoDezembro =
+        naoPodeFinalizarPelaDataDezembro ||
+        naoPodeFinalizarPelaUltimaSolicitacao;
+
+      setNaoPodeFinalizar(naoPodeFinalizarNaMedicaoDezembro);
+      setFinalizacaoAntecipada(
+        !naoPodeFinalizarNaMedicaoDezembro &&
+          estaAntesDoFimDoPeriodoLetivo(
+            dataHoje,
+            listaDiasLetivos,
+            payload["mes"],
+            payload["ano"],
+          ),
+      );
+      return;
+    }
+
+    setFinalizacaoAntecipada(false);
 
     if (!listaDiasLetivos.length && !ultimoDiaAtendimentoEscolaAberta) {
       setNaoPodeFinalizar(false);
@@ -968,7 +1047,6 @@ export default () => {
       Math.max(...datasConsideradas.map((data) => data.getTime())),
     );
     dataUltimoDia.setHours(23, 59, 59, 999);
-    const dataHoje = new Date();
     const naoPodeFinalizarSeAindaNaoPassouOUltimoDia =
       dataHoje.getTime() <= dataUltimoDia.getTime();
 
@@ -976,6 +1054,7 @@ export default () => {
   };
 
   const getDiasCalendarioAsync = async (payload, solicitacao) => {
+    setFinalizacaoAntecipada(false);
     const response = await getDiasCalendario(payload);
 
     if (response.status === HTTP_STATUS.OK) {
@@ -1062,7 +1141,13 @@ export default () => {
       navigate(
         {
           pathname: location.pathname,
-          search: `?mes=${mes}&ano=${ano}${recreio_nas_ferias ? `&recreio_nas_ferias=${recreio_nas_ferias}` : ""}${solicitacaoUuid ? `&solicitacao=${solicitacaoUuid}` : ""}`,
+          search: montarSearchPeriodo(
+            mes,
+            ano,
+            recreio_nas_ferias,
+            obterDataSimuladaDaUrl(),
+            solicitacaoUuid,
+          ),
         },
         { replace: true },
       );
@@ -1139,6 +1224,12 @@ export default () => {
       data.append("anexos", JSON.stringify(payloadAnexos));
     }
     data.append("finaliza_medicao", true);
+
+    const dataSimulada = obterDataSimuladaDaUrl();
+    if (dataSimulada) {
+      data.append("data_simulada", dataSimulada);
+    }
+
     const response = await updateSolicitacaoMedicaoInicial(
       solicitacaoMedicaoInicial.uuid,
       data,
@@ -1338,6 +1429,7 @@ export default () => {
                 }
                 setSolicitacaoMedicaoInicial={setSolicitacaoMedicaoInicial}
                 naoPodeFinalizar={naoPodeFinalizar}
+                finalizacaoAntecipada={finalizacaoAntecipada}
                 setFinalizandoMedicao={setFinalizandoMedicao}
                 periodosPermissoesLancamentosEspeciais={
                   periodosPermissoesLancamentosEspeciais
@@ -1381,6 +1473,7 @@ export default () => {
                 }
                 setSolicitacaoMedicaoInicial={setSolicitacaoMedicaoInicial}
                 naoPodeFinalizar={naoPodeFinalizar}
+                finalizacaoAntecipada={finalizacaoAntecipada}
                 setFinalizandoMedicao={setFinalizandoMedicao}
                 errosAoSalvar={errosAoSalvar}
                 setErrosAoSalvar={setErrosAoSalvar}
