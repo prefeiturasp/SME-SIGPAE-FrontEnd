@@ -1,15 +1,19 @@
 import React from "react";
-import { fireEvent, render, screen, waitFor } from "@testing-library/react";
+import {
+  act,
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from "@testing-library/react";
 import CadastroHorarioComboAlimentacao from "../index_development";
 import { todosOsCamposValidos } from "../helpers/helper";
 import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
-import {
-  postHorariosCombosPorEscola,
-  putHorariosCombosPorEscola,
-} from "src/services/cadastroTipoAlimentacao.service";
+import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
 
 jest.mock("redux-form", () => {
   const React = require("react");
@@ -23,12 +27,13 @@ jest.mock("redux-form", () => {
           return funcao();
         },
       }),
-    Field: ({ name, placeholder, onChange, disabled }) =>
+    Field: ({ name, placeholder, onChange, disabled, horaAtual }) =>
       React.createElement(
         "button",
         {
           type: "button",
           "data-testid": name,
+          "data-horario": horaAtual,
           disabled,
           onClick: () =>
             onChange({
@@ -44,12 +49,13 @@ jest.mock("redux-form", () => {
 jest.mock("src/components/Shareable/Botao", () => {
   const React = require("react");
 
-  return function Botao({ texto, disabled, type }) {
+  return function Botao({ texto, disabled, type, onClick }) {
     return React.createElement(
       "button",
       {
         type,
         disabled,
+        onClick,
       },
       texto,
     );
@@ -62,8 +68,7 @@ jest.mock("src/components/Shareable/Toast/dialogs", () => ({
 }));
 
 jest.mock("src/services/cadastroTipoAlimentacao.service", () => ({
-  postHorariosCombosPorEscola: jest.fn(),
-  putHorariosCombosPorEscola: jest.fn(),
+  salvarHorariosAlimentacao: jest.fn(),
 }));
 
 jest.mock("../helpers/helper", () => ({
@@ -79,10 +84,16 @@ const UUID_ESCOLA = "123e4567-e89b-42d3-a456-426614174002";
 const UUID_ALIMENTACAO = "123e4567-e89b-42d3-a456-426614174003";
 const UUID_HORARIO = "123e4567-e89b-42d3-a456-426614174004";
 const UUID_NOVO_HORARIO = "123e4567-e89b-42d3-a456-426614174005";
+const UUID_ALIMENTACAO_ESPECIAL = "123e4567-e89b-42d3-a456-426614174006";
+const UUID_LANCHE_4H = "123e4567-e89b-42d3-a456-426614174007";
+const UUID_PERIODO_TARDE = "123e4567-e89b-42d3-a456-426614174008";
+const UUID_HORARIO_TARDE = "123e4567-e89b-42d3-a456-426614174009";
 
 const criarHorario = (dados = {}) => ({
+  uuid: null,
   identificador: UUID_ALIMENTACAO,
   tipo_alimentacao: UUID_ALIMENTACAO,
+  alimentacao_lancamento_especial: null,
   periodo_escolar: UUID_PERIODO,
   escola: UUID_ESCOLA,
   hora_inicial: "07:00",
@@ -103,6 +114,31 @@ const criarVinculo = (horarios = [criarHorario()]) => ({
   },
   horarios_alimentacao: horarios,
 });
+
+const criarHorarioSalvo = (dados = {}) => {
+  const horario = criarHorario(dados);
+
+  return {
+    uuid: horario.uuid || UUID_NOVO_HORARIO,
+    escola: { uuid: UUID_ESCOLA },
+    periodo_escolar: {
+      uuid: horario.periodo_escolar,
+      nome: horario.periodo_escolar === UUID_PERIODO_TARDE ? "TARDE" : "MANHA",
+    },
+    tipo_alimentacao: horario.tipo_alimentacao
+      ? { uuid: horario.tipo_alimentacao, nome: horario.label }
+      : null,
+    alimentacao_lancamento_especial: horario.alimentacao_lancamento_especial
+      ? {
+          uuid: horario.alimentacao_lancamento_especial,
+          nome: "2ª Refeição 1ª oferta",
+          name: "2_refeicao_1_oferta",
+        }
+      : null,
+    hora_inicial: horario.hora_inicial + ":00",
+    hora_final: horario.hora_final + ":00",
+  };
+};
 
 const renderizarComVinculos = (vinculos = [criarVinculo()]) => {
   const propriedades = {
@@ -129,15 +165,26 @@ const renderizarComVinculos = (vinculos = [criarVinculo()]) => {
 const clicarSalvar = () => {
   fireEvent.click(
     screen.getByRole("button", {
-      name: "Salvar e Enviar",
+      name: "Salvar",
     }),
   );
+};
+
+const confirmarSalvamento = async () => {
+  clicarSalvar();
+  const modal = await screen.findByRole("dialog");
+  fireEvent.click(within(modal).getByRole("button", { name: "Sim" }));
 };
 
 describe("CadastroHorarioComboAlimentacao", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     todosOsCamposValidos.mockReturnValue(true);
+    salvarHorariosAlimentacao.mockReset();
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [criarHorarioSalvo()],
+    });
   });
 
   it("deve exibir mensagem de carregamento inicialmente", () => {
@@ -201,9 +248,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
       screen.getByRole("button", { name: "Hora Término" }),
     ).toBeInTheDocument();
 
-    expect(
-      screen.getByRole("button", { name: "Salvar e Enviar" }),
-    ).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
   });
 
   it("deve utilizar a quantidade atual quando a anterior não existir", () => {
@@ -221,219 +266,311 @@ describe("CadastroHorarioComboAlimentacao", () => {
 
     renderizarComVinculos();
 
-    expect(
-      screen.getByRole("button", { name: "Salvar e Enviar" }),
-    ).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeDisabled();
 
-    expect(postHorariosCombosPorEscola).not.toHaveBeenCalled();
-    expect(putHorariosCombosPorEscola).not.toHaveBeenCalled();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
-  it("deve atualizar os horários inicial e final antes de salvar", async () => {
-    postHorariosCombosPorEscola.mockResolvedValue({
-      status: 201,
-      data: {
-        uuid: UUID_NOVO_HORARIO,
-      },
-    });
-
+  it("deve abrir a confirmação sem enviar os horários", async () => {
     renderizarComVinculos();
 
-    fireEvent.click(screen.getByRole("button", { name: "Hora Inicial" }));
+    clicarSalvar();
 
+    const modal = await screen.findByRole("dialog");
+    expect(within(modal).getByText("Salvar")).toBeInTheDocument();
+    expect(
+      within(modal).getByText(
+        "Deseja Salvar as informações de Horário de Fornecimento de Alimentação?",
+      ),
+    ).toBeInTheDocument();
+    expect(within(modal).getByRole("button", { name: "Não" })).toBeEnabled();
+    expect(within(modal).getByRole("button", { name: "Sim" })).toBeEnabled();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
+  it.each(["Não", "Close"])(
+    "deve cancelar pelo botão %s sem perder os horários preenchidos",
+    async (botao) => {
+      renderizarComVinculos();
+      fireEvent.click(screen.getByRole("button", { name: "Hora Inicial" }));
+      fireEvent.click(screen.getByRole("button", { name: "Hora Término" }));
+
+      clicarSalvar();
+      const modal = await screen.findByRole("dialog");
+      fireEvent.click(within(modal).getByRole("button", { name: botao }));
+
+      await waitFor(() => {
+        expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+      });
+      expect(
+        screen.getByRole("button", { name: "Hora Inicial" }),
+      ).toHaveAttribute("data-horario", "08:00");
+      expect(
+        screen.getByRole("button", { name: "Hora Término" }),
+      ).toHaveAttribute("data-horario", "10:00");
+      expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+    },
+  );
+
+  it("deve enviar os horários alterados somente após a confirmação", async () => {
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [criarHorarioSalvo({ hora_inicial: "08:00", hora_final: "10:00" })],
+    });
+    renderizarComVinculos();
+    fireEvent.click(screen.getByRole("button", { name: "Hora Inicial" }));
     fireEvent.click(screen.getByRole("button", { name: "Hora Término" }));
 
-    clicarSalvar();
+    await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(postHorariosCombosPorEscola).toHaveBeenCalledWith({
-        tipo_alimentacao: UUID_ALIMENTACAO,
-        periodo_escolar: UUID_PERIODO,
-        escola: UUID_ESCOLA,
-        hora_inicial: "08:00",
-        hora_final: "10:00",
-      });
-    });
-  });
-
-  it("deve cadastrar um novo horário utilizando POST", async () => {
-    postHorariosCombosPorEscola.mockResolvedValue({
-      status: 201,
-      data: {
-        uuid: UUID_NOVO_HORARIO,
-      },
-    });
-
-    renderizarComVinculos();
-
-    clicarSalvar();
-
-    await waitFor(() => {
-      expect(postHorariosCombosPorEscola).toHaveBeenCalledWith({
-        tipo_alimentacao: UUID_ALIMENTACAO,
-        periodo_escolar: UUID_PERIODO,
-        escola: UUID_ESCOLA,
-        hora_inicial: "07:00",
-        hora_final: "09:00",
-      });
-
-      expect(toastSuccess).toHaveBeenCalledWith(
-        "Horários de alimentação salvos com sucesso.",
-      );
-    });
-
-    expect(putHorariosCombosPorEscola).not.toHaveBeenCalled();
-  });
-
-  it("deve atualizar um horário existente utilizando PUT", async () => {
-    putHorariosCombosPorEscola.mockResolvedValue({
-      status: 200,
-      data: {},
-    });
-
-    const horario = criarHorario({
-      uuid: UUID_HORARIO,
-    });
-
-    renderizarComVinculos([criarVinculo([horario])]);
-
-    clicarSalvar();
-
-    await waitFor(() => {
-      expect(putHorariosCombosPorEscola).toHaveBeenCalledWith(
+      expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
         {
           tipo_alimentacao: UUID_ALIMENTACAO,
+          alimentacao_lancamento_especial: null,
           periodo_escolar: UUID_PERIODO,
-          escola: UUID_ESCOLA,
-          hora_inicial: "07:00",
-          hora_final: "09:00",
+          hora_inicial: "08:00",
+          hora_final: "10:00",
         },
-        UUID_HORARIO,
-      );
-
-      expect(toastSuccess).toHaveBeenCalledWith(
-        "Horários de alimentação salvos com sucesso.",
-      );
+      ]);
     });
-
-    expect(postHorariosCombosPorEscola).not.toHaveBeenCalled();
   });
 
-  it("deve impedir o envio de lançamentos especiais", () => {
-    const horario = criarHorario({
+  it("deve salvar horários de períodos diferentes em uma única chamada", async () => {
+    const horarioTarde = criarHorario({
+      periodo_escolar: UUID_PERIODO_TARDE,
+      hora_inicial: "12:00",
+      hora_final: "13:00",
+    });
+    const vinculoTarde = {
+      ...criarVinculo([horarioTarde]),
+      periodo_escolar: { uuid: UUID_PERIODO_TARDE, nome: "TARDE" },
+    };
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [
+        criarHorarioSalvo(),
+        criarHorarioSalvo({ ...horarioTarde, uuid: UUID_HORARIO_TARDE }),
+      ],
+    });
+    renderizarComVinculos([criarVinculo(), vinculoTarde]);
+
+    await confirmarSalvamento();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    });
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
+      {
+        periodo_escolar: UUID_PERIODO,
+        tipo_alimentacao: UUID_ALIMENTACAO,
+        alimentacao_lancamento_especial: null,
+        hora_inicial: "07:00",
+        hora_final: "09:00",
+      },
+      {
+        periodo_escolar: UUID_PERIODO_TARDE,
+        tipo_alimentacao: UUID_ALIMENTACAO,
+        alimentacao_lancamento_especial: null,
+        hora_inicial: "12:00",
+        hora_final: "13:00",
+      },
+    ]);
+    expect(toastSuccess).toHaveBeenCalledWith(
+      "Histórico de Alimentação salvo com sucesso!",
+    );
+    screen.getAllByRole("button", { name: "Hora Inicial" }).forEach((campo) => {
+      expect(campo).toBeDisabled();
+    });
+    expect(screen.getAllByRole("button", { name: "Editar" })).toHaveLength(2);
+  });
+
+  it("deve manter horários cadastrados bloqueados e exibir Histórico e Editar desabilitados", () => {
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+    expect(
+      screen.queryByRole("button", { name: "Salvar" }),
+    ).not.toBeInTheDocument();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
+  it("deve salvar uma alimentação especial com seu UUID próprio", async () => {
+    const especial = criarHorario({
+      identificador: "2_refeicao_1_oferta",
+      tipo_alimentacao: null,
+      alimentacao_lancamento_especial: UUID_ALIMENTACAO_ESPECIAL,
+      label: "2ª Refeição",
       eh_lancamento_especial: true,
     });
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [criarHorarioSalvo(especial)],
+    });
+    renderizarComVinculos([criarVinculo([especial])]);
 
-    renderizarComVinculos([criarVinculo([horario])]);
+    await confirmarSalvamento();
 
-    clicarSalvar();
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    });
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
+      {
+        periodo_escolar: UUID_PERIODO,
+        tipo_alimentacao: null,
+        alimentacao_lancamento_especial: UUID_ALIMENTACAO_ESPECIAL,
+        hora_inicial: "07:00",
+        hora_final: "09:00",
+      },
+    ]);
+    expect(toastError).not.toHaveBeenCalled();
+  });
 
-    expect(toastError).toHaveBeenCalledWith(
-      "O envio de horários de lançamentos especiais ainda não está disponível.",
+  it("deve salvar um horário adicionado depois sem reenviar os já cadastrados", async () => {
+    const horarioSalvo = criarHorario({
+      uuid: UUID_HORARIO,
+      hora_inicial: "00:00",
+      hora_final: "00:00",
+    });
+    const horarioNovo = criarHorario({
+      identificador: UUID_LANCHE_4H,
+      tipo_alimentacao: UUID_LANCHE_4H,
+      label: "Lanche 4h",
+    });
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [criarHorarioSalvo(horarioNovo)],
+    });
+    renderizarComVinculos([criarVinculo([horarioSalvo, horarioNovo])]);
+
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+    expect(
+      screen.getByTestId(`hora_inicial_${UUID_PERIODO}_${UUID_ALIMENTACAO}`),
+    ).toBeDisabled();
+    expect(
+      screen.getByTestId(`hora_inicial_${UUID_PERIODO}_${UUID_LANCHE_4H}`),
+    ).toBeEnabled();
+    expect(todosOsCamposValidos).not.toHaveBeenCalledWith(
+      expect.any(Array),
+      0,
+      0,
     );
 
-    expect(postHorariosCombosPorEscola).not.toHaveBeenCalled();
-    expect(putHorariosCombosPorEscola).not.toHaveBeenCalled();
+    await confirmarSalvamento();
+
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    });
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
+      {
+        periodo_escolar: UUID_PERIODO,
+        tipo_alimentacao: UUID_LANCHE_4H,
+        alimentacao_lancamento_especial: null,
+        hora_inicial: "07:00",
+        hora_final: "09:00",
+      },
+    ]);
   });
 
   it("deve exibir erro quando o serviço lançar uma exceção", async () => {
-    postHorariosCombosPorEscola.mockRejectedValue(new Error("Erro de conexão"));
-
+    salvarHorariosAlimentacao.mockRejectedValue(new Error("Erro de conexão"));
     renderizarComVinculos();
 
-    clicarSalvar();
+    await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(toastError).toHaveBeenCalledWith(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
-      );
+      expect(toastError).toHaveBeenCalledWith("Erro de conexão");
     });
-
     expect(toastSuccess).not.toHaveBeenCalled();
+    expect(
+      screen.getByTestId(`hora_inicial_${UUID_PERIODO}_${UUID_ALIMENTACAO}`),
+    ).toBeEnabled();
   });
 
   it("deve exibir erro quando a resposta não possuir status", async () => {
-    postHorariosCombosPorEscola.mockResolvedValue({
-      data: {},
-    });
-
+    salvarHorariosAlimentacao.mockResolvedValue({});
     renderizarComVinculos();
 
-    clicarSalvar();
+    await confirmarSalvamento();
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
+        "Não foi possível salvar os horários. Tente novamente.",
       );
     });
-
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
-  it("deve exibir erro quando o serviço retornar status inesperado", async () => {
-    postHorariosCombosPorEscola.mockResolvedValue({
+  it("deve apresentar o erro de validação retornado pelo serviço", async () => {
+    salvarHorariosAlimentacao.mockResolvedValue({
       status: 400,
-      data: {
-        detail: "Erro de validação",
-      },
+      data: { detail: "Erro de validação" },
     });
-
     renderizarComVinculos();
 
-    clicarSalvar();
+    await confirmarSalvamento();
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("Erro de validação");
+    });
+    expect(toastSuccess).not.toHaveBeenCalled();
+  });
+
+  it("deve exibir erro quando o retorno de sucesso não contiver a lista de horários", async () => {
+    salvarHorariosAlimentacao.mockResolvedValue({ status: 200, data: {} });
+    renderizarComVinculos();
+
+    await confirmarSalvamento();
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
-        "Erro ao salvar horário de Lanche: Erro de validação",
+        "Não foi possível carregar os horários salvos.",
       );
     });
-
     expect(toastSuccess).not.toHaveBeenCalled();
   });
 
   it("deve impedir novos envios enquanto estiver salvando", async () => {
     let finalizarRequisicao;
-
-    postHorariosCombosPorEscola.mockImplementation(
+    salvarHorariosAlimentacao.mockImplementationOnce(
       () =>
-        new Promise((resolve) => {
-          finalizarRequisicao = resolve;
+        new Promise((resolver) => {
+          finalizarRequisicao = resolver;
         }),
     );
-
     renderizarComVinculos();
-
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+    const horaInicial = screen.getByRole("button", { name: "Hora Inicial" });
+    const horaFinal = screen.getByRole("button", { name: "Hora Término" });
     clicarSalvar();
+    const modal = await screen.findByRole("dialog");
+    const confirmar = within(modal).getByRole("button", { name: "Sim" });
 
-    await waitFor(() => {
-      expect(postHorariosCombosPorEscola).toHaveBeenCalledTimes(1);
+    fireEvent.click(confirmar);
+
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(confirmar).toBeDisabled();
+    expect(salvar).toBeDisabled();
+    expect(horaInicial).toBeDisabled();
+    expect(horaFinal).toBeDisabled();
+    fireEvent.click(confirmar);
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      finalizarRequisicao({ status: 200, data: [criarHorarioSalvo()] });
     });
 
-    expect(
-      screen.getByRole("button", { name: "Salvar e Enviar" }),
-    ).toBeDisabled();
-
+    await waitFor(() => {
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    });
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
-
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
-
-    finalizarRequisicao({
-      status: 201,
-      data: {
-        uuid: UUID_NOVO_HORARIO,
-      },
-    });
-
-    await waitFor(() => {
-      expect(toastSuccess).toHaveBeenCalledWith(
-        "Horários de alimentação salvos com sucesso.",
-      );
-    });
-
-    expect(
-      screen.getByRole("button", { name: "Salvar e Enviar" }),
-    ).toBeEnabled();
-
-    expect(postHorariosCombosPorEscola).toHaveBeenCalledTimes(1);
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
   });
 });

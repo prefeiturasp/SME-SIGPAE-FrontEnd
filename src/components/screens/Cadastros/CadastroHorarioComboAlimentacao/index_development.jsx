@@ -7,16 +7,15 @@ import {
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { InputHorario } from "src/components/Shareable/Input/InputHorario";
+import { ModalPadraoSimNao } from "src/components/Shareable/ModalPadraoSimNao";
 import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
 import { getError } from "src/helpers/utilities";
-import {
-  postHorariosCombosPorEscola,
-  putHorariosCombosPorEscola,
-} from "src/services/cadastroTipoAlimentacao.service";
+import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
 import { todosOsCamposValidos } from "./helpers/helper";
+import { montarDadosHorarios } from "./helpers/horariosAlimentacao";
 import "./style.scss";
 
 class CadastroHorarioComboAlimentacao extends Component {
@@ -26,6 +25,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       vinculosDeHorarios: null,
       salvando: false,
       meusDados: null,
+      exibirModalConfirmacao: false,
     };
   }
 
@@ -76,76 +76,68 @@ class CadastroHorarioComboAlimentacao extends Component {
     const { vinculosDeHorarios } = this.state;
 
     return (
-      vinculosDeHorarios.length > 0 &&
+      vinculosDeHorarios?.some((vinculo) =>
+        vinculo.horarios_alimentacao.some((horario) => !horario.uuid),
+      ) &&
       vinculosDeHorarios.every(
         (vinculo, indicePeriodo) =>
           vinculo.horarios_alimentacao.length > 0 &&
-          vinculo.horarios_alimentacao.every((_horario, indiceHorario) =>
-            todosOsCamposValidos(
-              vinculosDeHorarios,
-              indicePeriodo,
-              indiceHorario,
-            ),
+          vinculo.horarios_alimentacao.every(
+            (horario, indiceHorario) =>
+              Boolean(horario.uuid) ||
+              todosOsCamposValidos(
+                vinculosDeHorarios,
+                indicePeriodo,
+                indiceHorario,
+              ),
           ),
       )
     );
   };
 
-  salvarHorario = async (horario) => {
-    const dados = {
-      tipo_alimentacao: horario.tipo_alimentacao,
-      periodo_escolar: horario.periodo_escolar,
-      escola: horario.escola,
-      hora_inicial: horario.hora_inicial,
-      hora_final: horario.hora_final,
-    };
-    let resposta;
+  atualizarHorariosCadastrados = (horariosSalvos) => {
+    this.setState(({ vinculosDeHorarios }) => ({
+      vinculosDeHorarios: vinculosDeHorarios.map((vinculo) => ({
+        ...vinculo,
+        horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) => {
+          const horarioSalvo = horariosSalvos.find(
+            (salvo) =>
+              salvo.periodo_escolar.uuid === horario.periodo_escolar &&
+              (horario.eh_lancamento_especial
+                ? salvo.alimentacao_lancamento_especial?.uuid ===
+                  horario.alimentacao_lancamento_especial
+                : salvo.tipo_alimentacao?.uuid === horario.tipo_alimentacao),
+          );
+          return horarioSalvo
+            ? {
+                ...horario,
+                uuid: horarioSalvo.uuid,
+                hora_inicial: horarioSalvo.hora_inicial,
+                hora_final: horarioSalvo.hora_final,
+              }
+            : horario;
+        }),
+      })),
+    }));
+  };
 
-    try {
-      resposta = horario.uuid
-        ? await putHorariosCombosPorEscola(dados, horario.uuid)
-        : await postHorariosCombosPorEscola(dados);
-    } catch {
-      throw new Error(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
-      );
-    }
+  abrirConfirmacao = () => {
+    if (this.state.salvando || !this.horariosValidos()) return;
+    this.setState({ exibirModalConfirmacao: true });
+  };
 
-    if (!resposta.status) {
-      throw new Error(
-        "Não foi possível salvar os horários. Verifique sua conexão e tente novamente.",
-      );
-    }
-
-    const statusEsperado = horario.uuid ? HTTP_STATUS.OK : HTTP_STATUS.CREATED;
-    if (resposta.status !== statusEsperado) {
-      throw new Error(
-        `Erro ao salvar horário de ${horario.label}: ${getError(resposta.data || resposta)}`,
-      );
-    }
-
-    return horario.uuid || resposta.data.uuid;
+  fecharConfirmacao = () => {
+    if (this.state.salvando) return;
+    this.setState({ exibirModalConfirmacao: false });
   };
 
   enviarHorarios = async () => {
-    const { vinculosDeHorarios, salvando } = this.state;
-    if (salvando) return;
+    const { vinculosDeHorarios, salvando, exibirModalConfirmacao } = this.state;
+    if (salvando || !exibirModalConfirmacao) return;
 
     if (!this.horariosValidos()) {
       toastError(
-        "Preencha todos os horários dos períodos, com o início anterior ao término.",
-      );
-      return;
-    }
-
-    const possuiAlimentacaoEspecial = vinculosDeHorarios.some((vinculo) =>
-      vinculo.horarios_alimentacao.some(
-        (horario) => horario.eh_lancamento_especial,
-      ),
-    );
-    if (possuiAlimentacaoEspecial) {
-      toastError(
-        "O envio de horários de lançamentos especiais ainda não está disponível.",
+        "Preencha todos os novos horários, com o início anterior ao término.",
       );
       return;
     }
@@ -153,15 +145,25 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState({ salvando: true });
 
     try {
-      for (const [indicePeriodo, vinculo] of vinculosDeHorarios.entries()) {
-        const horarios = vinculo.horarios_alimentacao;
-        for (const [indiceHorario, horario] of horarios.entries()) {
-          const uuid = await this.salvarHorario(horario);
-          this.atualizarHorario(indicePeriodo, indiceHorario, "uuid", uuid);
-        }
+      const dados = montarDadosHorarios(vinculosDeHorarios);
+      const resposta = await salvarHorariosAlimentacao(dados);
+      if (resposta?.status !== HTTP_STATUS.OK) {
+        const dadosErro = Array.isArray(resposta?.data)
+          ? resposta.data.find((erro) => erro && Object.keys(erro).length > 0)
+          : resposta?.data;
+        throw new Error(
+          dadosErro
+            ? getError(dadosErro)
+            : "Não foi possível salvar os horários. Tente novamente.",
+        );
       }
+      if (!Array.isArray(resposta.data)) {
+        throw new Error("Não foi possível carregar os horários salvos.");
+      }
+      this.atualizarHorariosCadastrados(resposta.data);
+      this.setState({ exibirModalConfirmacao: false });
 
-      toastSuccess("Horários de alimentação salvos com sucesso.");
+      toastSuccess("Histórico de Alimentação salvo com sucesso!");
     } catch (erro) {
       toastError(erro.message);
     } finally {
@@ -170,7 +172,8 @@ class CadastroHorarioComboAlimentacao extends Component {
   };
 
   render() {
-    const { vinculosDeHorarios, salvando, meusDados } = this.state;
+    const { vinculosDeHorarios, salvando, meusDados, exibirModalConfirmacao } =
+      this.state;
     const { naoPermitido, erroConsultaPermissoes } = this.props;
 
     if (erroConsultaPermissoes) {
@@ -198,6 +201,12 @@ class CadastroHorarioComboAlimentacao extends Component {
       );
     }
 
+    const horarios =
+      vinculosDeHorarios?.flatMap((vinculo) => vinculo.horarios_alimentacao) ??
+      [];
+    const exibirHistorico =
+      horarios.length > 0 && horarios.every((horario) => Boolean(horario.uuid));
+
     return !vinculosDeHorarios ? (
       !naoPermitido && !meusDados ? (
         <div>Carregando...</div>
@@ -207,16 +216,18 @@ class CadastroHorarioComboAlimentacao extends Component {
     ) : (
       <form
         className="card mt-3"
-        onSubmit={this.props.handleSubmit(this.enviarHorarios)}
+        onSubmit={this.props.handleSubmit(this.abrirConfirmacao)}
       >
         <article className="grid-box cadastro-horarios-novo">
           <div className="cabecalho-periodos">
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
               <Botao
-                texto="Salvar e Enviar"
-                disabled={salvando || !this.horariosValidos()}
-                type={BUTTON_TYPE.SUBMIT}
+                texto={exibirHistorico ? "Histórico" : "Salvar"}
+                disabled={
+                  exibirHistorico || salvando || !this.horariosValidos()
+                }
+                type={exibirHistorico ? BUTTON_TYPE.BUTTON : BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
               />
             </section>
@@ -227,7 +238,21 @@ class CadastroHorarioComboAlimentacao extends Component {
               data-periodo={vinculo.periodo_escolar.nome.toUpperCase()}
               key={vinculo.periodo_escolar.uuid}
             >
-              <h2 className="titulo-periodo">{vinculo.periodo_escolar.nome}</h2>
+              <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <h2 className="titulo-periodo">
+                  {vinculo.periodo_escolar.nome}
+                </h2>
+                {vinculo.horarios_alimentacao.some(
+                  (horario) => horario.uuid,
+                ) && (
+                  <Botao
+                    texto="Editar"
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.GREEN_OUTLINE}
+                    disabled
+                  />
+                )}
+              </div>
               <section className="conteudo-wizard">
                 <article className="numero-alunos">
                   <section className="form-qtd-alunos">
@@ -256,10 +281,11 @@ class CadastroHorarioComboAlimentacao extends Component {
                         <Field
                           name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
-                          disabled={salvando}
+                          disabled={salvando || Boolean(horario.uuid)}
                           placeholder="Hora Inicial"
                           horaAtual={horario.hora_inicial}
                           component={InputHorario}
+                          habilitarCorrecaoHorario={this.props.usarNovoFluxo}
                           onChange={(hora) =>
                             this.obterHoraInicio(
                               hora,
@@ -271,10 +297,11 @@ class CadastroHorarioComboAlimentacao extends Component {
                         <Field
                           name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
                           className="combo-ativo"
-                          disabled={salvando}
+                          disabled={salvando || Boolean(horario.uuid)}
                           placeholder="Hora Término"
                           horaAtual={horario.hora_final}
                           component={InputHorario}
+                          habilitarCorrecaoHorario={this.props.usarNovoFluxo}
                           onChange={(hora) =>
                             this.obterHoraFim(
                               hora,
@@ -291,6 +318,14 @@ class CadastroHorarioComboAlimentacao extends Component {
             </article>
           ))}
         </article>
+        <ModalPadraoSimNao
+          showModal={exibirModalConfirmacao}
+          closeModal={this.fecharConfirmacao}
+          tituloModal="Salvar"
+          descricaoModal="Deseja Salvar as informações de Horário de Fornecimento de Alimentação?"
+          funcaoSim={this.enviarHorarios}
+          desabilitaSim={salvando}
+        />
       </form>
     );
   }

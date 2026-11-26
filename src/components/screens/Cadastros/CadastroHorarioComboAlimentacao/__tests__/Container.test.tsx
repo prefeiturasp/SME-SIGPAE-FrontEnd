@@ -8,6 +8,7 @@ import {
 } from "src/services/cadastroTipoAlimentacao.service";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "src/services/escola.service";
 import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/medicaoInicial/permissaoLancamentosEspeciais.service";
+import { getAlimentacoesLancamentosEspeciais } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
 import Container from "../Container";
 
 jest.mock("src/constants/config", () => ({
@@ -32,6 +33,13 @@ jest.mock(
   "src/services/medicaoInicial/permissaoLancamentosEspeciais.service",
   () => ({
     getPermissoesLancamentosEspeciaisMesAnoPorPeriodo: jest.fn(),
+  }),
+);
+
+jest.mock(
+  "src/services/medicaoInicial/periodoLancamentoMedicao.service",
+  () => ({
+    getAlimentacoesLancamentosEspeciais: jest.fn(),
   }),
 );
 
@@ -78,6 +86,10 @@ describe("Container de horários de alimentação - feature flag", () => {
       },
     });
     jest.mocked(getHorariosCombosPorEscola).mockResolvedValue({ results: [] });
+    jest.mocked(getAlimentacoesLancamentosEspeciais).mockResolvedValue({
+      status: 200,
+      data: [],
+    });
     jest.mocked(getVinculosTipoAlimentacaoPorEscola).mockResolvedValue({
       status: 200,
       data: {
@@ -133,6 +145,8 @@ describe("Container de horários de alimentação - feature flag", () => {
     });
 
     expect(screen.queryByTestId("tela-nova")).not.toBeInTheDocument();
+    expect(getHorariosCombosPorEscola).toHaveBeenCalledWith(UUID_ESCOLA, false);
+    expect(getAlimentacoesLancamentosEspeciais).not.toHaveBeenCalled();
     expect(getVinculosTipoAlimentacaoPorEscola).toHaveBeenCalledWith(
       UUID_ESCOLA,
       null,
@@ -157,6 +171,11 @@ describe("Container de horários de alimentação - feature flag", () => {
       });
 
       expect(screen.queryByTestId("tela-antiga")).not.toBeInTheDocument();
+      expect(getHorariosCombosPorEscola).toHaveBeenCalledWith(
+        UUID_ESCOLA,
+        true,
+      );
+      expect(getAlimentacoesLancamentosEspeciais).toHaveBeenCalledTimes(1);
       expect(getVinculosTipoAlimentacaoPorEscola).toHaveBeenCalledWith(
         UUID_ESCOLA,
         { pega_atualmente: true },
