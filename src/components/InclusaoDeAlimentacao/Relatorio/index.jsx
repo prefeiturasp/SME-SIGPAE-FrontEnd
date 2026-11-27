@@ -59,6 +59,7 @@ export const Relatorio = ({ ...props }) => {
   const [showQuestionamentoModal, setShowQuestionamentoModal] = useState(false);
 
   const [loading, setLoading] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
   const [erro, setErro] = useState("");
   const [proximosDoisDiasUteis, setProximosDoisDiasUteis] = useState(null);
 
@@ -137,16 +138,22 @@ export const Relatorio = ({ ...props }) => {
   }, []);
 
   const onSubmit = async (values) => {
-    const response = await endpointAprovaSolicitacao(
-      uuid,
-      values.justificativa,
-      tipoSolicitacao,
-    );
-    if (response.status === HTTP_STATUS.OK) {
-      toastSuccess(toastAprovaMensagem);
-      getSolicitacaoAsync();
-    } else {
-      toastError(toastAprovaMensagemErro);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const response = await endpointAprovaSolicitacao(
+        uuid,
+        values.justificativa,
+        tipoSolicitacao,
+      );
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        await getSolicitacaoAsync();
+      } else {
+        toastError(toastAprovaMensagemErro);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -347,7 +354,7 @@ export const Relatorio = ({ ...props }) => {
                                       ? setShowAutorizarModal(true)
                                       : setShowModalCodaeAutorizar(true)
                                 }
-                                disabled={submitting}
+                                disabled={submitting || isSubmitting}
                                 style={BUTTON_STYLE.GREEN}
                                 className="ms-3"
                               />

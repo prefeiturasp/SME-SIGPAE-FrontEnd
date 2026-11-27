@@ -45,6 +45,7 @@ export default ({
   setValoresObservacoes,
   alunosTabSelecionada,
   escolaEhEMEBS = false,
+  somenteLeitura = false,
 }) => {
   const [desabilitarBotaoSalvar, setDesabilitarBotaoSalvar] = useState(true);
   const [showBotaoExcluir, setShowBotaoExcluir] = useState(false);
@@ -109,6 +110,11 @@ export default ({
   };
 
   const onClickVoltar = () => {
+    if (somenteLeitura) {
+      closeModal();
+      return;
+    }
+
     if (
       !valoresObservacoes
         .filter((valor) => valor.nome_campo === rowName)
@@ -169,6 +175,11 @@ export default ({
   };
 
   const onHideModal = () => {
+    if (somenteLeitura) {
+      closeModal();
+      return;
+    }
+
     const validation = peloMenosUmCaractere(
       values[`${rowName}__dia_${dia}__categoria_${categoria}`],
     );
@@ -368,11 +379,12 @@ export default ({
               name={`${rowName}__dia_${dia}__categoria_${categoria}`}
               ehModal={true}
               disabled={
-                location.state &&
-                [
-                  "MEDICAO_APROVADA_PELA_DRE",
-                  "MEDICAO_APROVADA_PELA_CODAE",
-                ].includes(location.state.status_periodo)
+                somenteLeitura ||
+                (location.state &&
+                  [
+                    "MEDICAO_APROVADA_PELA_DRE",
+                    "MEDICAO_APROVADA_PELA_CODAE",
+                  ].includes(location.state.status_periodo))
               }
               validate={maxLengthSemTags(250)}
               onChange={(_, editor) => {
@@ -383,7 +395,8 @@ export default ({
           </div>
         </Modal.Body>
         <Modal.Footer className="botoes-modal-footer">
-          {values &&
+          {!somenteLeitura &&
+          values &&
           !["<p></p>\n", null, ""].includes(
             values[`${rowName}__dia_${dia}__categoria_${categoria}`],
           ) &&
@@ -443,15 +456,17 @@ export default ({
               style={BUTTON_STYLE.GREEN_OUTLINE}
               dataTestId="botao-voltar"
             />
-            <Botao
-              className="ms-3 me-3"
-              texto="Salvar"
-              type={BUTTON_TYPE.BUTTON}
-              style={BUTTON_STYLE.GREEN}
-              disabled={desabilitarBotaoSalvar}
-              onClick={() => onClickSalvar()}
-              dataTestId="botao-salvar"
-            />
+            {!somenteLeitura && (
+              <Botao
+                className="ms-3 me-3"
+                texto="Salvar"
+                type={BUTTON_TYPE.BUTTON}
+                style={BUTTON_STYLE.GREEN}
+                disabled={desabilitarBotaoSalvar}
+                onClick={() => onClickSalvar()}
+                dataTestId="botao-salvar"
+              />
+            )}
           </div>
         </Modal.Footer>
       </Spin>

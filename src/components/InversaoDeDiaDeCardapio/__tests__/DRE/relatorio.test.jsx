@@ -156,4 +156,43 @@ describe("Teste Relatório Inversão de dia de Cardápio CEMEI - Visão DRE", ()
       ).toBeInTheDocument();
     });
   });
+
+  it("bloqueia cliques consecutivos no botão Validar em RelatorioGenerico e reabilita após erro", async () => {
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(
+        `/inversoes-dia-cardapio/${uuidInversao}/diretoria-regional-valida-pedido/`,
+      )
+      .reply(() => promisePatch);
+
+    const botaoValidar = screen.getByText("Validar").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+
+    expect(botaoValidar).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    await act(async () => {
+      resolverPatch([400, { detail: "Erro de transição" }]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Houve um erro ao validar a Inversão de dia de Cardápio. Tente novamente mais tarde.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    expect(botaoValidar).not.toBeDisabled();
+  });
 });

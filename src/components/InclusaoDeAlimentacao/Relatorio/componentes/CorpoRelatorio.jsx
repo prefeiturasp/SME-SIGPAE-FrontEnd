@@ -327,8 +327,8 @@ export const CorpoRelatorio = ({ ...props }) => {
           <>
             {solicitacoesSimilares.map((solicitacao, idxSolicitacaoSimilar) => {
               return (
-                <>
-                  <div className="row" key={idxSolicitacaoSimilar}>
+                <Fragment key={solicitacao.uuid || solicitacao.id_externo}>
+                  <div className="row">
                     <div className="col-2">
                       <p>
                         Solicitação Similar:
@@ -361,11 +361,10 @@ export const CorpoRelatorio = ({ ...props }) => {
                     </div>
                   </div>
                   <SolicitacoesSimilaresInclusao
-                    key={idxSolicitacaoSimilar}
                     solicitacao={solicitacao}
                     index={idxSolicitacaoSimilar}
                   />
-                </>
+                </Fragment>
               );
             })}
             <hr />

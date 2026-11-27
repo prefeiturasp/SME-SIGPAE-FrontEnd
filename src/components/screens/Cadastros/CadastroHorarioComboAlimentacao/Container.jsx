@@ -1,15 +1,26 @@
 import React, { Component } from "react";
+import HTTP_STATUS from "http-status-codes";
 import { meusDados } from "../../../../services/perfil.service";
 import {
   getHorariosCombosPorEscola,
   getVinculosTipoAlimentacaoPorEscola,
 } from "../../../../services/cadastroTipoAlimentacao.service";
-import { montaVinculosDeHorariosInicial } from "./helper";
+import {
+  montaVinculosDeHorariosInicial,
+  montarVinculosDeHorariosPorPeriodo,
+} from "./helpers/helper";
 
-import CadastroHorarioComboAlimentacao from ".";
+import CadastroHorarioComboAlimentacaoAntigo from ".";
+import CadastroHorarioComboAlimentacaoNovo from "./index_development";
+import { ENVIRONMENT } from "src/constants/config";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "../../../../services/escola.service";
+import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/medicaoInicial/permissaoLancamentosEspeciais.service";
+import { montarHorariosEspeciais } from "./helpers/alimentacoesEspeciais";
+import { getAlimentacoesLancamentosEspeciais } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
 
 class Container extends Component {
+  usarNovoFluxo = !ENVIRONMENT.includes("production");
+
   constructor(props) {
     super(props);
     this.state = {
@@ -20,6 +31,7 @@ class Container extends Component {
       uuidEscola: null,
       naoPermitido: false,
       periodosEQuantidadeAlunos: null,
+      erroConsultaPermissoes: false,
     };
   }
 
@@ -63,11 +75,14 @@ class Container extends Component {
         uuidEscola &&
         periodosEQuantidadeAlunos
       ) {
-        vinculosDeHorarios = montaVinculosDeHorariosInicial(
+        const montarVinculos = this.usarNovoFluxo
+          ? montarVinculosDeHorariosPorPeriodo
+          : montaVinculosDeHorariosInicial;
+        vinculosDeHorarios = montarVinculos(
           vinculosPeriodoEscolarUnidadeEscolar,
           horarioDosAlimentos,
           uuidEscola,
-          periodosEQuantidadeAlunos
+          periodosEQuantidadeAlunos,
         );
         this.setState({ vinculosDeHorarios });
       }
@@ -86,22 +101,82 @@ class Container extends Component {
   buscaVinculosTipoAlimentacaoPorUnidadeEscolar = (uuidEscola) => {
     let vinculosPeriodoEscolarUnidadeEscolar =
       this.state.vinculosPeriodoEscolarUnidadeEscolar;
-    getVinculosTipoAlimentacaoPorEscola(uuidEscola).then((response) => {
-      vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
-      this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
-    });
+    const parametros = this.usarNovoFluxo ? { pega_atualmente: true } : null;
+    getVinculosTipoAlimentacaoPorEscola(uuidEscola, parametros).then(
+      async (response) => {
+        vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
+        const instituicao = this.state.meusDados.vinculo_atual.instituicao;
+        if (
+          !this.usarNovoFluxo ||
+          instituicao.tipo_unidade_escolar_iniciais !== "EMEF"
+        ) {
+          this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
+          return;
+        }
+
+        try {
+          const catalogo = await getAlimentacoesLancamentosEspeciais();
+          if (
+            catalogo?.status !== HTTP_STATUS.OK ||
+            !Array.isArray(catalogo.data)
+          ) {
+            throw new Error("Erro ao consultar alimentações especiais.");
+          }
+          const hoje = new Date();
+          const vinculosComPermissoes = await Promise.all(
+            vinculosPeriodoEscolarUnidadeEscolar.map(async (vinculo) => {
+              const resposta =
+                await getPermissoesLancamentosEspeciaisMesAnoPorPeriodo({
+                  escola_uuid: uuidEscola,
+                  nome_periodo_escolar: vinculo.periodo_escolar.nome,
+                  mes: hoje.getMonth() + 1,
+                  ano: hoje.getFullYear(),
+                });
+              if (resposta?.status !== HTTP_STATUS.OK) {
+                throw new Error("Erro ao consultar permissões de alimentação.");
+              }
+
+              return {
+                ...vinculo,
+                horarios_especiais: montarHorariosEspeciais(
+                  resposta.data.results,
+                  uuidEscola,
+                  vinculo.periodo_escolar.uuid,
+                  hoje,
+                  catalogo.data,
+                ),
+              };
+            }),
+          );
+          this.setState({
+            vinculosPeriodoEscolarUnidadeEscolar: vinculosComPermissoes,
+            erroConsultaPermissoes: false,
+          });
+        } catch {
+          this.setState({ erroConsultaPermissoes: true });
+        }
+      },
+    );
   };
 
   buscaHorariosDosCombos = (escolaUuid) => {
-    let horarioDosAlimentos = this.state.horarioDosAlimentos;
-    getHorariosCombosPorEscola(escolaUuid).then((response) => {
-      horarioDosAlimentos = response.results;
-      this.setState({ horarioDosAlimentos });
-    });
+    getHorariosCombosPorEscola(escolaUuid, this.usarNovoFluxo).then(
+      (resposta) => {
+        this.setState({ horarioDosAlimentos: resposta.results });
+      },
+    );
+  };
+
+  SelecionaATela = () => {
+    const Componente = this.usarNovoFluxo
+      ? CadastroHorarioComboAlimentacaoNovo
+      : CadastroHorarioComboAlimentacaoAntigo;
+
+    return <Componente {...this.state} usarNovoFluxo={this.usarNovoFluxo} />;
   };
 
   render() {
-    return <CadastroHorarioComboAlimentacao {...this.state} />;
+    return this.SelecionaATela();
   }
 }
 

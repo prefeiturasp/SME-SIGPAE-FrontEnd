@@ -1,4 +1,10 @@
-import { loteEstaCompleto, montarPayload, quantidadeValida } from "../helpers";
+import {
+  indicesLotesDuplicados,
+  loteEstaCompleto,
+  montarPayload,
+  padronizarTextoMaiusculoSemAcento,
+  quantidadeValida,
+} from "../helpers";
 
 describe("helpers do Memorando de Ocorrências", () => {
   it("considera a quantidade zero como preenchida", () => {
@@ -37,35 +43,82 @@ describe("helpers do Memorando de Ocorrências", () => {
     expect(loteEstaCompleto()).toBe(false);
   });
 
-  it("monta o payload removendo espaços e convertendo a quantidade", () => {
-    const payload = montarPayload({
-      categoria: "NAO_PERECIVEIS",
-      produto: "  Arroz  ",
-      tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
-      lotes: [
-        {
-          lote: "  L1 ",
-          marca: " Marca A ",
-          data_fabricacao: "01/01/2026",
-          data_validade: "01/01/2027",
-          quantidade_problema_devolucao: "1.234,50",
-        },
-      ],
-    });
+  it("monta o payload com os campos da ocorrência, anexos e textos sem espaços", () => {
+    const payload = montarPayload(
+      {
+        categoria: "NAO_PERECIVEIS",
+        produto: "  ARROZ  ",
+        unidade_medida: "uuid-kg",
+        tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
+        motivo: "OUTROS",
+        descricao_detalhada: "  detalhe  ",
+        lotes: [
+          {
+            lote: "  L1 ",
+            marca: " MARCA A ",
+            data_fabricacao: "01/01/2026",
+            data_validade: "01/01/2027",
+            quantidade_problema_devolucao: "1.234,50",
+          },
+        ],
+      },
+      [{ nome: "foto.jpg", arquivo: "base64", base64: "base64" }],
+    );
 
     expect(payload).toEqual({
       categoria: "NAO_PERECIVEIS",
-      produto: "Arroz",
-      tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+      produto: "ARROZ",
+      unidade_medida: "uuid-kg",
+      tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
+      motivo: "OUTROS",
+      descricao_detalhada: "detalhe",
       lotes: [
         {
           lote: "L1",
-          marca: "Marca A",
+          marca: "MARCA A",
           data_fabricacao: "01/01/2026",
           data_validade: "01/01/2027",
           quantidade_problema_devolucao: "1234.50",
         },
       ],
+      anexos: [{ nome: "foto.jpg", arquivo: "base64" }],
+    });
+  });
+
+  describe("valida a padronização dos textos de produto e marca", () => {
+    it.each([
+      ["Arroz branco tipo 1", "ARROZ BRANCO TIPO 1"],
+      ["Açúcar cristal", "ACUCAR CRISTAL"],
+      ["Tio João", "TIO JOAO"],
+      ["São José", "SAO JOSE"],
+      ["Couve-flor", "COUVE FLOR"],
+      ["Arroz@123!", "ARROZ123"],
+    ])("converte %s para %s", (entrada, saida) => {
+      expect(padronizarTextoMaiusculoSemAcento(entrada)).toBe(saida);
+    });
+  });
+
+  describe("verifica o helper indicesLotesDuplicados", () => {
+    const base = {
+      lote: "Lote 1",
+      marca: "MARCA",
+      data_fabricacao: "01/01/2026",
+      data_validade: "01/01/2027",
+    };
+
+    it("retorna vazio quando não há duplicatas", () => {
+      const set = indicesLotesDuplicados([base, { ...base, lote: "Lote 2" }]);
+      expect(set.size).toBe(0);
+    });
+
+    it("sinaliza apenas as ocorrências após a primeira", () => {
+      const set = indicesLotesDuplicados([base, { ...base }, { ...base }]);
+      expect(Array.from(set)).toEqual([1, 2]);
+    });
+
+    it("ignora lotes com algum campo em branco", () => {
+      const set = indicesLotesDuplicados([base, { ...base, marca: "" }]);
+      expect(set.size).toBe(0);
     });
   });
 });

@@ -113,6 +113,7 @@ const ModalRelatorio = ({
     <Modal
       show={show}
       onHide={handleCloseModal}
+      centered
       dialogClassName="modal-relatorio-unificado"
     >
       <Modal.Header closeButton>
