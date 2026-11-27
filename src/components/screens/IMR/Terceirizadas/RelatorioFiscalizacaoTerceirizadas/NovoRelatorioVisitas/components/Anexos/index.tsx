@@ -13,7 +13,7 @@ type AnexosType = {
   setAnexos: React.Dispatch<React.SetStateAction<ArquivoInterface[]>>;
   anexos: Array<ArquivoInterface>;
   anexosIniciais: Array<any>;
-  somenteLeitura?: Boolean;
+  somenteLeitura?: boolean;
 };
 
 export const Anexos = ({ ...props }: AnexosType) => {
@@ -33,7 +33,7 @@ export const Anexos = ({ ...props }: AnexosType) => {
           nome: anexo.nome,
           base64: await downloadAndConvertToBase64(anexo.anexo_url),
         };
-      })
+      }),
     );
     setArquivosIniciais(anexosIniciaisFormatados);
     setFiles(anexosIniciaisFormatados);
