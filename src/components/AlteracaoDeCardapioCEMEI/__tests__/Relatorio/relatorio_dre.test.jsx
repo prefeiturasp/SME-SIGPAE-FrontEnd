@@ -252,4 +252,105 @@ describe("Teste Relatório Alteração de Cardápio CEMEI - Visão DRE", () => {
       ).toBeInTheDocument();
     });
   });
+
+  it("bloqueia cliques consecutivos no botão Validar em AlteracaoDeCardapioCEMEI e reabilita em erro", async () => {
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(
+        `/alteracoes-cardapio-cemei/${mockAlteracaoCardapioCEMEIAValidar.uuid}/diretoria-regional-valida-pedido/`,
+      )
+      .reply(() => promisePatch);
+
+    const botaoValidar = screen.getByText("Validar").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+
+    expect(botaoValidar).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    await act(async () => {
+      resolverPatch([400, { detail: "erro" }]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Houve um erro ao validar a Alteração do Tipo de Alimentação. Tente novamente mais tarde.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    expect(botaoValidar).not.toBeDisabled();
+  });
+
+  it("bloqueia cliques consecutivos no botão Sim de ModalNaoValidarFinalForm enquanto envia", async () => {
+    fireEvent.click(screen.getByText("Não Validar").closest("button"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Deseja não validar solicitação?"),
+      ).toBeInTheDocument();
+    });
+
+    const uuidMotivoEmDesacordoComContrato =
+      mockMotivosDRENaoValida.results.find(
+        (motivo) => motivo.nome === "Em desacordo com o contrato",
+      ).uuid;
+
+    const selectMotivoCancelamento = screen
+      .getByTestId("select-motivo-cancelamento")
+      .querySelector("select");
+    fireEvent.change(selectMotivoCancelamento, {
+      target: { value: uuidMotivoEmDesacordoComContrato },
+    });
+
+    const textarea = screen.getByTestId("textarea-justificativa");
+    fireEvent.change(textarea, {
+      target: { value: "não valido." },
+    });
+
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(
+        `/alteracoes-cardapio-cemei/${mockAlteracaoCardapioCEMEIAValidar.uuid}/diretoria-regional-nao-valida-pedido/`,
+      )
+      .reply(() => promisePatch);
+
+    const botaoSim = screen.getByText("Sim").closest("button");
+    const botaoNao = screen.getByText("Não").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+
+    expect(botaoSim).toBeDisabled();
+    expect(botaoNao).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    await act(async () => {
+      resolverPatch([200, mockAlteracaoCardapioCEMEINaoValidada]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Deseja não validar solicitação?"),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

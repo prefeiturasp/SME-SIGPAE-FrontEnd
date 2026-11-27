@@ -7,7 +7,9 @@ import {
   waitFor,
 } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
+import { Form } from "react-final-form";
 import { ToastContainer } from "react-toastify";
+import ModalAutorizarAposQuestionamento from "src/components/Shareable/ModalAutorizarAposQuestionamento";
 import { PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { MeusDadosContext } from "src/context/MeusDadosContext";
 import { mockMotivosDRENaoValida } from "src/mocks/InclusaoAlimentacao/mockMotivosDRENaoValida";
@@ -16,6 +18,7 @@ import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import { mockInversaoDiaCardapioQuestionadaCEMEI } from "src/mocks/services/inversaoDiaCardapio.service/Escola/CEMEI/inversaoQuestionada";
 import { mockInversaoDiaCardapioValidadaLimiteCEMEI } from "src/mocks/services/inversaoDiaCardapio.service/Escola/CEMEI/inversaoValidadaLimite";
 import * as RelatoriosInversaoDiaCardapio from "src/pages/InversaoDeDiaDeCardapio/RelatorioPage";
+import { CODAEAutorizaPedidoDRE } from "src/services/inversaoDeDiaDeCardapio.service";
 import mock from "src/services/_mock";
 
 jest.mock("src/components/Shareable/CKEditorField", () => ({
@@ -114,5 +117,69 @@ describe("Teste Relatório Inversão CEMEI - Visão CODAE - Prazo Regular", () =
     expect(screen.getByText("Questionamento pela CODAE")).toBeInTheDocument();
     expect(screen.getByText("09/09/2025 17:29:22 - CODAE")).toBeInTheDocument();
     expect(screen.getByText("Observação da CODAE:")).toBeInTheDocument();
+  });
+});
+
+describe("Teste ModalAutorizarAposQuestionamento - Visão CODAE", () => {
+  it("bloqueia cliques consecutivos e exibe detail do erro ao autorizar após questionamento", async () => {
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(/inversoes-dia-cardapio\/.*\/codae-autoriza-pedido\//)
+      .reply(() => promisePatch);
+
+    render(
+      <>
+        <Form onSubmit={() => {}}>
+          {() => (
+            <ModalAutorizarAposQuestionamento
+              showModal={true}
+              closeModal={jest.fn()}
+              justificativa="Autorização com ciência."
+              uuid={mockInversaoDiaCardapioValidadaLimiteCEMEI.uuid}
+              endpoint={CODAEAutorizaPedidoDRE}
+              loadSolicitacao={jest.fn()}
+              tipoSolicitacao="solicitacao-normal"
+            />
+          )}
+        </Form>
+        <ToastContainer />
+      </>,
+    );
+
+    const botaoSim = screen.getByText("Sim").closest("button");
+    const botaoNao = screen.getByText("Não").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+
+    expect(botaoSim).toBeDisabled();
+    expect(botaoNao).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    await act(async () => {
+      resolverPatch([
+        400,
+        { detail: "Erro de transição de estado: Solicitação já autorizada." },
+      ]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getByText(
+          "Erro de transição de estado: Solicitação já autorizada.",
+        ),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Sim").closest("button")).not.toBeDisabled();
+    expect(screen.getByText("Não").closest("button")).not.toBeDisabled();
   });
 });

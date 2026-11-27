@@ -184,4 +184,37 @@ describe("Relatório Inclusão de Alimentação - Visão DRE", () => {
 
     expect(screen.queryByText("Não validar")).not.toBeInTheDocument();
   });
+
+  it("bloqueia cliques consecutivos no botão Validar em InclusaoDeAlimentacao e reabilita em erro", async () => {
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(
+        "/grupos-inclusao-alimentacao-normal/d0f4faf0-519b-4a1a-a1bf-ae39c45d1f64/diretoria-regional-valida-pedido/",
+      )
+      .reply(() => promisePatch);
+
+    const botaoValidar = screen.getByText("Validar").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+    fireEvent.click(botaoValidar);
+
+    expect(botaoValidar).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    await act(async () => {
+      resolverPatch([400, {}]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(botaoValidar).not.toBeDisabled();
+    });
+  });
 });

@@ -123,6 +123,7 @@ const Relatorio = (props) => {
     useState(false);
   const [showQuestionamentoModal, setShowQuestionamentoModal] = useState(false);
   const [carregando, setCarregando] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -182,28 +183,30 @@ const Relatorio = (props) => {
 
   const loadSolicitacao = (uuidProp) => {
     setCarregando(true);
-    getSolicitacaoUnificada(uuidProp || uuid).then((response) => {
+    return getSolicitacaoUnificada(uuidProp || uuid).then((response) => {
       setSolicitacaoUnificada(response.data);
       setCarregando(false);
     });
   };
 
   const handleSubmit = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     setCarregando(true);
-    endpointAprovaSolicitacao(uuid).then(
-      (response) => {
-        if (response.status === HTTP_STATUS.OK) {
-          setCarregando(false);
-          toastSuccess(toastAprovaMensagem);
-          loadSolicitacao(uuid);
-        } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
-          toastError(toastAprovaMensagemErro);
-        }
-      },
-      function () {
+    try {
+      const response = await endpointAprovaSolicitacao(uuid);
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        await loadSolicitacao(uuid);
+      } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
         toastError(toastAprovaMensagemErro);
-      },
-    );
+      }
+    } catch {
+      toastError(toastAprovaMensagemErro);
+    } finally {
+      setIsSubmitting(false);
+      setCarregando(false);
+    }
   };
 
   const tipoPerfil = localStorage.getItem("tipo_perfil");
@@ -342,6 +345,7 @@ const Relatorio = (props) => {
                             ? openAutorizarModal
                             : handleSubmit
                         }
+                        disabled={carregando || isSubmitting}
                         style={BUTTON_STYLE.GREEN}
                         className="ms-3 me-3 mt-4"
                       />
