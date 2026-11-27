@@ -57,42 +57,40 @@ export const Anexos = ({ ...props }: AnexosType) => {
   };
 
   return (
-    <>
-      <div className="anexos">
-        <div className="row">
-          <div className="col-12 pb-2">
-            <span className="titulo-anexo">ANEXOS</span>
-          </div>
+    <div className="anexos">
+      <div className="row">
+        <div className="col-12 pb-2">
+          <span className="titulo-anexo">ANEXOS</span>
         </div>
-
-        {!somenteLeitura && (
-          <div className="row mt-3">
-            <InputFileField
-              name="anexos"
-              arquivosIniciais={arquivosIniciais}
-              setFiles={setFiles}
-              removeFile={removeFiles}
-              formatosAceitos={FORMATOS_ARQUIVOS}
-              toastSuccess="Anexo incluído com sucesso!"
-              textoBotao="Anexar Arquivos"
-              helpText="Envie o(s) arquivo(s) no formato PDF, PNG, JPG, JPEG e Excel (Todos os formatos), com até 10MB."
-            />
-          </div>
-        )}
-        {somenteLeitura && (
-          <>
-            {anexosIniciais?.map((arquivo, index) => {
-              return (
-                <div className="row mt-2" key={index}>
-                  <div className="col-2">
-                    <BotaoAnexo urlAnexo={arquivo.anexo_url} />
-                  </div>
-                </div>
-              );
-            })}
-          </>
-        )}
       </div>
-    </>
+
+      {!somenteLeitura && (
+        <div className="row mt-3">
+          <InputFileField
+            name="anexos"
+            arquivosIniciais={arquivosIniciais}
+            setFiles={setFiles}
+            removeFile={removeFiles}
+            formatosAceitos={FORMATOS_ARQUIVOS}
+            toastSuccess="Anexo incluído com sucesso!"
+            textoBotao="Anexar Arquivos"
+            helpText="Envie o(s) arquivo(s) no formato PDF, PNG, JPG, JPEG e Excel (Todos os formatos), com até 10MB."
+          />
+        </div>
+      )}
+      {somenteLeitura && (
+        <>
+          {anexosIniciais?.map((arquivo, index) => {
+            return (
+              <div className="row mt-2" key={index}>
+                <div className="col-2">
+                  <BotaoAnexo urlAnexo={arquivo.anexo_url} />
+                </div>
+              </div>
+            );
+          })}
+        </>
+      )}
+    </div>
   );
 };
