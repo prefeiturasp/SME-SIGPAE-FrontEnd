@@ -31,6 +31,7 @@ const Relatorio = (props) => {
     showModalMarcarConferencia: false,
   });
   const [solicitacaoKitLanche, setSolicitacaoKitLanche] = useState(null);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
@@ -120,29 +121,37 @@ const Relatorio = (props) => {
   };
 
   const loadSolicitacao = (uuid) => {
-    getDetalheKitLancheAvulsa(uuid, estado.tipoSolicitacao).then((response) => {
-      setSolicitacaoKitLanche(response);
-    });
+    return getDetalheKitLancheAvulsa(uuid, estado.tipoSolicitacao).then(
+      (response) => {
+        setSolicitacaoKitLanche(response);
+      },
+    );
   };
 
-  const onSubmitForm = () => {
+  const onSubmitForm = async () => {
+    if (isSubmitting) return;
+    setIsSubmitting(true);
     const { toastAprovaMensagem, toastAprovaMensagemErro, justificativa } =
       props;
     const uuid = estado.uuid;
     const tipoSolicitacao = estado.tipoSolicitacao;
-    props.endpointAprovaSolicitacao(uuid, justificativa, tipoSolicitacao).then(
-      (response) => {
-        if (response.status === HTTP_STATUS.OK) {
-          toastSuccess(toastAprovaMensagem);
-          loadSolicitacao(uuid);
-        } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
-          toastError(toastAprovaMensagemErro);
-        }
-      },
-      function () {
+    try {
+      const response = await props.endpointAprovaSolicitacao(
+        uuid,
+        justificativa,
+        tipoSolicitacao,
+      );
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        await loadSolicitacao(uuid);
+      } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
         toastError(toastAprovaMensagemErro);
-      },
-    );
+      }
+    } catch {
+      toastError(toastAprovaMensagemErro);
+    } finally {
+      setIsSubmitting(false);
+    }
   };
 
   const {
@@ -337,6 +346,7 @@ const Relatorio = (props) => {
                                       ? showModalObservacaoCodae()
                                       : handleSubmit()
                                 }
+                                disabled={isSubmitting}
                                 style={BUTTON_STYLE.GREEN}
                                 className="custom-col-width ms-3"
                               />

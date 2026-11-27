@@ -1,6 +1,6 @@
 import React from "react";
 
-import { act, fireEvent, screen } from "@testing-library/react";
+import { act, fireEvent, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
 import { getSolicitacaoUnificada } from "src/services/solicitacaoUnificada.service";
@@ -127,5 +127,78 @@ describe("Carrega Relatório na visao ESCOLA", () => {
     expect(
       screen.getAllByText(new RegExp(mockKitLanche.id_externo))[0],
     ).toBeInTheDocument();
+  });
+});
+
+describe("Bloqueio de cliques consecutivos na visão CODAE", () => {
+  it("bloqueia cliques consecutivos no botão Autorizar e reabilita após erro", async () => {
+    const mockKitLancheAAutorizar = {
+      ...mockKitLanche,
+      status: "CODAE_A_AUTORIZAR",
+      prioridade: "REGULAR",
+    };
+    getSolicitacaoUnificada.mockResolvedValue({
+      data: mockKitLancheAAutorizar,
+      status: 200,
+    });
+
+    let resolverAprovacao;
+    const promiseAprovacao = new Promise((resolve) => {
+      resolverAprovacao = resolve;
+    });
+    const endpointAprovaSolicitacao = jest
+      .fn()
+      .mockReturnValueOnce(promiseAprovacao)
+      .mockResolvedValueOnce({ status: 400 });
+
+    const search = `?uuid=${mockKitLancheAAutorizar.uuid}`;
+    window.history.pushState({}, "", search);
+    window.localStorage.setItem(
+      "tipo_perfil",
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
+    );
+
+    await act(async () => {
+      renderWithProvider(
+        <MemoryRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
+          <Relatorio
+            visao={CODAE}
+            onSubmit={jest.fn()}
+            textoBotaoAprova="Autorizar"
+            endpointAprovaSolicitacao={endpointAprovaSolicitacao}
+            toastAprovaMensagem="Autorizado com sucesso"
+            toastAprovaMensagemErro="Erro ao autorizar"
+          />
+        </MemoryRouter>,
+        {},
+      );
+    });
+
+    const botaoAutorizar = screen.getByText("Autorizar").closest("button");
+    fireEvent.click(botaoAutorizar);
+    fireEvent.click(botaoAutorizar);
+    fireEvent.click(botaoAutorizar);
+
+    expect(botaoAutorizar).toBeDisabled();
+    expect(endpointAprovaSolicitacao).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolverAprovacao({ status: 400 });
+      await promiseAprovacao;
+    });
+
+    await waitFor(() => {
+      expect(botaoAutorizar).not.toBeDisabled();
+    });
+
+    fireEvent.click(botaoAutorizar);
+    await waitFor(() => {
+      expect(endpointAprovaSolicitacao).toHaveBeenCalledTimes(2);
+    });
   });
 });

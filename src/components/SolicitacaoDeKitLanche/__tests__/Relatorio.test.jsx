@@ -1,6 +1,7 @@
 import "@testing-library/jest-dom";
 import React from "react";
 import {
+  act,
   fireEvent,
   render,
   screen,
@@ -35,8 +36,13 @@ jest.mock("react-final-form", () => ({
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
-  Botao: ({ texto, onClick, type, className }) => (
-    <button type={type || "button"} onClick={onClick} className={className}>
+  Botao: ({ texto, onClick, type, className, disabled }) => (
+    <button
+      type={type || "button"}
+      onClick={onClick}
+      className={className}
+      disabled={disabled}
+    >
       {texto}
     </button>
   ),
@@ -483,6 +489,46 @@ describe("Relatorio", () => {
 
     await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith("Erro ao aprovar solicitação");
+    });
+  });
+
+  it("bloqueia cliques consecutivos ao aprovar e reabilita após erro", async () => {
+    visualizaBotoesDoFluxo.mockReturnValue(true);
+
+    let resolverAprovacao;
+    const promiseAprovacao = new Promise((resolve) => {
+      resolverAprovacao = resolve;
+    });
+    const endpointAprovaSolicitacao = jest
+      .fn()
+      .mockReturnValueOnce(promiseAprovacao)
+      .mockResolvedValueOnce({ status: HTTP_STATUS.BAD_REQUEST });
+
+    renderRelatorio({ endpointAprovaSolicitacao });
+
+    await screen.findByText("Kit Lanche Passeio - Solicitação # 12345");
+
+    const botaoAprovar = screen.getByRole("button", { name: "Aprovar" });
+    fireEvent.click(botaoAprovar);
+    fireEvent.click(botaoAprovar);
+    fireEvent.click(botaoAprovar);
+
+    expect(botaoAprovar).toBeDisabled();
+    expect(endpointAprovaSolicitacao).toHaveBeenCalledTimes(1);
+
+    await act(async () => {
+      resolverAprovacao({ status: HTTP_STATUS.BAD_REQUEST });
+      await promiseAprovacao;
+    });
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith("Erro ao aprovar solicitação");
+    });
+
+    expect(botaoAprovar).not.toBeDisabled();
+    fireEvent.click(botaoAprovar);
+    await waitFor(() => {
+      expect(endpointAprovaSolicitacao).toHaveBeenCalledTimes(2);
     });
   });
 });
