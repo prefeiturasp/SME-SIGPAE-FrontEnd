@@ -131,7 +131,7 @@ export const SeletorDeDatas = ({ ...props }: SeletorDeDatasType) => {
                 onClickTrash={onClickTrash}
                 indexTrash={_dateinputIndex}
                 form={form}
-                labelClassName={!_dateinputIndex ? "pb-3" : ""}
+                labelClassName={_dateinputIndex === 0 ? "pb-3" : ""}
                 inputOnChange={(value: any) => {
                   handleDateChange(_dateinputIndex, value);
                 }}
