@@ -118,7 +118,7 @@ export const SeletorDeDatas = ({ ...props }: SeletorDeDatasType) => {
                 label={titulo}
                 name={`${name}_${_dateinputIndex}_${titulo}`}
                 tabindex="-1"
-                minDate={minDate !== undefined ? minDate : null}
+                minDate={minDate ?? null}
                 maxDate={maxDate}
                 excludeDates={
                   ehDataOcorrencia
