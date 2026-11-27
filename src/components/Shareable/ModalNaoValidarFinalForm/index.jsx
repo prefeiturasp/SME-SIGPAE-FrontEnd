@@ -30,43 +30,50 @@ export const ModalNaoValidarFinalForm = ({ ...props }) => {
     toastNaoAprovaMensagemErro,
   } = props;
   const [desabilitaBotaoSim, setDesabilitaBotaoSim] = useState(true);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const solicitacaoAlimentacaoContext = useContext(
-    SolicitacaoAlimentacaoContext
+    SolicitacaoAlimentacaoContext,
   );
 
   const onSubmit = async (values) => {
-    const justificativa = {
-      justificativa: `${
-        motivosDREnaoValida.find(
-          (motivo) => motivo.uuid === values.motivo_nao_valida
-        ).nome
-      } - ${values.justificativa}`,
-    };
-    const resp = await endpoint(
-      solicitacao.uuid,
-      justificativa,
-      tipoSolicitacao
-    );
-    if (resp.status === HTTP_STATUS.OK) {
-      toastSuccess(
-        toastNaoAprovaMensagem || "Solicitação não validada com sucesso!"
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const justificativa = {
+        justificativa: `${
+          motivosDREnaoValida.find(
+            (motivo) => motivo.uuid === values.motivo_nao_valida,
+          ).nome
+        } - ${values.justificativa}`,
+      };
+      const resp = await endpoint(
+        solicitacao.uuid,
+        justificativa,
+        tipoSolicitacao,
       );
-      closeModal();
-      if (loadSolicitacao) {
-        const response = await loadSolicitacao(solicitacao.uuid);
-        if (response && response.status === HTTP_STATUS.OK) {
-          solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
-            response.data
-          );
+      if (resp.status === HTTP_STATUS.OK) {
+        toastSuccess(
+          toastNaoAprovaMensagem || "Solicitação não validada com sucesso!",
+        );
+        closeModal();
+        if (loadSolicitacao) {
+          const response = await loadSolicitacao(solicitacao.uuid);
+          if (response && response.status === HTTP_STATUS.OK) {
+            solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
+              response.data,
+            );
+          }
         }
+      } else {
+        toastError(
+          toastNaoAprovaMensagemErro ||
+            `Houve um erro ao não validar a solicitação: ${getError(resp.data)}`,
+        );
+        closeModal();
       }
-    } else {
-      toastError(
-        toastNaoAprovaMensagemErro ||
-          `Houve um erro ao não validar a solicitação: ${getError(resp.data)}`
-      );
-      closeModal();
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -121,6 +128,7 @@ export const ModalNaoValidarFinalForm = ({ ...props }) => {
                 texto="Não"
                 type={BUTTON_TYPE.BUTTON}
                 onClick={closeModal}
+                disabled={isSubmitting}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
                 className="ms-3"
               />
@@ -128,7 +136,7 @@ export const ModalNaoValidarFinalForm = ({ ...props }) => {
                 texto="Sim"
                 type={BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN}
-                disabled={desabilitaBotaoSim}
+                disabled={desabilitaBotaoSim || isSubmitting}
                 className="ms-3"
               />
             </Modal.Footer>

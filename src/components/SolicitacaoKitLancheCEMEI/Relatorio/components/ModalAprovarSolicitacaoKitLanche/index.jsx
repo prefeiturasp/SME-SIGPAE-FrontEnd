@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import HTTP_STATUS from "http-status-codes";
 import { Field, Form } from "react-final-form";
 import { Modal } from "react-bootstrap";
@@ -16,20 +16,30 @@ import {
 export const ModalAprovarSolicitacaoKitLanche = ({ ...props }) => {
   const { showModal, closeModal, solicitacao, endpoint, loadSolicitacao } =
     props;
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const onSubmit = async (values) => {
-    values.justificativa =
-      values.justificativa && values.justificativa.length > 0
-        ? values.justificativa
-        : "Sem observações por parte da CODAE";
-    const response = await endpoint(solicitacao.uuid, values);
-    if (response.status === HTTP_STATUS.OK) {
-      toastSuccess("Solicitação autorizada com sucesso!");
-      loadSolicitacao();
-    } else {
-      toastError(response.data.detail);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const payload = {
+        ...values,
+        justificativa:
+          values.justificativa && values.justificativa.length > 0
+            ? values.justificativa
+            : "Sem observações por parte da CODAE",
+      };
+      const response = await endpoint(solicitacao.uuid, payload);
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess("Solicitação autorizada com sucesso!");
+        await loadSolicitacao();
+      } else {
+        toastError(response.data.detail);
+      }
+      closeModal();
+    } finally {
+      setIsSubmitting(false);
     }
-    closeModal();
   };
 
   return (
@@ -70,6 +80,7 @@ export const ModalAprovarSolicitacaoKitLanche = ({ ...props }) => {
                   values.justificativa = "";
                   closeModal();
                 }}
+                disabled={isSubmitting}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
                 className="ms-3"
               />
@@ -79,6 +90,7 @@ export const ModalAprovarSolicitacaoKitLanche = ({ ...props }) => {
                 onClick={() => {
                   onSubmit(values);
                 }}
+                disabled={isSubmitting}
                 style={BUTTON_STYLE.GREEN}
                 className="ms-3"
               />

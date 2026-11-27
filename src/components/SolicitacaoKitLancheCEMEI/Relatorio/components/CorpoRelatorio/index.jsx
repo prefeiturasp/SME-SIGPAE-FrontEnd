@@ -137,6 +137,7 @@ export const CorpoRelatorio = ({ ...props }) => {
   const [showQuestionamentoModal, setShowQuestionamentoModal] = useState(false);
   const [respostaSimNao, setRespostaSimNao] = useState(null);
   const [imprimindo, setImprimindo] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const urlParams = new URLSearchParams(window.location.search);
   const tipoPerfil = localStorage.getItem("tipo_perfil");
@@ -173,22 +174,28 @@ export const CorpoRelatorio = ({ ...props }) => {
     existeLogDeQuestionamentoDaCODAE(solicitacaoKitLancheCEMEI.logs);
 
   const onClickBotaoAprovar = async () => {
-    const resp = await endpointAprovaSolicitacao(
-      solicitacaoKitLancheCEMEI.uuid,
-      {},
-    );
-    if (resp.status === HTTP_STATUS.OK) {
-      toastSuccess(toastAprovaMensagem);
-      const response = await getSolicitacaoKitLancheCEMEI(
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const resp = await endpointAprovaSolicitacao(
         solicitacaoKitLancheCEMEI.uuid,
+        {},
       );
-      if (response.status === HTTP_STATUS.OK) {
-        solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
-          response.data,
+      if (resp.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        const response = await getSolicitacaoKitLancheCEMEI(
+          solicitacaoKitLancheCEMEI.uuid,
         );
+        if (response.status === HTTP_STATUS.OK) {
+          solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
+            response.data,
+          );
+        }
+      } else {
+        toastError(toastAprovaMensagemErro);
       }
-    } else {
-      toastError(toastAprovaMensagemErro);
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -637,6 +644,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                       ? setShowModalObservacaoCodae(true)
                       : onClickBotaoAprovar()
                   }
+                  disabled={isSubmitting}
                   style={BUTTON_STYLE.GREEN}
                   className="ms-3"
                 />

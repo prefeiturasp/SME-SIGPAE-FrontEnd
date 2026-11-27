@@ -160,4 +160,60 @@ describe("Teste Relatório Inversão de dia de Cardápio - Escola CEMEI", () => 
       ).toBeInTheDocument();
     });
   });
+
+  it("bloqueia cliques consecutivos no botão Sim de ModalCancelarSolicitacao enquanto cancela", async () => {
+    fireEvent.click(screen.getByText("Cancelar").closest("button"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Cancelamento de Solicitação"),
+      ).toBeInTheDocument();
+    });
+
+    const textareaElement = screen
+      .getByTestId("textarea-div")
+      .querySelector("textarea");
+    fireEvent.change(textareaElement, {
+      target: { value: "quero cancelar a solicitação." },
+    });
+
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(
+        `/inversoes-dia-cardapio/${uuidInversao}/escola-cancela-pedido-48h-antes/`,
+      )
+      .reply(() => promisePatch);
+
+    const botaoSim = screen.getByText("Sim").closest("button");
+    const botaoNao = screen.getByText("Não").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+
+    expect(botaoSim).toBeDisabled();
+    expect(botaoNao).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    mock
+      .onGet(`/inversoes-dia-cardapio/${uuidInversao}/`)
+      .replyOnce(200, mockInversaoDiaCardapioCanceladaCEMEI);
+
+    await act(async () => {
+      resolverPatch([200, mockInversaoDiaCardapioCanceladaCEMEI]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Cancelamento de Solicitação"),
+      ).not.toBeInTheDocument();
+    });
+  });
 });

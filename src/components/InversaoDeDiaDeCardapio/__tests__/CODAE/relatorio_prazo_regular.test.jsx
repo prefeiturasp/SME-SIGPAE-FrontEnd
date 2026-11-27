@@ -157,4 +157,79 @@ describe("Teste Relatório Inversão CEMEI - Visão CODAE - Prazo Regular", () =
 
     expect(screen.getByText("CODAE negou")).toBeInTheDocument();
   });
+
+  it("bloqueia cliques consecutivos no botão Sim de ModalAprovarGenericoSimOpcional enquanto autoriza", async () => {
+    let resolverPatch;
+    const promisePatch = new Promise((resolve) => {
+      resolverPatch = resolve;
+    });
+    mock
+      .onPatch(`/inversoes-dia-cardapio/${uuidInversao}/codae-autoriza-pedido/`)
+      .reply(() => promisePatch);
+
+    fireEvent.click(screen.getByText("Autorizar").closest("button"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Deseja autorizar a solicitação?"),
+      ).toBeInTheDocument();
+    });
+
+    const botaoSim = screen.getByText("Sim").closest("button");
+    const botaoNao = screen.getByText("Não").closest("button");
+    const patchesAntes = mock.history.patch.length;
+
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+    fireEvent.click(botaoSim);
+
+    expect(botaoSim).toBeDisabled();
+    expect(botaoNao).toBeDisabled();
+    await waitFor(() => {
+      expect(mock.history.patch.slice(patchesAntes)).toHaveLength(1);
+    });
+
+    mock
+      .onGet(`/inversoes-dia-cardapio/${uuidInversao}/`)
+      .replyOnce(200, mockInversaoDiaCardapioAutorizadaCEMEI);
+
+    await act(async () => {
+      resolverPatch([200, mockInversaoDiaCardapioAutorizadaCEMEI]);
+      await promisePatch;
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Deseja autorizar a solicitação?"),
+      ).not.toBeInTheDocument();
+    });
+  });
+
+  it("exibe resp.data.detail e reabilita botões de ModalAprovarGenericoSimOpcional em erro", async () => {
+    mock
+      .onPatch(`/inversoes-dia-cardapio/${uuidInversao}/codae-autoriza-pedido/`)
+      .reply(400, {
+        detail: "Erro de transição de estado: Transição inválida.",
+      });
+
+    fireEvent.click(screen.getByText("Autorizar").closest("button"));
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Deseja autorizar a solicitação?"),
+      ).toBeInTheDocument();
+    });
+
+    const botaoSim = screen.getByText("Sim").closest("button");
+    fireEvent.click(botaoSim);
+
+    await waitFor(() => {
+      expect(
+        screen.getByText("Erro de transição de estado: Transição inválida."),
+      ).toBeInTheDocument();
+    });
+
+    expect(screen.getByText("Sim").closest("button")).not.toBeDisabled();
+    expect(screen.getByText("Não").closest("button")).not.toBeDisabled();
+  });
 });

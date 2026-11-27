@@ -47,6 +47,7 @@ export const RelatorioGenerico = ({ ...props }) => {
   const [showQuestionamentoModal, setShowQuestionamentoModal] = useState(false);
   const [showNaoAprovaModal, setShowNaoAprovaModal] = useState(false);
   const [showAutorizarModal, setShowAutorizarModal] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const {
     endpointQuestionamento,
@@ -120,16 +121,22 @@ export const RelatorioGenerico = ({ ...props }) => {
   };
 
   const onSubmit = async (values) => {
-    const response = await endpointAprovaSolicitacao(
-      uuid,
-      values.justificativa,
-      tipoSolicitacao,
-    );
-    if (response.status === HTTP_STATUS.OK) {
-      toastSuccess(toastAprovaMensagem);
-      getSolicitacaoAsync();
-    } else {
-      toastError(toastAprovaMensagemErro);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const response = await endpointAprovaSolicitacao(
+        uuid,
+        values.justificativa,
+        tipoSolicitacao,
+      );
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        await getSolicitacaoAsync();
+      } else {
+        toastError(toastAprovaMensagemErro);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -241,7 +248,7 @@ export const RelatorioGenerico = ({ ...props }) => {
                                 texto={textoBotaoAprova}
                                 type={BUTTON_TYPE.BUTTON}
                                 onClick={() => handleClickBotaoAprova(values)}
-                                disabled={submitting}
+                                disabled={submitting || isSubmitting}
                                 style={BUTTON_STYLE.GREEN}
                                 className="ms-3"
                               />

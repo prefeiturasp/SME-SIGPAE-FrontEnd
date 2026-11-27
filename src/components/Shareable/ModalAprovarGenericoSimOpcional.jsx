@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Modal } from "react-bootstrap";
 import { Field, Form, FormSpy } from "react-final-form";
 import HTTP_STATUS from "http-status-codes";
@@ -21,23 +21,31 @@ export const ModalAprovarGenericoSimOpcional = ({
   loadSolicitacao,
   tipoSolicitacao,
 }) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const autorizarSolicitacao = async (uuid, justificativa) => {
-    const resp = await endpoint(
-      uuid,
-      {
-        justificativa:
-          justificativa && justificativa.length > 0
-            ? justificativa
-            : "Sem observações por parte da CODAE",
-      },
-      tipoSolicitacao
-    );
-    if (resp.status === HTTP_STATUS.OK) {
-      closeModal();
-      toastSuccess("Solicitação autorizada com sucesso!");
-      loadSolicitacao(uuid);
-    } else {
-      toastError(resp?.detail);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const resp = await endpoint(
+        uuid,
+        {
+          justificativa:
+            justificativa && justificativa.length > 0
+              ? justificativa
+              : "Sem observações por parte da CODAE",
+        },
+        tipoSolicitacao,
+      );
+      if (resp.status === HTTP_STATUS.OK) {
+        closeModal();
+        toastSuccess("Solicitação autorizada com sucesso!");
+        await loadSolicitacao(uuid);
+      } else {
+        toastError(resp?.data?.detail || resp?.detail);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -70,6 +78,7 @@ export const ModalAprovarGenericoSimOpcional = ({
                     texto="Não"
                     type={BUTTON_TYPE.BUTTON}
                     onClick={closeModal}
+                    disabled={isSubmitting}
                     style={BUTTON_STYLE.GREEN_OUTLINE}
                     className="ms-3"
                   />
@@ -82,6 +91,7 @@ export const ModalAprovarGenericoSimOpcional = ({
                           const values = form.getState().values;
                           autorizarSolicitacao(uuid, values.justificativa);
                         }}
+                        disabled={isSubmitting}
                         style={BUTTON_STYLE.GREEN}
                         className="ms-3"
                       />
