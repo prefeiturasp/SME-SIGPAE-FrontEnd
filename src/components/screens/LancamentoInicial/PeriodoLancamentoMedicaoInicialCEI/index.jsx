@@ -3313,7 +3313,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
             : row.name === "observacoes"
               ? "input-habilitado-observacoes"
               : "input-habilitado"
-        }${defaultValue(column) ? " input-mes-anterior-posterior" : ""}`}
+        }`}
       >
         {row.name === "observacoes" ? (
           !colunaDesabilitada(column) &&
