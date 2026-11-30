@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import StatefulMultiSelect from "src/components/Shareable/MultiSelect/StatefulMultiSelect";
 import HTTP_STATUS from "http-status-codes";
 import { Modal } from "react-bootstrap";
@@ -22,6 +22,8 @@ const ModalCancelarSolicitacao = ({
   tipoSolicitacao,
   loadSolicitacao,
 }) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const optionsMultiselect = () =>
     solicitacao.escolas_quantidades
       .filter((eq) => !eq.cancelado)
@@ -45,27 +47,33 @@ const ModalCancelarSolicitacao = ({
   };
 
   const cancelarSolicitacaoDaEscola = async (uuid, values) => {
-    let resp = "";
-    let mensagem = "Solicitação cancelada com sucesso!";
-    if (
-      solicitacao.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA &&
-      visao === DRE
-    ) {
-      mensagem = "Unidade(s) cancelada(s) com sucesso!";
-    }
-    resp = await endpoint(
-      uuid,
-      values.justificativa,
-      tipoSolicitacao,
-      values.escolas,
-    );
-    if (resp.status === HTTP_STATUS.OK) {
-      closeModal();
-      toastSuccess(mensagem);
-      if (loadSolicitacao) loadSolicitacao(uuid, tipoSolicitacao);
-    } else {
-      closeModal();
-      toastError(resp.data ? resp.data.detail : resp.detail);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      let resp = "";
+      let mensagem = "Solicitação cancelada com sucesso!";
+      if (
+        solicitacao.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA &&
+        visao === DRE
+      ) {
+        mensagem = "Unidade(s) cancelada(s) com sucesso!";
+      }
+      resp = await endpoint(
+        uuid,
+        values.justificativa,
+        tipoSolicitacao,
+        values.escolas,
+      );
+      if (resp.status === HTTP_STATUS.OK) {
+        closeModal();
+        toastSuccess(mensagem);
+        if (loadSolicitacao) await loadSolicitacao(uuid, tipoSolicitacao);
+      } else {
+        closeModal();
+        toastError(resp.data ? resp.data.detail : resp.detail);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -140,6 +148,7 @@ const ModalCancelarSolicitacao = ({
                 texto="Não"
                 type={BUTTON_TYPE.BUTTON}
                 onClick={closeModal}
+                disabled={isSubmitting}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
                 className="ms-3"
               />
@@ -150,7 +159,10 @@ const ModalCancelarSolicitacao = ({
                   cancelarSolicitacaoDaEscola(uuid, values);
                 }}
                 style={BUTTON_STYLE.GREEN}
-                disabled={desabilitarBotaoSim(values, visao, solicitacao)}
+                disabled={
+                  desabilitarBotaoSim(values, visao, solicitacao) ||
+                  isSubmitting
+                }
                 className="ms-3"
               />
             </Modal.Footer>

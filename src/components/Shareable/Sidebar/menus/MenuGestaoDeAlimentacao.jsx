@@ -38,6 +38,52 @@ import {
 import React from "react";
 import { LeafItem, Menu, SubMenu } from "./shared";
 
+export const obterPerfilGestaoAlimentacao = () => {
+  if (usuarioEhEscolaTerceirizada() || usuarioEhEscolaTerceirizadaDiretor()) {
+    return ESCOLA;
+  }
+  if (usuarioEhDRE()) {
+    return DRE;
+  }
+  if (usuarioEhCODAEGestaoAlimentacao()) {
+    return CODAE;
+  }
+  if (
+    usuarioEhCODAENutriManifestacao() ||
+    usuarioEhMedicao() ||
+    usuarioEhCODAEGabinete() ||
+    usuarioEhDinutreDiretoria()
+  ) {
+    return NUTRIMANIFESTACAO;
+  }
+  if (usuarioEhNutricionistaSupervisao()) {
+    return NUTRISUPERVISAO;
+  }
+  if (ehUsuarioRelatorios()) {
+    return USUARIO_RELATORIOS;
+  }
+  return TERCEIRIZADA;
+};
+
+const deveExibirAguardandoAutorizacao = () =>
+  !usuarioEhCODAENutriManifestacao() &&
+  !usuarioEscolaEhGestaoDireta() &&
+  !usuarioEhMedicao() &&
+  !usuarioEhCODAEGabinete() &&
+  !usuarioEhDinutreDiretoria();
+
+const deveExibirRelatoriosPadrao = () =>
+  usuarioEhDRE() ||
+  usuarioEhCODAEGestaoAlimentacao() ||
+  usuarioEhMedicao() ||
+  usuarioEhCODAENutriManifestacao() ||
+  usuarioEhNutricionistaSupervisao() ||
+  usuarioEhEscolaTerceirizada() ||
+  usuarioEhEscolaTerceirizadaDiretor() ||
+  usuarioEhCODAEGabinete() ||
+  usuarioEhDinutreDiretoria() ||
+  ehUsuarioRelatorios();
+
 const MenuGestaoDeAlimentacao = ({ activeMenu, onSubmenuClick }) => {
   const exibeMenuNovasSolicitacoes =
     usuarioEhEscolaTerceirizada() ||
@@ -47,23 +93,7 @@ const MenuGestaoDeAlimentacao = ({ activeMenu, onSubmenuClick }) => {
     !usuarioEscolaEhGestaoDireta() &&
     !ehUsuarioRelatorios() &&
     !usuarioEhGticCODAE();
-  const PERFIL =
-    usuarioEhEscolaTerceirizada() || usuarioEhEscolaTerceirizadaDiretor()
-      ? ESCOLA
-      : usuarioEhDRE()
-        ? DRE
-        : usuarioEhCODAEGestaoAlimentacao()
-          ? CODAE
-          : usuarioEhCODAENutriManifestacao() ||
-              usuarioEhMedicao() ||
-              usuarioEhCODAEGabinete() ||
-              usuarioEhDinutreDiretoria()
-            ? NUTRIMANIFESTACAO
-            : usuarioEhNutricionistaSupervisao()
-              ? NUTRISUPERVISAO
-              : ehUsuarioRelatorios()
-                ? USUARIO_RELATORIOS
-                : TERCEIRIZADA;
+  const PERFIL = obterPerfilGestaoAlimentacao();
   return (
     <Menu
       id="GestaoAlimentacao"
@@ -129,11 +159,7 @@ const MenuGestaoDeAlimentacao = ({ activeMenu, onSubmenuClick }) => {
               Questionamentos da CODAE
             </LeafItem>
           ) : (
-            !usuarioEhCODAENutriManifestacao() &&
-            !usuarioEscolaEhGestaoDireta() &&
-            !usuarioEhMedicao() &&
-            !usuarioEhCODAEGabinete() &&
-            !usuarioEhDinutreDiretoria() && (
+            deveExibirAguardandoAutorizacao() && (
               <LeafItem to={`/${PERFIL}/${SOLICITACOES_PENDENTES}`}>
                 Aguardando autorização
               </LeafItem>
@@ -180,16 +206,7 @@ const MenuGestaoDeAlimentacao = ({ activeMenu, onSubmenuClick }) => {
           </LeafItem>
         </SubMenu>
       )}
-      {(usuarioEhDRE() ||
-        usuarioEhCODAEGestaoAlimentacao() ||
-        usuarioEhMedicao() ||
-        usuarioEhCODAENutriManifestacao() ||
-        usuarioEhNutricionistaSupervisao() ||
-        usuarioEhEscolaTerceirizada() ||
-        usuarioEhEscolaTerceirizadaDiretor() ||
-        usuarioEhCODAEGabinete() ||
-        usuarioEhDinutreDiretoria() ||
-        ehUsuarioRelatorios()) && (
+      {deveExibirRelatoriosPadrao() && (
         <SubMenu
           icon="fa-chevron-down"
           path="relatorios"

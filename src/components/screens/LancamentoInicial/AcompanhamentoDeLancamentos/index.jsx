@@ -75,6 +75,10 @@ import {
   STATUS_RELACAO_DRE_UE,
 } from "./constants";
 import "./style.scss";
+import {
+  ehMedicaoDividida,
+  rotuloComEmpresa,
+} from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/helper";
 
 export const AcompanhamentoDeLancamentos = () => {
   const navigate = useNavigate();
@@ -681,6 +685,7 @@ export const AcompanhamentoDeLancamentos = () => {
     status,
     recreioNasFerias,
     values,
+    ehDividida = false,
   ) => {
     const searchParams = new URLSearchParams();
     const voltarPara = getUrlAcompanhamentoComFiltros(values);
@@ -690,6 +695,9 @@ export const AcompanhamentoDeLancamentos = () => {
       searchParams.set("ano", ano);
       if (recreioNasFerias?.uuid) {
         searchParams.set("recreio_nas_ferias", recreioNasFerias.uuid);
+      }
+      if (ehDividida && uuidSolicitacaoMedicao) {
+        searchParams.set("solicitacao", uuidSolicitacaoMedicao);
       }
 
       navigate(
@@ -1249,7 +1257,7 @@ export const AcompanhamentoDeLancamentos = () => {
                                         <td className="col-5 ps-2 pt-3">
                                           {usuarioEhEscolaTerceirizadaQualquerPerfil() ? (
                                             dado.recreio_nas_ferias?.titulo ||
-                                            dado.mes_ano
+                                            rotuloComEmpresa(dado.mes_ano, dado)
                                           ) : (
                                             <>
                                               {dado.escola}
@@ -1297,6 +1305,7 @@ export const AcompanhamentoDeLancamentos = () => {
                                                 dado.status,
                                                 dado.recreio_nas_ferias,
                                                 values,
+                                                ehMedicaoDividida(dado),
                                               )
                                             }
                                             disabled={

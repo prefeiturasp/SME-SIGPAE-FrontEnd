@@ -66,6 +66,7 @@ import { ModalPedirCorrecaoSemLancamentos } from "./components/ModalPedirCorreca
 import { carregarDiasCalendario } from "src/components/screens/LancamentoInicial/PeriodoLancamentoMedicaoInicial/validacoes.jsx";
 import { listDiasLetivosCalendario } from "src/services/diasLetivos";
 import { getListaDiasSuspensaoAtividades } from "src/services/cadastroDiasSuspensaoAtividades.service";
+import { rotuloComEmpresa } from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/helper";
 
 const GRUPO_SOLICITACOES_ALIMENTACAO_EXTRAORDINARIAS =
   "Solicitações de Alimentação Extraordinárias";
@@ -403,7 +404,9 @@ export const ConferenciaDosLancamentos = () => {
       mes,
       ano,
       dados_iniciais: {
-        mes_lancamento: recreioNasFeriasTitulo || `${mesString} / ${ano}`,
+        mes_lancamento:
+          recreioNasFeriasTitulo ||
+          rotuloComEmpresa(`${mesString} / ${ano}`, response.data),
         unidade_educacional: response.data.escola,
       },
     };

@@ -1,5 +1,72 @@
 .card-registrar-memorando-ocorrencia {
   .lote-memorando {
     padding-top: 8px;
+
+    & + .lote-memorando {
+      margin-top: 24px;
+      padding-top: 16px;
+      border-top: 1px solid #e0e0e0;
+    }
+  }
+
+  .input-com-sufixo .suffix {
+    margin-left: 0.5rem;
+    padding-right: 0.75rem;
+    color: #686868;
+    white-space: nowrap;
+  }
+
+  .erro-lote-duplicado {
+    color: #b40c02;
+    font-size: 13px;
+    font-weight: 500;
+  }
+
+  .anexos-obrigatorio {
+    color: #42474a;
+    font-size: 14px;
+    font-weight: 500;
+
+    .required-asterisk {
+      color: #b40c02;
+      margin-right: 4px;
+    }
+  }
+
+  .quantidade-total-com-erro input,
+  .quantidade-total-com-erro input:disabled,
+  .quantidade-total-com-erro .input-com-sufixo {
+    border-color: #a30000 !important;
+  }
+
+  .erro-quantidade-minima {
+    color: #a30000;
+    font-size: 13px;
+    font-weight: 500;
+    margin-top: 4px;
+  }
+
+  .alerta-quantidade-minima {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+    border: 1px solid #ff7f00;
+    border-radius: 4px;
+    color: #d97018;
+    font-size: 14px;
+    padding: 12px 16px;
+
+    .fa-exclamation-triangle {
+      font-size: 16px;
+      margin-top: 2px;
+    }
+  }
+
+  .texto-responsabilidade {
+    background-color: #15572426;
+    color: #2e835b;
+    font-size: 13px;
+    padding: 12px 16px;
+    margin-bottom: 0;
   }
 }

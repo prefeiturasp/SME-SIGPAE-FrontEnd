@@ -35,7 +35,9 @@ import {
   getEscolaSemAlunosRegularesFrequenciasDietas,
   getQuantidadeAlimentacoesLancadasPeriodoGrupo,
   getSolicitacaoMedicaoInicial,
+  retrieveSolicitacaoMedicaoInicial,
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import { ehMedicaoDividida, filtrarPorPeriodoApontamento } from "../../helper";
 import { relatorioMedicaoInicialPDF } from "src/services/relatorios";
 import { getEscolaAbertaPorMesAno } from "src/services/medicaoInicial/escolaAberta.service";
 import { BlocoOcorrencias } from "../BlocoOcorrencias";
@@ -77,6 +79,7 @@ export const LancamentoPorPeriodo = ({
   temLancheEmergencialDiarioAtivo,
   setSolicitacaoMedicaoInicial,
   naoPodeFinalizar,
+  finalizacaoAntecipada,
   setFinalizandoMedicao,
   ehIMR,
   errosAoSalvar,
@@ -100,6 +103,10 @@ export const LancamentoPorPeriodo = ({
   const [showModalEnviarCorrecao, setShowModalEnviarCorrecao] = useState(false);
   const [showModalSemOcorrenciasIMR, setShowModalSemOcorrenciasIMR] =
     useState(false);
+  const [
+    showModalConfirmarFinalizacaoAntecipada,
+    setShowModalConfirmarFinalizacaoAntecipada,
+  ] = useState(false);
 
   const [desabilitaSim, setDesabilitaSim] = useState(false);
   const [periodosInclusaoContinua, setPeriodosInclusaoContinua] =
@@ -202,7 +209,14 @@ export const LancamentoPorPeriodo = ({
       recreio_nas_ferias: recreioNasFeriasUuid,
     });
     if (response.status === HTTP_STATUS.OK) {
-      setSolicitacoesKitLanchesAutorizadas(response.data.results);
+      setSolicitacoesKitLanchesAutorizadas(
+        filtrarPorPeriodoApontamento(
+          response.data.results,
+          solicitacaoMedicaoInicial,
+          mes,
+          ano,
+        ),
+      );
     } else {
       setErroAPI(
         "Erro ao carregar Kit Lanches Autorizadas. Tente novamente mais tarde.",
@@ -230,7 +244,12 @@ export const LancamentoPorPeriodo = ({
         await getSolicitacoesAlteracoesAlimentacaoAutorizadasEscola(params);
       if (response.status === HTTP_STATUS.OK) {
         setSolicitacoesAlteracaoLancheEmergencialAutorizadas(
-          response.data.results,
+          filtrarPorPeriodoApontamento(
+            response.data.results,
+            solicitacaoMedicaoInicial,
+            mes,
+            ano,
+          ),
         );
       } else {
         setErroAPI(
@@ -249,7 +268,14 @@ export const LancamentoPorPeriodo = ({
       tipo_solicitacao,
     });
     if (response.status === HTTP_STATUS.OK) {
-      setSolicitacoesInclusoesEtecAutorizadas(response.data.results);
+      setSolicitacoesInclusoesEtecAutorizadas(
+        filtrarPorPeriodoApontamento(
+          response.data.results,
+          solicitacaoMedicaoInicial,
+          mes,
+          ano,
+        ),
+      );
     } else {
       setErroAPI(
         "Erro ao carregar Inclusões ETEC Autorizadas. Tente novamente mais tarde.",
@@ -387,6 +413,16 @@ export const LancamentoPorPeriodo = ({
   };
 
   const getSolicitacaoMedicaoInicialAsync = async () => {
+    if (ehMedicaoDividida(solicitacaoMedicaoInicial)) {
+      const response = await retrieveSolicitacaoMedicaoInicial(
+        solicitacaoMedicaoInicial.uuid,
+      );
+      if (response?.status === HTTP_STATUS.OK) {
+        setSolicitacaoMedicaoInicial(response.data);
+      }
+      return;
+    }
+
     const recreioNasFeriasUuid =
       typeof solicitacaoMedicaoInicial?.recreio_nas_ferias === "string"
         ? solicitacaoMedicaoInicial.recreio_nas_ferias
@@ -491,6 +527,20 @@ export const LancamentoPorPeriodo = ({
         handleFinalizarMedicao();
       }
     }
+  };
+
+  const onClickBotaoFinalizar = () => {
+    if (finalizacaoAntecipada) {
+      setShowModalConfirmarFinalizacaoAntecipada(true);
+      return;
+    }
+
+    onClickFinalizarMedicao();
+  };
+
+  const confirmarFinalizacaoAntecipada = () => {
+    setShowModalConfirmarFinalizacaoAntecipada(false);
+    onClickFinalizarMedicao();
   };
 
   const ordenarTiposAlimentacao = (tipos) =>
@@ -812,7 +862,7 @@ export const LancamentoPorPeriodo = ({
                     }
                     onClick={() => {
                       setJustificativaSemLancamentos("");
-                      onClickFinalizarMedicao();
+                      onClickBotaoFinalizar();
                     }}
                   />
                 </div>
@@ -882,6 +932,23 @@ export const LancamentoPorPeriodo = ({
             closeModal={() => setShowModalFinalizarMedicaoSemLancamentos(false)}
             setJustificativaSemLancamentos={setJustificativaSemLancamentos}
             handleFinalizarMedicao={handleFinalizarMedicao}
+          />
+          <ModalPadraoSimNao
+            showModal={showModalConfirmarFinalizacaoAntecipada}
+            closeModal={() => setShowModalConfirmarFinalizacaoAntecipada(false)}
+            tituloModal="Finalizar lançamentos"
+            descricaoModal={
+              <>
+                <p>
+                  Ao finalizar a medição antes do término do período letivo, a
+                  frequência e as alimentações serão zeradas. Caso sejam
+                  servidas alimentações até o último dia letivo, a medição não
+                  deverá ser finalizada.
+                </p>
+                <p>Deseja finalizar e enviar essa medição agora?</p>
+              </>
+            }
+            funcaoSim={confirmarFinalizacaoAntecipada}
           />
           <ModalSolicitacaoDownload
             show={exibirModalCentralDownloads}

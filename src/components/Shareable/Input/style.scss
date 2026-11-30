@@ -54,6 +54,9 @@ div.input {
       background-color: $grayDisabled;
     }
   }
+  &.label-mes-anterior-posterior input {
+    font-size: 11px !important;
+  }
   .input-com-prefixo {
     display: flex;
     align-items: center;

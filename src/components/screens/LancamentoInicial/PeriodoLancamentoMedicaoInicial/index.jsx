@@ -16,7 +16,7 @@ import {
 import { ptBR } from "date-fns/locale/pt-BR";
 import arrayMutators from "final-form-arrays";
 import HTTP_STATUS from "http-status-codes";
-import { Fragment, useEffect, useState } from "react";
+import { Fragment, useEffect, useRef, useState } from "react";
 import { Field, Form, FormSpy } from "react-final-form";
 import { useLocation, useNavigate } from "react-router-dom";
 import Botao from "src/components/Shareable/Botao";
@@ -42,9 +42,11 @@ import {
   ehFimDeSemanaUTC,
   escolaNaoPossuiAlunosRegulares,
   escolaEhEMEBS,
+  obterDataSimuladaDaUrl,
   tiposAlimentacaoETEC,
   usuarioEhEscolaCIEJA,
 } from "src/helpers/utilities";
+import { obterDataSimulada } from "../LancamentoMedicaoInicial/components/LancamentoPorPeriodo/helpers";
 import {
   getTiposDeAlimentacao,
   getVinculosTipoAlimentacaoPorEscola,
@@ -97,6 +99,11 @@ import {
   trataCategoriasMedicaoRecreio,
   formatarParaSlug,
 } from "./helper";
+import {
+  diaDentroDoPeriodoApontamento,
+  ehMedicaoDividida,
+  rotuloComEmpresa,
+} from "../LancamentoMedicaoInicial/helper";
 import "./styles.scss";
 import {
   botaoAdicionarObrigatorio,
@@ -149,6 +156,38 @@ const obterQuantidadeAminoacidos = (logs, dia) =>
       log.classificacao.toUpperCase().includes("AMINOÁCIDOS"),
   )?.quantidade || 0;
 
+const obterQuantidadeAminoacidosPorAba = (logs, dia, alunosTabSelecionada) => {
+  const logsDaAba = logs.filter(
+    (log) =>
+      log.infantil_ou_fundamental !== "N/A" &&
+      ALUNOS_EMEBS[log.infantil_ou_fundamental].key === alunosTabSelecionada,
+  );
+  return obterQuantidadeAminoacidos(logsDaAba, dia);
+};
+
+const preencherValoresForaDoMes = ({
+  grupos,
+  diasSemana,
+  mesAno,
+  categoriaId,
+  destino,
+}) => {
+  grupos.filter(Boolean).forEach((grupo) => {
+    grupo.forEach((tipo) => {
+      for (const { dia, mes, ano } of diasSemana) {
+        const result = verificarMesAnteriorOuPosterior(
+          { dia, mes, ano },
+          mesAno,
+        );
+        if (result) {
+          destino[`${tipo.name}__dia_${dia}__categoria_${categoriaId}`] =
+            result;
+        }
+      }
+    });
+  });
+};
+
 const filtrarObservacoesDoDia = (valores, categoriaId, dia) =>
   valores.filter(
     (valor) =>
@@ -181,6 +220,7 @@ export default () => {
 
   const [dadosIniciais, setDadosIniciais] = useState(null);
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);
+  const formComValidacaoPausadaRef = useRef(null);
   const [mesAnoConsiderado, setMesAnoConsiderado] = useState(null);
   const [mesAnoFormatadoState, setMesAnoFormatadoState] = useState(null);
   const [weekColumns, setWeekColumns] = useState(initialStateWeekColumns);
@@ -284,7 +324,7 @@ export default () => {
 
   const navigate = useNavigate();
   const location = useLocation();
-  let mesAnoDefault = new Date();
+  let mesAnoDefault = obterDataSimulada(obterDataSimuladaDaUrl()) || new Date();
 
   const urlParams = new URLSearchParams(window.location.search);
   const ehGrupoSolicitacoesDeAlimentacaoUrlParam =
@@ -1544,7 +1584,10 @@ export default () => {
     }
 
     const dadosMesPeriodo = {
-      mes_lancamento: mesAnoFormatado,
+      mes_lancamento: rotuloComEmpresa(
+        mesAnoFormatado,
+        location.state?.solicitacaoMedicaoInicial,
+      ),
       periodo_escolar: periodoEscolar,
       justificativa_periodo: justificativaPeriodo,
     };
@@ -1597,20 +1640,11 @@ export default () => {
                     `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
                   ] = `${
                     logFiltrado.quantidade +
-                    (logQtdDietasAutorizadas
-                      .filter(
-                        (log) =>
-                          log.infantil_ou_fundamental !== "N/A" &&
-                          ALUNOS_EMEBS[log.infantil_ou_fundamental].key ===
-                            alunosTabSelecionada,
-                      )
-                      .find(
-                        (log) =>
-                          logFiltrado.dia === log.dia &&
-                          log.classificacao
-                            .toUpperCase()
-                            .includes("AMINOÁCIDOS"),
-                      )?.quantidade || 0)
+                    obterQuantidadeAminoacidosPorAba(
+                      logQtdDietasAutorizadas,
+                      logFiltrado.dia,
+                      alunosTabSelecionada,
+                    )
                   }`),
               );
 
@@ -1798,29 +1832,18 @@ export default () => {
           (rowsDietas ||
             rowsSolicitacoesAlimentacao ||
             tiposAlimentacaoEtecFormatadas) &&
-          [
-            tiposAlimentacaoFormatadas,
-            rowsDietas,
-            rowsSolicitacoesAlimentacao,
-            tiposAlimentacaoEtecFormatadas,
-          ].forEach(
-            (each) =>
-              each &&
-              each.forEach((tipo) => {
-                for (let { dia, mes, ano } of diasSemana) {
-                  const dataCompleta = { dia, mes, ano };
-                  let result = verificarMesAnteriorOuPosterior(
-                    dataCompleta,
-                    mesAno,
-                  );
-                  if (result) {
-                    dadosValoresForaDoMes[
-                      `${tipo.name}__dia_${dia}__categoria_${categoria.id}`
-                    ] = result;
-                  }
-                }
-              }),
-          );
+          preencherValoresForaDoMes({
+            grupos: [
+              tiposAlimentacaoFormatadas,
+              rowsDietas,
+              rowsSolicitacoesAlimentacao,
+              tiposAlimentacaoEtecFormatadas,
+            ],
+            diasSemana,
+            mesAno,
+            categoriaId: categoria.id,
+            destino: dadosValoresForaDoMes,
+          });
 
         if (escolaEhEMEBS()) {
           valoresMedicao &&
@@ -2272,6 +2295,12 @@ export default () => {
       tabelaAlimentacaoProgramasProjetosOuEscolaSemAlunosRegularesRows,
     );
 
+    if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+      payload.valores_medicao = payload.valores_medicao.filter(
+        (valor) => !diaForaDoPeriodoApontamento(valor.dia),
+      );
+    }
+
     if (payload.valores_medicao.length === 0)
       return (
         !ehSalvamentoAutomatico && toastWarn("Não há valores para serem salvos")
@@ -2316,6 +2345,13 @@ export default () => {
 
         if (recreioNasFeriasUuid) {
           searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
+        }
+
+        if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+          searchParams.set(
+            "solicitacao",
+            location.state.solicitacaoMedicaoInicial.uuid,
+          );
         }
 
         navigate(
@@ -2379,11 +2415,19 @@ export default () => {
     setDisableBotaoSalvarLancamentos(true);
   };
 
-  const onChangeSemana = async (values, key) => {
+  const onChangeSemana = async (values, key, form = null) => {
     if (exibirTooltip && disableBotaoSalvarLancamentos) {
       setMsgModalErro(null);
       setShowModalErro(true);
     } else {
+      if (
+        form &&
+        !formComValidacaoPausadaRef.current &&
+        ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)
+      ) {
+        form.pauseValidation();
+        formComValidacaoPausadaRef.current = form;
+      }
       setSemanaSelecionada(key);
       !ehFluxoCorrecao &&
         onSubmit(
@@ -2396,6 +2440,14 @@ export default () => {
       return (values["week"] = Number(key));
     }
   };
+
+  useEffect(() => {
+    const formPausado = formComValidacaoPausadaRef.current;
+    if (formPausado) {
+      formComValidacaoPausadaRef.current = null;
+      formPausado.resumeValidation();
+    }
+  }, [weekColumns]);
 
   const onChangeTabAlunos = async (key) => {
     if (exibirTooltip && disableBotaoSalvarLancamentos) {
@@ -2416,15 +2468,8 @@ export default () => {
     }
   };
 
-  const defaultValue = (column, row) => {
-    const prefixo = ehRecreioNasFerias() ? "participantes" : "matriculados";
-
-    let result = null;
-    if (row.name === prefixo) {
-      result = null;
-    }
-    result = verificarMesAnteriorOuPosterior(column, mesAnoConsiderado);
-    return result;
+  const defaultValue = (column) => {
+    return verificarMesAnteriorOuPosterior(column, mesAnoConsiderado);
   };
 
   const validacaoSemana = (dia) => {
@@ -2436,10 +2481,21 @@ export default () => {
     );
   };
 
+  const diaForaDoPeriodoApontamento = (dia) =>
+    !diaDentroDoPeriodoApontamento(
+      location.state?.solicitacaoMedicaoInicial,
+      dia,
+    );
+
+  const desabilitarFieldNoPeriodo = (dia, ...demaisParametros) =>
+    diaForaDoPeriodoApontamento(dia) ||
+    desabilitarField(dia, ...demaisParametros);
+
   const colunaDesabilitada = (column) => {
     return (
       validacaoSemana(column.dia) ||
-      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado))
+      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado)) ||
+      diaForaDoPeriodoApontamento(column.dia)
     );
   };
 
@@ -2675,17 +2731,6 @@ export default () => {
       algumErro = true;
     }
 
-    const valuesFrequencia = Object.fromEntries(
-      Object.entries(values).filter(([key]) => key.includes("frequencia")),
-    );
-    let arrayDiasComFrequenciaZero = [];
-    for (const key in valuesFrequencia) {
-      if (Number(valuesFrequencia[key]) === 0) {
-        const keySplitted = key.split("__");
-        const dia = keySplitted[1].match(/\d/g).join("");
-        arrayDiasComFrequenciaZero.push(dia);
-      }
-    }
     desabilitaTooltip(values);
     setCorrecaoPossuiCampoVazio(
       form.getRegisteredFields().some((fieldName) => {
@@ -2992,7 +3037,7 @@ export default () => {
         }
       }
 
-      return validacoesTabelasDietas(
+      return validacoesTabelasDietas({
         categoriasDeMedicao,
         rowName,
         dia,
@@ -3000,12 +3045,12 @@ export default () => {
         value,
         allValues,
         location,
-        valoresPeriodosLancamentos[0]?.medicao_uuid,
+        medicaoUuid: valoresPeriodosLancamentos[0]?.medicao_uuid,
         validacaoDiaLetivo,
         dadosValoresInclusoesAutorizadasState,
         inclusoesAutorizadas,
         alteracoesAlimentacaoAutorizadas,
-      );
+      });
     };
 
   const classNameFieldTabelaAlimentacao = (
@@ -3096,7 +3141,7 @@ export default () => {
   };
 
   const isInputDisabled = (row, column, categoria) => {
-    return desabilitarField(
+    return desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -3207,6 +3252,10 @@ export default () => {
 
   const getClassNameToInput = (row, column, categoria, index, step) => {
     if (!column || row.name === "observacoes") {
+      return undefined;
+    }
+
+    if (diaForaDoPeriodoApontamento(column.dia)) {
       return undefined;
     }
 
@@ -3685,7 +3734,7 @@ export default () => {
   };
 
   const renderizarCelulaAlimentacao = (column, row, categoria, index, form) => {
-    const campoDesabilitado = desabilitarField(
+    const campoDesabilitado = desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -4024,7 +4073,7 @@ export default () => {
                   `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
                 ]
               }
-              defaultValue={defaultValue(column, row)}
+              defaultValue={defaultValue(column)}
               validate={fieldValidationsTabelaAlimentacao(
                 row.name,
                 column.dia,
@@ -4182,7 +4231,7 @@ export default () => {
                         onChange={(key) => {
                           calendarioMesConsiderado &&
                             feriadosNoMes &&
-                            onChangeSemana(formValuesAtualizados, key);
+                            onChangeSemana(formValuesAtualizados, key, form);
                         }}
                         type="card"
                         className={`${
@@ -4406,7 +4455,7 @@ export default () => {
                                                         )}
                                                         apenasNumeros
                                                         name={`${row.name}__dia_${column.dia}__categoria_${categoria.id}`}
-                                                        disabled={desabilitarField(
+                                                        disabled={desabilitarFieldNoPeriodo(
                                                           column.dia,
                                                           row.name,
                                                           categoria.id,
@@ -4443,7 +4492,6 @@ export default () => {
                                                         maxFrequenciaAlimentacao
                                                         defaultValue={defaultValue(
                                                           column,
-                                                          row,
                                                         )}
                                                         exibirTooltipPeriodosZeradosNoProgramasProjetos={exibirTooltipPeriodosZeradosNoProgramasProjetos(
                                                           row.name,

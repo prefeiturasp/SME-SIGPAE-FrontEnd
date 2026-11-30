@@ -18,6 +18,7 @@ import CollapseFiltros from "src/components/Shareable/CollapseFiltros";
 import { ProdutoLogistica } from "src/interfaces/produto.interface";
 import { montarOptionsStatus } from "../../../../CronogramaEntrega/components/Filtros/utils";
 import { CronogramaSimples } from "src/interfaces/pre_recebimento.interface";
+import { OPCOES_MODALIDADE, OPCOES_TIPO_PROGRAMA } from "../../helpers";
 
 interface Props {
   setFiltros: Dispatch<SetStateAction<FiltrosRelatorioCronograma>>;
@@ -62,6 +63,18 @@ const Filtros: React.FC<Props> = ({
 
   const onSubmit = (values: Record<string, any>): void => {
     let filtros = { ...values };
+    if (
+      !filtros.tipo_programa?.length ||
+      filtros.tipo_programa.length === OPCOES_TIPO_PROGRAMA.length
+    ) {
+      delete filtros.tipo_programa;
+    }
+    if (
+      !filtros.modalidade?.length ||
+      filtros.modalidade.length === OPCOES_MODALIDADE.length
+    ) {
+      delete filtros.modalidade;
+    }
     if (values.data_criacao) {
       delete filtros.data_criacao;
       filtros.data_cadastro = moment(values.data_criacao, "DD/MM/YYYY").format(
@@ -160,6 +173,31 @@ const Filtros: React.FC<Props> = ({
                 name="situacao"
                 nomeDoItemNoPlural="Situações"
                 placeholder="Selecione as situações"
+                pluralFeminino={true}
+              />
+            </div>
+
+            <div className="col-12 col-md-6 mt-2">
+              <Field
+                component={MultiSelect}
+                disableSearch
+                options={OPCOES_TIPO_PROGRAMA}
+                label="Filtrar por Tipo de Programa"
+                name="tipo_programa"
+                nomeDoItemNoPlural="Programas"
+                placeholder="Selecione os Programas"
+              />
+            </div>
+
+            <div className="col-12 col-md-6 mt-2">
+              <Field
+                component={MultiSelect}
+                disableSearch
+                options={OPCOES_MODALIDADE}
+                label="Filtrar por Modalidade/Tipo"
+                name="modalidade"
+                nomeDoItemNoPlural="Modalidades/Tipos"
+                placeholder="Selecione as Modalidades/Tipos"
                 pluralFeminino={true}
               />
             </div>

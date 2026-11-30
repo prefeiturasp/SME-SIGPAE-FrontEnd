@@ -1,4 +1,4 @@
-import React from "react";
+import React, { useState } from "react";
 import { Modal } from "react-bootstrap";
 import { Field } from "react-final-form";
 import HTTP_STATUS from "http-status-codes";
@@ -17,20 +17,28 @@ const ModalAutorizarAposQuestionamento = ({
   loadSolicitacao,
   tipoSolicitacao,
 }) => {
+  const [isSubmitting, setIsSubmitting] = useState(false);
+
   const autorizarQuestionamento = async (uuid) => {
-    const resp = await endpoint(
-      uuid,
-      {
-        justificativa,
-      },
-      tipoSolicitacao
-    );
-    if (resp.status === HTTP_STATUS.OK) {
-      closeModal();
-      loadSolicitacao(uuid, tipoSolicitacao);
-      toastSuccess("Solicitação autorizada com sucesso!");
-    } else {
-      toastError(resp?.detail);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const resp = await endpoint(
+        uuid,
+        {
+          justificativa,
+        },
+        tipoSolicitacao,
+      );
+      if (resp.status === HTTP_STATUS.OK) {
+        closeModal();
+        await loadSolicitacao(uuid, tipoSolicitacao);
+        toastSuccess("Solicitação autorizada com sucesso!");
+      } else {
+        toastError(resp?.data?.detail || resp?.detail);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -73,6 +81,7 @@ const ModalAutorizarAposQuestionamento = ({
               texto="Não"
               type={BUTTON_TYPE.BUTTON}
               onClick={closeModal}
+              disabled={isSubmitting}
               style={BUTTON_STYLE.BLUE_OUTLINE}
               className="ms-3"
             />
@@ -80,7 +89,7 @@ const ModalAutorizarAposQuestionamento = ({
               texto="Sim"
               type={BUTTON_TYPE.BUTTON}
               onClick={() => autorizarQuestionamento(uuid)}
-              disabled={justificativa === undefined}
+              disabled={justificativa === undefined || isSubmitting}
               style={BUTTON_STYLE.BLUE}
               className="ms-3"
             />

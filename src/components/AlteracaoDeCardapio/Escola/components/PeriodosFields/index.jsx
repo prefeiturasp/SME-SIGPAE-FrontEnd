@@ -256,6 +256,10 @@ PeriodosFields.propTypes = {
     substituicoes: PropTypes.arrayOf(
       PropTypes.shape({
         check: PropTypes.bool,
+        tipos_alimentacao_de: PropTypes.oneOfType([
+          PropTypes.string,
+          PropTypes.arrayOf(PropTypes.string),
+        ]),
       }),
     ).isRequired,
   }).isRequired,

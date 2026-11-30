@@ -8,7 +8,6 @@ import {
   ESCOLA_ABERTA_CADASTRADAS,
 } from "src/configs/constants";
 import { EscolaAbertaCadastradas } from "../../components/screens/Cadastros/EscolaAberta/EscolaAbertaCadastradas";
-import { ENVIRONMENT } from "../../constants/config";
 
 const atual = {
   href: `/${CONFIGURACOES}/${CADASTROS}/${ESCOLA_ABERTA_CADASTRADAS}`,
@@ -30,7 +29,7 @@ export const EscolaAbertaCadastradasPage = () => {
   return (
     <Page titulo={atual.titulo} botaoVoltar>
       <Breadcrumb home={"/"} anteriores={anteriores} atual={atual} />
-      {!ENVIRONMENT.includes("production") && <EscolaAbertaCadastradas />}
+      <EscolaAbertaCadastradas />
     </Page>
   );
 };

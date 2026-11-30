@@ -59,6 +59,7 @@ export const Relatorio = ({ ...props }) => {
   const [uuid, setUuid] = useState(null);
   const [showAutorizarModal, setShowAutorizarModal] = useState(false);
   const [showModalCodaeAutorizar, setShowModalCodaeAutorizar] = useState(false);
+  const [isSubmitting, setIsSubmitting] = useState(false);
 
   const [justificativaCancelamentoEscola, setJustificativaCancelamentoEscola] =
     useState(undefined);
@@ -81,21 +82,28 @@ export const Relatorio = ({ ...props }) => {
       );
       setJustificativaCancelamentoEscola(logCancelamentoEscola);
     }
+    return response;
   };
 
   const tipoPerfil = localStorage.getItem("tipo_perfil");
 
   const onSubmit = async (values) => {
-    const response = await endpointAprovaSolicitacao(
-      uuid,
-      values,
-      tipoSolicitacao,
-    );
-    if (response.status === HTTP_STATUS.OK) {
-      toastSuccess(toastAprovaMensagem);
-      getSolicitacao();
-    } else {
-      toastError(toastAprovaMensagemErro);
+    if (isSubmitting) return;
+    setIsSubmitting(true);
+    try {
+      const response = await endpointAprovaSolicitacao(
+        uuid,
+        values,
+        tipoSolicitacao,
+      );
+      if (response.status === HTTP_STATUS.OK) {
+        toastSuccess(toastAprovaMensagem);
+        await getSolicitacao();
+      } else {
+        toastError(toastAprovaMensagemErro);
+      }
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -202,7 +210,7 @@ export const Relatorio = ({ ...props }) => {
                                   ? setShowAutorizarModal(true)
                                   : setShowModalCodaeAutorizar(true)
                             }
-                            disabled={submitting}
+                            disabled={submitting || isSubmitting}
                             style={BUTTON_STYLE.GREEN}
                             className="ms-3"
                           />

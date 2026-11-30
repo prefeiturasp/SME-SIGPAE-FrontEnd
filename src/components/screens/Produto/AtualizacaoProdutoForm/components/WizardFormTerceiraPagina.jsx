@@ -32,6 +32,69 @@ import {
 } from "src/services/produto.service";
 import { normalizarEspecificacoes } from "src/components/screens/Produto/helpers/normalizacaoEspecificacoes";
 
+const prepararPayloadAtualizacao = (
+  values,
+  produtoUuid,
+  valoresSegundoForm,
+) => {
+  values["uuid"] = produtoUuid;
+  values["cadastro_atualizado"] = true;
+  values["cadastro_finalizado"] = false;
+  if (values.anexos) {
+    values["imagens"] = values.anexos.map((imagem) =>
+      imagem.base64
+        ? {
+            arquivo: imagem.base64,
+            nome: imagem.nome,
+          }
+        : imagem,
+    );
+  }
+  values["informacoes_nutricionais"] =
+    valoresSegundoForm["informacoes_nutricionais"];
+  values["especificacoes"] = normalizarEspecificacoes(values.especificacoes);
+  Object.keys(values).forEach((item) => {
+    if (item.includes("informacao=")) {
+      delete values[item];
+    }
+  });
+  values["eh_para_alunos_com_dieta"] =
+    values["eh_para_alunos_com_dieta"] === "1";
+  if (values["outras_informacoes"] === undefined) {
+    values["outras_informacoes"] = "";
+  }
+  values["tem_aditivos_alergenicos"] =
+    values["tem_aditivos_alergenicos"] === "1";
+  if (values["aditivos"] === null) {
+    values["aditivos"] = "";
+  }
+  if (!values["numero_registro"]) {
+    values["numero_registro"] = "";
+  }
+};
+
+const tratarRespostaAtualizacao = (response, statusHomologacao, navigate) => {
+  if (response.status === HTTP_STATUS.OK) {
+    const mensagem =
+      statusHomologacao === STATUS_CODAE_QUESTIONADO
+        ? "Correção efetuada com sucesso."
+        : "Nova homologação solicitada.";
+    toastSuccess(mensagem);
+    navigate("/painel-gestao-produto");
+    return;
+  }
+  if (response.status === HTTP_STATUS.BAD_REQUEST) {
+    toastError(getError(response.data));
+    return;
+  }
+  const erro =
+    response.status === HTTP_STATUS.CONFLICT
+      ? getError(response.data)
+      : "Erro ao atualizar homologação";
+  toastError(erro);
+  navigate("/painel-gestao-produto");
+};
+
 class WizardFormTerceiraPagina extends Component {
   constructor(props) {
     super(props);
@@ -144,67 +207,14 @@ class WizardFormTerceiraPagina extends Component {
     if (this.state.enviando) return;
     this.setState({ enviando: true });
 
-    const { valoresSegundoForm, produto } = this.props;
-    values["uuid"] = produto.uuid;
-    values["cadastro_atualizado"] = true;
-    values["cadastro_finalizado"] = false;
-    if (values.anexos) {
-      values["imagens"] = values.anexos.map((imagem) => {
-        if (imagem.base64) {
-          return {
-            arquivo: imagem.base64,
-            nome: imagem.nome,
-          };
-        }
-        return imagem;
-      });
-    }
-    values["informacoes_nutricionais"] =
-      valoresSegundoForm["informacoes_nutricionais"];
-    values["especificacoes"] = normalizarEspecificacoes(values.especificacoes);
-    const arrayKeys = Object.keys(values);
-    arrayKeys.forEach((item) => {
-      item.includes("informacao=") && delete values[item];
-    });
-    if (values["eh_para_alunos_com_dieta"] === "1") {
-      values["eh_para_alunos_com_dieta"] = true;
-    } else {
-      values["eh_para_alunos_com_dieta"] = false;
-    }
-    if (values["outras_informacoes"] === undefined) {
-      values["outras_informacoes"] = "";
-    }
-    if (values["tem_aditivos_alergenicos"] === "1") {
-      values["tem_aditivos_alergenicos"] = true;
-    } else {
-      values["tem_aditivos_alergenicos"] = false;
-    }
-    if (values["aditivos"] === null) {
-      values["aditivos"] = "";
-    }
-    if (!values["numero_registro"]) {
-      values["numero_registro"] = "";
-    }
+    const { valoresSegundoForm, produto, homologacao, navigate } = this.props;
+    prepararPayloadAtualizacao(values, produto.uuid, valoresSegundoForm);
     const endpoint =
-      this.props.homologacao.esta_homologado &&
-      this.props.homologacao.status !== "CODAE_QUESTIONADO"
+      homologacao.esta_homologado && homologacao.status !== "CODAE_QUESTIONADO"
         ? alteracaoProdutoHomologado
         : updateProduto;
-    const response = await endpoint(values, this.props.homologacao.uuid);
-    if (response.status === HTTP_STATUS.OK) {
-      if (produto.homologacao.status === STATUS_CODAE_QUESTIONADO)
-        toastSuccess("Correção efetuada com sucesso.");
-      else toastSuccess("Nova homologação solicitada.");
-      this.props.navigate("/painel-gestao-produto");
-    } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
-      toastError(getError(response.data));
-    } else if (response.status === HTTP_STATUS.CONFLICT) {
-      toastError(getError(response.data));
-      this.props.navigate("/painel-gestao-produto");
-    } else {
-      toastError(`Erro ao atualizar homologação`);
-      this.props.navigate("/painel-gestao-produto");
-    }
+    const response = await endpoint(values, homologacao.uuid);
+    tratarRespostaAtualizacao(response, produto.homologacao.status, navigate);
   };
 
   removerAnexo = async (uuid, index) => {

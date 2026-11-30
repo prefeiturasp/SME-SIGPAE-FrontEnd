@@ -5,36 +5,49 @@ import ConferenciaDetalhe from "./components/ConferenciaDetalhe";
 
 import "./style.scss";
 
+const mesclarEmbalagemComConferencia = (
+  emb,
+  nomeAlimento,
+  conferenciaAlimentos,
+  statusGuia,
+) => {
+  let conf = conferenciaAlimentos.find(
+    (item) =>
+      nomeAlimento === item.nome_alimento &&
+      emb.tipo_embalagem === item.tipo_embalagem,
+  );
+  if (statusGuia === "Recebida") {
+    conf = {
+      status_alimento: "Recebido",
+      qtd_recebido: emb.qtd_volume,
+    };
+  }
+  return { ...emb, ...conf };
+};
+
+const montaConferencia = (guia, ehReposicao) => {
+  const conferencia = guia.conferencias.find(
+    (conf) => conf.eh_reposicao === ehReposicao,
+  );
+  if (conferencia) {
+    conferencia.conferencia_dos_alimentos = guia.alimentos.map((alimento) => {
+      alimento.embalagens = alimento.embalagens.map((emb) =>
+        mesclarEmbalagemComConferencia(
+          emb,
+          alimento.nome_alimento,
+          conferencia.conferencia_dos_alimentos,
+          guia.status,
+        ),
+      );
+      return { ...alimento };
+    });
+  }
+  return conferencia;
+};
+
 export default ({ guia }) => {
   const [conferencia, setConferencia] = useState();
   const [reposicao, setReposicao] = useState();
-
-  const montaConferencia = (guia, reposicao) => {
-    let conferencia = guia.conferencias.find(
-      (conf) => conf.eh_reposicao === reposicao
-    );
-    if (conferencia) {
-      conferencia.conferencia_dos_alimentos = guia.alimentos.map((alimento) => {
-        alimento.embalagens = alimento.embalagens.map((emb) => {
-          let conf = conferencia.conferencia_dos_alimentos.find(
-            (conf) =>
-              alimento.nome_alimento === conf.nome_alimento &&
-              emb.tipo_embalagem === conf.tipo_embalagem
-          );
-          if (guia.status === "Recebida") {
-            conf = {};
-            conf.status_alimento = "Recebido";
-            conf.qtd_recebido = emb.qtd_volume;
-          }
-
-          return { ...emb, ...conf };
-        });
-
-        return { ...alimento };
-      });
-    }
-    return conferencia;
-  };
 
   useEffect(() => {
     if (Object.keys(guia).length > 0) {

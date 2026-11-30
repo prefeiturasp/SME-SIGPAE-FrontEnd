@@ -18,3 +18,15 @@ export const formataNome = (nome, maxWidth = 200) => {
 
   return truncated + "...";
 };
+
+export const OPCOES_TIPO_PROGRAMA = [
+  { label: "Alimentação Escolar", value: "ALIMENTACAO_ESCOLAR" },
+  { label: "Leve Leite", value: "LEVE_LEITE" },
+];
+
+export const OPCOES_MODALIDADE = [
+  { label: "Chamada Pública", value: "CHAMADA_PUBLICA" },
+  { label: "Contratação Direta", value: "CONTRATACAO_DIRETA" },
+  { label: "Não Informado", value: "NAO_INFORMADO" },
+  { label: "Pregão Eletrônico", value: "PREGAO_ELETRONICO" },
+];
