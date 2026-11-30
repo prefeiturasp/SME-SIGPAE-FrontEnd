@@ -810,6 +810,10 @@ export const PeriodoLancamentoEscolaAberta = ({
                             diaSelecionadoParaCorrecao(coluna)
                               ? " dia-selecionado-correcao"
                               : ""
+                          }${
+                            coluna.foraDoMes
+                              ? " input-mes-anterior-posterior"
+                              : ""
                           }`}
                         >
                           {coluna.foraDoMes ? (
@@ -850,6 +854,10 @@ export const PeriodoLancamentoEscolaAberta = ({
                             }${
                               diaSelecionadoParaCorrecao(coluna)
                                 ? " dia-selecionado-correcao"
+                                : ""
+                            }${
+                              coluna.foraDoMes
+                                ? " input-mes-anterior-posterior"
                                 : ""
                             }`}
                           >
