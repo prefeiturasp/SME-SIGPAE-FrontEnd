@@ -151,7 +151,7 @@ describe("Testes na tela de Cadastro de Produto", () => {
     expect(screen.getByText("RASCUNHO")).toBeInTheDocument();
   });
 
-  it("transiciona da busca para o wizard ao clicar em Solicitar Homologação", async () => {
+  it("avança da busca para o formulário de cadastro ao clicar em Solicitar Homologação", async () => {
     const botaoSolicitar = await screen.findByText("Solicitar Homologação");
     await act(async () => {
       fireEvent.click(botaoSolicitar);
@@ -161,7 +161,7 @@ describe("Testes na tela de Cadastro de Produto", () => {
     expect(screen.getByText("Informação do Produto")).toBeInTheDocument();
   });
 
-  it("inicia o wizard com Anterior desabilitado e Próximo habilitado", async () => {
+  it("inicia o formulário na etapa Identificação com Anterior desabilitado e Próximo habilitado", async () => {
     const botaoSolicitar = await screen.findByText("Solicitar Homologação");
     await act(async () => {
       fireEvent.click(botaoSolicitar);
