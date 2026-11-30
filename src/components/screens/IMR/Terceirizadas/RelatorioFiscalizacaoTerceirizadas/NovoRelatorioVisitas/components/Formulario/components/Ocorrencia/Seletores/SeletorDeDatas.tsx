@@ -118,7 +118,7 @@ export const SeletorDeDatas = ({ ...props }: SeletorDeDatasType) => {
                 label={titulo}
                 name={`${name}_${_dateinputIndex}_${titulo}`}
                 tabindex="-1"
-                minDate={minDate !== undefined ? minDate : null}
+                minDate={minDate ?? null}
                 maxDate={maxDate}
                 excludeDates={
                   ehDataOcorrencia
@@ -131,7 +131,7 @@ export const SeletorDeDatas = ({ ...props }: SeletorDeDatasType) => {
                 onClickTrash={onClickTrash}
                 indexTrash={_dateinputIndex}
                 form={form}
-                labelClassName={!_dateinputIndex ? "pb-3" : ""}
+                labelClassName={_dateinputIndex === 0 ? "pb-3" : ""}
                 inputOnChange={(value: any) => {
                   handleDateChange(_dateinputIndex, value);
                 }}

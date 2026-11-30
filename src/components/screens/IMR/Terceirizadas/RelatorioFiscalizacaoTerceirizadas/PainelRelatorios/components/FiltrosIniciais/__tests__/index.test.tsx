@@ -295,6 +295,52 @@ describe("Filtros iniciais do painel de fiscalização", () => {
     expect(aoAlterarFiltros).not.toHaveBeenCalled();
   });
 
+  it("ignora os meses da DRE anterior quando a resposta chega após trocar a seleção", async () => {
+    const requisicaoAnterior = criarPromessaControlada();
+    mockBuscarMeses.mockReturnValueOnce(requisicaoAnterior.promessa);
+    mockBuscarMeses.mockResolvedValueOnce({
+      status: HTTP_STATUS.OK,
+      data: { results: [{ mes: 1, ano: 2027 }] },
+    });
+    const { rerender, aoAlterarFiltros } = renderizarFiltros({
+      diretoria_regional: UUID_DRE_BUTANTA,
+    });
+    await aguardarDiretorias();
+
+    expect(obterCampoMes()).toBeDisabled();
+    expect(
+      screen.getByRole("option", { name: "Carregando meses..." }),
+    ).toBeInTheDocument();
+
+    rerender(
+      <FiltrosIniciais
+        filtros={{ diretoria_regional: UUID_DRE_CAMPO_LIMPO }}
+        aoAlterarFiltros={aoAlterarFiltros}
+      />,
+    );
+    await aguardarMeses();
+
+    await act(async () => {
+      requisicaoAnterior.resolver({
+        status: HTTP_STATUS.OK,
+        data: { results: [{ mes: 9, ano: 2026 }] },
+      });
+    });
+
+    expect(mockBuscarMeses).toHaveBeenCalledTimes(2);
+    expect(mockBuscarMeses).toHaveBeenNthCalledWith(1, UUID_DRE_BUTANTA);
+    expect(mockBuscarMeses).toHaveBeenNthCalledWith(2, UUID_DRE_CAMPO_LIMPO);
+    expect(obterCampoDre()).toHaveValue(UUID_DRE_CAMPO_LIMPO);
+    expect(obterCampoMes()).toBeEnabled();
+    expect(
+      within(obterCampoMes())
+        .getAllByRole("option")
+        .map((opcao) => opcao.textContent),
+    ).toEqual(["Selecione o mês", "Janeiro - 2027"]);
+    expect(aoAlterarFiltros).not.toHaveBeenCalled();
+    expect(mockToastErro).not.toHaveBeenCalled();
+  });
+
   it("mantém apenas a opção inicial quando não há DREs cadastradas", async () => {
     mockBuscarDiretorias.mockResolvedValue({
       status: HTTP_STATUS.OK,

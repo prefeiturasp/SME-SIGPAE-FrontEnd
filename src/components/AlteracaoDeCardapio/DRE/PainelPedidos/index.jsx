@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { Select as SelectAntd, Spin } from "antd";
 import { ASelect } from "src/components/Shareable/MakeField";
 import { FiltroEnum, TIPODECARD, TIPO_SOLICITACAO } from "src/constants/shared";
@@ -217,4 +218,10 @@ export const PainelPedidos = ({ ...props }) => {
       )}
     </div>
   );
+};
+
+PainelPedidos.propTypes = {
+  filtrosProps: PropTypes.shape({
+    lote: PropTypes.string,
+  }),
 };
