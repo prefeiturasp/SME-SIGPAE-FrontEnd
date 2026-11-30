@@ -10,7 +10,8 @@ import {
 import { PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
 import { Provider } from "react-redux";
-import { createStore, combineReducers } from "redux";
+import { applyMiddleware, createStore, combineReducers } from "redux";
+import thunk from "redux-thunk";
 import { reducer as formReducer } from "redux-form";
 import loadProduto from "src/reducers/produto.reducer";
 
@@ -36,7 +37,7 @@ const renderWithReduxForm = (component, initialState = {}) => {
     form: formReducer,
     cadastroProduto: loadProduto,
   });
-  const store = createStore(rootReducer, initialState);
+  const store = createStore(rootReducer, initialState, applyMiddleware(thunk));
 
   return render(
     <Provider store={store}>
@@ -83,6 +84,10 @@ describe("Testes na tela de Cadastro de Produto", () => {
       .onGet("/fabricantes/lista-nomes-unicos/")
       .reply(200, mockListaFabricantes);
     mock.onGet("/produtos/").reply(200, mockGetProdutosListagem);
+    mock.onGet("/marcas/").reply(200, { results: [] });
+    mock.onGet("/fabricantes/").reply(200, { results: [] });
+    mock.onGet("/nome-de-produtos-edital/").reply(200, { results: [] });
+    mock.onGet("/itens-cadastros/tipos/").reply(200, { results: [] });
 
     await act(async () => {
       renderWithReduxForm(<CadastroProdutoPage />);
@@ -135,5 +140,36 @@ describe("Testes na tela de Cadastro de Produto", () => {
       );
 
     expect(linksEdicao).toHaveLength(0);
+  });
+
+  it("exibe a seção Rascunhos com o produto carregado do mock", async () => {
+    expect(await screen.findByText("Rascunhos")).toBeInTheDocument();
+    expect(screen.getByText("Produto # 6AFB5")).toBeInTheDocument();
+    expect(
+      screen.getByText("Nome do produto: ARROZ SELVAGEM"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("RASCUNHO")).toBeInTheDocument();
+  });
+
+  it("avança da busca para o formulário de cadastro ao clicar em Solicitar Homologação", async () => {
+    const botaoSolicitar = await screen.findByText("Solicitar Homologação");
+    await act(async () => {
+      fireEvent.click(botaoSolicitar);
+    });
+    expect(screen.getByText("Identificação")).toBeInTheDocument();
+    expect(screen.getByText("Informação Nutricional")).toBeInTheDocument();
+    expect(screen.getByText("Informação do Produto")).toBeInTheDocument();
+  });
+
+  it("inicia o formulário na etapa Identificação com Anterior desabilitado e Próximo habilitado", async () => {
+    const botaoSolicitar = await screen.findByText("Solicitar Homologação");
+    await act(async () => {
+      fireEvent.click(botaoSolicitar);
+    });
+    const botaoAnterior = screen.getByText("Anterior").closest("button");
+    const botaoProximo = screen.getByText("Próximo").closest("button");
+    expect(botaoAnterior).toBeDisabled();
+    expect(botaoProximo).not.toBeDisabled();
+    expect(screen.queryByText("Enviar")).not.toBeInTheDocument();
   });
 });
