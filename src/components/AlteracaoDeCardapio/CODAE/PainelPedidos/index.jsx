@@ -17,6 +17,7 @@ import {
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
 import React, { useEffect, useState } from "react";
+import PropTypes from "prop-types";
 import { Field, Form } from "react-final-form";
 import { codaeListarSolicitacoesDeAlteracaoDeCardapio } from "src/services/alteracaoDeCardapio";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
@@ -40,19 +41,19 @@ export const PainelPedidos = ({ ...props }) => {
   const fetchSolicitacoes = async (
     filtro,
     tipoSolicitacao,
-    paramsFromPrevPage
+    paramsFromPrevPage,
   ) => {
     const response = await codaeListarSolicitacoesDeAlteracaoDeCardapio(
       filtro,
       tipoSolicitacao,
-      paramsFromPrevPage
+      paramsFromPrevPage,
     );
 
     if (response.status === HTTP_STATUS.BAD_REQUEST) {
       toastError(
         `Erro ao carregar alterações ${tipoSolicitacao}: ${getError(
-          response.data
-        )}`
+          response.data,
+        )}`,
       );
     }
 
@@ -69,17 +70,17 @@ export const PainelPedidos = ({ ...props }) => {
       fetchSolicitacoes(
         filtro,
         TIPO_SOLICITACAO.SOLICITACAO_NORMAL,
-        paramsFromPrevPage
+        paramsFromPrevPage,
       ),
       fetchSolicitacoes(
         filtro,
         TIPO_SOLICITACAO.SOLICITACAO_CEI,
-        paramsFromPrevPage
+        paramsFromPrevPage,
       ),
       fetchSolicitacoes(
         filtro,
         TIPO_SOLICITACAO.SOLICITACAO_CEMEI,
-        paramsFromPrevPage
+        paramsFromPrevPage,
       ),
     ]);
 
@@ -87,7 +88,7 @@ export const PainelPedidos = ({ ...props }) => {
       "results",
       responseAvulsas,
       responseCEI,
-      responseCEMEI
+      responseCEMEI,
     );
 
     const processarPedidos = (alteracoes, filtro) => {
@@ -96,7 +97,7 @@ export const PainelPedidos = ({ ...props }) => {
 
     const pedidosPrioritarios = processarPedidos(
       alteracoes,
-      filtraPrioritarios
+      filtraPrioritarios,
     );
     const pedidosNoPrazoLimite = processarPedidos(alteracoes, filtraNoLimite);
     const pedidosNoPrazoRegular = processarPedidos(alteracoes, filtraRegular);
@@ -120,7 +121,7 @@ export const PainelPedidos = ({ ...props }) => {
           <Option value="" key={0}>
             Filtrar por Lote
           </Option>,
-        ].concat(lotes_)
+        ].concat(lotes_),
       );
     }
   };
@@ -137,7 +138,7 @@ export const PainelPedidos = ({ ...props }) => {
           <Option value="" key={0}>
             Filtrar por DRE
           </Option>,
-        ].concat(dres)
+        ].concat(dres),
       );
     }
   };
@@ -279,4 +280,11 @@ export const PainelPedidos = ({ ...props }) => {
       )}
     </div>
   );
+};
+
+PainelPedidos.propTypes = {
+  filtrosProps: PropTypes.shape({
+    diretoria_regional: PropTypes.string,
+    lote: PropTypes.string,
+  }),
 };
