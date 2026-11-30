@@ -3781,7 +3781,7 @@ export default () => {
           alimentacoesLancamentosEspeciais?.includes(row.name)
             ? " input-alimentacao-permissao-lancamento-especial"
             : ""
-        }`}
+        }${defaultValue(column) ? " input-mes-anterior-posterior" : ""}`}
       >
         {row.name === "observacoes" ? (
           !colunaDesabilitada(column) &&
@@ -4323,6 +4323,10 @@ export default () => {
                                                           "observacoes"
                                                         ? "input-habilitado-observacoes"
                                                         : "input-habilitado"
+                                                  }${
+                                                    defaultValue(column)
+                                                      ? " input-mes-anterior-posterior"
+                                                      : ""
                                                   }`}
                                                 >
                                                   {row.name ===
