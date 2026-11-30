@@ -6,6 +6,8 @@ import "../style.scss";
 const WARNING_LANCHE_EMERGENCIAL_AUTORIZADO =
   "Há lanche emergencial autorizado. Justifique o apontamento da alimentação";
 
+const LABELS_MES_ANTERIOR_POSTERIOR = ["Mês anterior", "Mês posterior"];
+
 export const InputText = (props) => {
   const {
     classNameToNextInput,
@@ -163,7 +165,13 @@ export const InputText = (props) => {
   };
 
   return (
-    <div className={`input ${icone && "icon"}`}>
+    <div
+      className={`input ${icone && "icon"}${
+        LABELS_MES_ANTERIOR_POSTERIOR.includes(input?.value)
+          ? " label-mes-anterior-posterior"
+          : ""
+      }`}
+    >
       {label && [
         required && !esconderAsterisco && (
           <span key={0} className="required-asterisk">
