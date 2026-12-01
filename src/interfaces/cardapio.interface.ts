@@ -21,3 +21,21 @@ export interface ConfiguracaoAlimentacaoEspecialInterface {
   nome: string;
   alimentacao_base: string;
 }
+
+export interface HorarioAlimentacaoFormularioInterface
+  extends DadosHorarioAlimentacaoInterface {
+  label: string;
+  identificador?: string;
+}
+
+export interface VinculoHorariosPeriodoInterface {
+  periodo_escolar: {
+    uuid: string;
+    nome: string;
+  };
+  quantidade_alunos: {
+    quantidade_alunos_anterior?: number | null;
+    quantidade_alunos_atual?: number | null;
+  };
+  horarios_alimentacao: HorarioAlimentacaoFormularioInterface[];
+}
