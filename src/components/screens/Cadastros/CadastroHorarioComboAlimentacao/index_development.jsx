@@ -201,19 +201,20 @@ class CadastroHorarioComboAlimentacao extends Component {
       );
     }
 
-    const horarios =
-      vinculosDeHorarios?.flatMap((vinculo) => vinculo.horarios_alimentacao) ??
-      [];
+    if (!vinculosDeHorarios) {
+      if (naoPermitido || meusDados) {
+        return <div>Voce não tem permissão</div>;
+      }
+      return <div>Carregando...</div>;
+    }
+
+    const horarios = vinculosDeHorarios.flatMap(
+      (vinculo) => vinculo.horarios_alimentacao,
+    );
     const exibirHistorico =
       horarios.length > 0 && horarios.every((horario) => Boolean(horario.uuid));
 
-    return !vinculosDeHorarios ? (
-      !naoPermitido && !meusDados ? (
-        <div>Carregando...</div>
-      ) : (
-        <div>Voce não tem permissão</div>
-      )
-    ) : (
+    return (
       <form
         className="card mt-3"
         onSubmit={this.props.handleSubmit(this.abrirConfirmacao)}
