@@ -48,7 +48,7 @@ export const CartaoPeriodo = ({
           type={BUTTON_TYPE.BUTTON}
           style={BUTTON_STYLE.GREEN_OUTLINE}
           onClick={() => aoEditar(vinculo.periodo_escolar.uuid)}
-          disabled={salvando}
+          disabled={salvando || vinculo.em_edicao}
         />
       )}
     </div>
