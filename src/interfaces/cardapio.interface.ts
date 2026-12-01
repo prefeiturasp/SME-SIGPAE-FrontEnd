@@ -40,4 +40,5 @@ export interface VinculoHorariosPeriodoInterface {
     quantidade_alunos_atual?: number | null;
   };
   horarios_alimentacao: HorarioAlimentacaoFormularioInterface[];
+  horarios_originais?: HorarioAlimentacaoFormularioInterface[];
 }

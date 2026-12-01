@@ -131,11 +131,6 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState({ exibirModalConfirmacao: true });
   };
 
-  fecharConfirmacao = () => {
-    if (this.state.salvando) return;
-    this.setState({ exibirModalConfirmacao: false });
-  };
-
   abrirConfirmacaoEdicao = (uuidPeriodo) => {
     if (this.state.salvando) return;
     this.setState({
@@ -144,9 +139,33 @@ class CadastroHorarioComboAlimentacao extends Component {
     });
   };
 
+  fecharConfirmacao = () => {
+    if (this.state.salvando) return;
+
+    this.setState(({ vinculosDeHorarios }) => ({
+      exibirModalConfirmacao: false,
+      vinculosDeHorarios: vinculosDeHorarios.map((vinculo) => {
+        if (!vinculo.em_edicao || !vinculo.horarios_originais) {
+          return vinculo;
+        }
+
+        return {
+          ...vinculo,
+          horarios_alimentacao: vinculo.horarios_originais,
+          horarios_originais: undefined,
+          em_edicao: false,
+        };
+      }),
+    }));
+  };
+
   fecharConfirmacaoEdicao = () => {
     if (this.state.salvando) return;
-    this.setState({ exibirModalEdicao: false, periodoParaEdicao: null });
+
+    this.setState({
+      exibirModalEdicao: false,
+      periodoParaEdicao: null,
+    });
   };
 
   confirmarEdicao = () => {
@@ -156,7 +175,13 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState(({ vinculosDeHorarios }) => ({
       vinculosDeHorarios: vinculosDeHorarios.map((vinculo) =>
         vinculo.periodo_escolar.uuid === periodoParaEdicao
-          ? { ...vinculo, em_edicao: true }
+          ? {
+              ...vinculo,
+              em_edicao: true,
+              horarios_originais: vinculo.horarios_alimentacao.map(
+                (horario) => ({ ...horario }),
+              ),
+            }
           : vinculo,
       ),
       exibirModalEdicao: false,
