@@ -14,6 +14,7 @@ interface Propriedades {
   indicePeriodo: number;
   salvando: boolean;
   usarNovoFluxo: boolean;
+  aoEditar: () => void;
   aoAlterarHoraInicio: (
     _hora: Moment | null,
     _indicePeriodo: number,
@@ -31,6 +32,7 @@ export const CartaoPeriodo = ({
   indicePeriodo,
   salvando,
   usarNovoFluxo,
+  aoEditar,
   aoAlterarHoraInicio,
   aoAlterarHoraFim,
 }: Propriedades) => (
@@ -45,7 +47,7 @@ export const CartaoPeriodo = ({
           texto="Editar"
           type={BUTTON_TYPE.BUTTON}
           style={BUTTON_STYLE.GREEN_OUTLINE}
-          disabled
+          onClick={aoEditar}
         />
       )}
     </div>

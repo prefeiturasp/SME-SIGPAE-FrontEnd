@@ -26,6 +26,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       salvando: false,
       meusDados: null,
       exibirModalConfirmacao: false,
+      exibirModalEdicao: false,
     };
   }
 
@@ -131,6 +132,16 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState({ exibirModalConfirmacao: false });
   };
 
+  abrirConfirmacaoEdicao = () => {
+    if (this.state.salvando) return;
+    this.setState({ exibirModalEdicao: true });
+  };
+
+  fecharConfirmacaoEdicao = () => {
+    if (this.state.salvando) return;
+    this.setState({ exibirModalEdicao: false });
+  };
+
   enviarHorarios = async () => {
     const { vinculosDeHorarios, salvando, exibirModalConfirmacao } = this.state;
     if (salvando || !exibirModalConfirmacao) return;
@@ -172,8 +183,13 @@ class CadastroHorarioComboAlimentacao extends Component {
   };
 
   render() {
-    const { vinculosDeHorarios, salvando, meusDados, exibirModalConfirmacao } =
-      this.state;
+    const {
+      vinculosDeHorarios,
+      salvando,
+      meusDados,
+      exibirModalConfirmacao,
+      exibirModalEdicao,
+    } = this.state;
     const { naoPermitido, erroConsultaPermissoes } = this.props;
 
     if (erroConsultaPermissoes) {
@@ -240,6 +256,7 @@ class CadastroHorarioComboAlimentacao extends Component {
               indicePeriodo={indicePeriodo}
               salvando={salvando}
               usarNovoFluxo={this.props.usarNovoFluxo}
+              aoEditar={this.abrirConfirmacaoEdicao}
               aoAlterarHoraInicio={this.obterHoraInicio}
               aoAlterarHoraFim={this.obterHoraFim}
             />
@@ -251,6 +268,22 @@ class CadastroHorarioComboAlimentacao extends Component {
           tituloModal="Salvar"
           descricaoModal="Deseja Salvar as informações de Horário de Fornecimento de Alimentação?"
           funcaoSim={this.enviarHorarios}
+          desabilitaSim={salvando}
+        />
+        <ModalPadraoSimNao
+          showModal={exibirModalEdicao}
+          closeModal={this.fecharConfirmacaoEdicao}
+          tituloModal="Editar Horário de Fornecimento de Alimentação"
+          descricaoModal={
+            <>
+              <p>
+                Ao realizar a Edição do Horário de Fornecimento de Alimentação
+                será enviada uma notificação para a CODAE.
+              </p>
+              <p className="mb-0">Deseja continuar com a edição?</p>
+            </>
+          }
+          funcaoSim={this.fecharConfirmacaoEdicao}
           desabilitaSim={salvando}
         />
       </form>
