@@ -104,6 +104,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       vinculosDeHorarios: vinculosDeHorarios.map((vinculo) => ({
         ...vinculo,
         em_edicao: false,
+        horarios_originais: undefined,
         horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) => {
           const horarioSalvo = horariosSalvos.find(
             (salvo) =>
