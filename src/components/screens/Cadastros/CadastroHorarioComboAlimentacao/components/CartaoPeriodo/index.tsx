@@ -13,7 +13,6 @@ interface Propriedades {
   vinculo: VinculoHorariosPeriodoInterface;
   indicePeriodo: number;
   salvando: boolean;
-  usarNovoFluxo: boolean;
   aoEditar: (_uuidPeriodo: string) => void;
   aoAlterarHoraInicio: (
     _hora: Moment | null,
@@ -31,7 +30,6 @@ export const CartaoPeriodo = ({
   vinculo,
   indicePeriodo,
   salvando,
-  usarNovoFluxo,
   aoEditar,
   aoAlterarHoraInicio,
   aoAlterarHoraFim,
@@ -83,7 +81,7 @@ export const CartaoPeriodo = ({
               placeholder="Hora Inicial"
               horaAtual={horario.hora_inicial}
               component={InputHorario}
-              habilitarCorrecaoHorario={usarNovoFluxo}
+              habilitarCorrecaoHorario
               onChange={(hora) =>
                 aoAlterarHoraInicio(hora, indicePeriodo, indiceHorario)
               }
@@ -97,7 +95,7 @@ export const CartaoPeriodo = ({
               placeholder="Hora Término"
               horaAtual={horario.hora_final}
               component={InputHorario}
-              habilitarCorrecaoHorario={usarNovoFluxo}
+              habilitarCorrecaoHorario
               onChange={(hora) =>
                 aoAlterarHoraFim(hora, indicePeriodo, indiceHorario)
               }
