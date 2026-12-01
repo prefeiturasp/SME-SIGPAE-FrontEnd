@@ -333,13 +333,7 @@ class CadastroHorarioComboAlimentacao extends Component {
           closeModal={this.fecharConfirmacaoEdicao}
           tituloModal="Editar Horário de Fornecimento de Alimentação"
           descricaoModal={
-            <>
-              <p>
-                Ao realizar a Edição do Horário de Fornecimento de Alimentação
-                será enviada uma notificação para a CODAE.
-              </p>
-              <p className="mb-0">Deseja continuar com a edição?</p>
-            </>
+            <p className="mb-0">Deseja continuar com a edição?</p>
           }
           funcaoSim={this.confirmarEdicao}
           desabilitaSim={salvando}
