@@ -14,7 +14,7 @@ interface Propriedades {
   indicePeriodo: number;
   salvando: boolean;
   usarNovoFluxo: boolean;
-  aoEditar: () => void;
+  aoEditar: (_uuidPeriodo: string) => void;
   aoAlterarHoraInicio: (
     _hora: Moment | null,
     _indicePeriodo: number,
@@ -47,7 +47,8 @@ export const CartaoPeriodo = ({
           texto="Editar"
           type={BUTTON_TYPE.BUTTON}
           style={BUTTON_STYLE.GREEN_OUTLINE}
-          onClick={aoEditar}
+          onClick={() => aoEditar(vinculo.periodo_escolar.uuid)}
+          disabled={salvando}
         />
       )}
     </div>
@@ -76,7 +77,9 @@ export const CartaoPeriodo = ({
             <Field
               name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
               className="combo-ativo"
-              disabled={salvando || Boolean(horario.uuid)}
+              disabled={
+                salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
+              }
               placeholder="Hora Inicial"
               horaAtual={horario.hora_inicial}
               component={InputHorario}
@@ -88,7 +91,9 @@ export const CartaoPeriodo = ({
             <Field
               name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
               className="combo-ativo"
-              disabled={salvando || Boolean(horario.uuid)}
+              disabled={
+                salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
+              }
               placeholder="Hora Término"
               horaAtual={horario.hora_final}
               component={InputHorario}

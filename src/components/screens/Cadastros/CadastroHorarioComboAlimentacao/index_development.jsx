@@ -27,6 +27,7 @@ class CadastroHorarioComboAlimentacao extends Component {
       meusDados: null,
       exibirModalConfirmacao: false,
       exibirModalEdicao: false,
+      periodoParaEdicao: null,
     };
   }
 
@@ -78,14 +79,16 @@ class CadastroHorarioComboAlimentacao extends Component {
 
     return (
       vinculosDeHorarios?.some((vinculo) =>
-        vinculo.horarios_alimentacao.some((horario) => !horario.uuid),
+        vinculo.horarios_alimentacao.some(
+          (horario) => !horario.uuid || vinculo.em_edicao,
+        ),
       ) &&
       vinculosDeHorarios.every(
         (vinculo, indicePeriodo) =>
           vinculo.horarios_alimentacao.length > 0 &&
           vinculo.horarios_alimentacao.every(
             (horario, indiceHorario) =>
-              Boolean(horario.uuid) ||
+              (Boolean(horario.uuid) && !vinculo.em_edicao) ||
               todosOsCamposValidos(
                 vinculosDeHorarios,
                 indicePeriodo,
@@ -100,6 +103,7 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState(({ vinculosDeHorarios }) => ({
       vinculosDeHorarios: vinculosDeHorarios.map((vinculo) => ({
         ...vinculo,
+        em_edicao: false,
         horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) => {
           const horarioSalvo = horariosSalvos.find(
             (salvo) =>
@@ -132,23 +136,44 @@ class CadastroHorarioComboAlimentacao extends Component {
     this.setState({ exibirModalConfirmacao: false });
   };
 
-  abrirConfirmacaoEdicao = () => {
+  abrirConfirmacaoEdicao = (uuidPeriodo) => {
     if (this.state.salvando) return;
-    this.setState({ exibirModalEdicao: true });
+    this.setState({
+      exibirModalEdicao: true,
+      periodoParaEdicao: uuidPeriodo,
+    });
   };
 
   fecharConfirmacaoEdicao = () => {
     if (this.state.salvando) return;
-    this.setState({ exibirModalEdicao: false });
+    this.setState({ exibirModalEdicao: false, periodoParaEdicao: null });
+  };
+
+  confirmarEdicao = () => {
+    const { salvando, periodoParaEdicao } = this.state;
+    if (salvando || !periodoParaEdicao) return;
+
+    this.setState(({ vinculosDeHorarios }) => ({
+      vinculosDeHorarios: vinculosDeHorarios.map((vinculo) =>
+        vinculo.periodo_escolar.uuid === periodoParaEdicao
+          ? { ...vinculo, em_edicao: true }
+          : vinculo,
+      ),
+      exibirModalEdicao: false,
+      periodoParaEdicao: null,
+    }));
   };
 
   enviarHorarios = async () => {
     const { vinculosDeHorarios, salvando, exibirModalConfirmacao } = this.state;
     if (salvando || !exibirModalConfirmacao) return;
+    const emEdicao = vinculosDeHorarios.some((vinculo) => vinculo.em_edicao);
 
     if (!this.horariosValidos()) {
       toastError(
-        "Preencha todos os novos horários, com o início anterior ao término.",
+        emEdicao
+          ? "Preencha todos os horários em edição, com o início anterior ao término."
+          : "Preencha todos os novos horários, com o início anterior ao término.",
       );
       return;
     }
@@ -174,7 +199,11 @@ class CadastroHorarioComboAlimentacao extends Component {
       this.atualizarHorariosCadastrados(resposta.data);
       this.setState({ exibirModalConfirmacao: false });
 
-      toastSuccess("Histórico de Alimentação salvo com sucesso!");
+      toastSuccess(
+        emEdicao
+          ? "Histórico de Alimentação alterado com sucesso!"
+          : "Histórico de Alimentação salvo com sucesso!",
+      );
     } catch (erro) {
       toastError(erro.message);
     } finally {
@@ -227,8 +256,11 @@ class CadastroHorarioComboAlimentacao extends Component {
     const horarios = vinculosDeHorarios.flatMap(
       (vinculo) => vinculo.horarios_alimentacao,
     );
+    const emEdicao = vinculosDeHorarios.some((vinculo) => vinculo.em_edicao);
     const exibirHistorico =
-      horarios.length > 0 && horarios.every((horario) => Boolean(horario.uuid));
+      !emEdicao &&
+      horarios.length > 0 &&
+      horarios.every((horario) => Boolean(horario.uuid));
 
     return (
       <form
@@ -283,7 +315,7 @@ class CadastroHorarioComboAlimentacao extends Component {
               <p className="mb-0">Deseja continuar com a edição?</p>
             </>
           }
-          funcaoSim={this.fecharConfirmacaoEdicao}
+          funcaoSim={this.confirmarEdicao}
           desabilitaSim={salvando}
         />
       </form>

@@ -14,6 +14,7 @@ export interface DadosHorarioAlimentacaoInterface {
 }
 
 export interface VinculoHorariosAlimentacaoEnvioInterface {
+  em_edicao?: boolean;
   horarios_alimentacao: DadosHorarioAlimentacaoInterface[];
 }
 
@@ -29,6 +30,7 @@ export interface HorarioAlimentacaoFormularioInterface
 }
 
 export interface VinculoHorariosPeriodoInterface {
+  em_edicao?: boolean;
   periodo_escolar: {
     uuid: string;
     nome: string;
