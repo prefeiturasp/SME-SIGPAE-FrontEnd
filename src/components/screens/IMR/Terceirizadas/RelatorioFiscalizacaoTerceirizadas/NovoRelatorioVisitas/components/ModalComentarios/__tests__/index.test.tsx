@@ -90,9 +90,12 @@ describe("ModalComentarios", () => {
     localStorage.setItem("nome", JSON.stringify("Carolina Bastos"));
     renderizarModal();
 
-    expect(screen.getByText("Carolina Bastos")).toBeInTheDocument();
+    expect(screen.getAllByText("Carolina Bastos").length).toBeGreaterThan(0);
     expect(
       screen.getByText("CODAE - Gestão de Alimentação"),
+    ).toBeInTheDocument();
+    expect(
+      document.querySelector(".usuario-escrevendo + hr"),
     ).toBeInTheDocument();
   });
 
@@ -101,7 +104,8 @@ describe("ModalComentarios", () => {
 
     expect(screen.getByText("Comentários do Relatório")).toBeInTheDocument();
     expect(screen.getByText("Maria Aparecida")).toBeInTheDocument();
-    expect(screen.getByText("03/02/2023 08:10")).toBeInTheDocument();
+    expect(screen.getByText("03/02/2023")).toBeInTheDocument();
+    expect(screen.getByText("08:10")).toBeInTheDocument();
   });
 
   it("exibe o conteúdo do comentário selecionado", () => {
@@ -112,6 +116,40 @@ describe("ModalComentarios", () => {
     expect(
       screen.getByText("Ajustar o uniforme dos manipuladores."),
     ).toBeInTheDocument();
+  });
+
+  it("volta para o novo comentário ao selecionar o usuário logado", () => {
+    localStorage.setItem("nome", JSON.stringify("Carolina Bastos"));
+    renderizarModal({ comentarios: [comentarioExistente] });
+
+    fireEvent.click(screen.getByRole("button", { name: /Maria Aparecida/i }));
+    expect(
+      screen.getByText("Ajustar o uniforme dos manipuladores."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(screen.getByRole("button", { name: /Carolina Bastos/i }));
+
+    expect(
+      screen.queryByText("Ajustar o uniforme dos manipuladores."),
+    ).not.toBeInTheDocument();
+  });
+
+  it("permite desselecionar o comentário clicando nele novamente", () => {
+    renderizarModal({ comentarios: [comentarioExistente] });
+    const cartaoComentario = screen.getByRole("button", {
+      name: /Maria Aparecida/i,
+    });
+
+    fireEvent.click(cartaoComentario);
+    expect(
+      screen.getByText("Ajustar o uniforme dos manipuladores."),
+    ).toBeInTheDocument();
+
+    fireEvent.click(cartaoComentario);
+
+    expect(
+      screen.queryByText("Ajustar o uniforme dos manipuladores."),
+    ).not.toBeInTheDocument();
   });
 
   it("mantém o botão salvar desabilitado sem comentário", () => {
