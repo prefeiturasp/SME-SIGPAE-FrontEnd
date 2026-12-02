@@ -6,6 +6,7 @@ import {
   BUTTON_STYLE,
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
+import { TextArea } from "src/components/Shareable/TextArea/TextArea";
 import {
   toastError,
   toastSuccess,
@@ -46,6 +47,11 @@ const obterNomeUsuarioLogado = (): string | null => {
   } catch {
     return nome;
   }
+};
+
+const separarDataHora = (criadoEm: string): [string, string] => {
+  const [data, hora] = criadoEm.split(" ");
+  return [data ?? "", hora ?? ""];
 };
 
 export const ModalComentarios = ({
@@ -91,98 +97,191 @@ export const ModalComentarios = ({
   };
 
   const comentarioPreenchido = comentario.trim().length > 0;
+  const usuarioEscrevendoSelecionado = comentarioSelecionado === null;
+
+  const selecionarComentario = (
+    item: ComentarioRelatorioFiscalizacaoInterface,
+  ) => {
+    setComentarioSelecionado((selecionado) =>
+      selecionado?.uuid === item.uuid ? null : item,
+    );
+  };
 
   return (
-    <Modal
-      show={show}
-      onHide={handleClose}
-      dialogClassName="modal-comentarios-relatorio"
-    >
+    <Modal dialogClassName="modal-60w" show={show} onHide={handleClose}>
       <Modal.Header closeButton>
-        <Modal.Title>Comentários do Relatório</Modal.Title>
+        <Modal.Title>
+          <div className="cor-titulo-modal">Comentários do Relatório</div>
+        </Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <div className="comentarios-relatorio">
-          <div className="coluna-usuarios">
-            <h6>Usuários</h6>
+        <div className="row">
+          <div className="col-5">
+            <h5 className="cor-titulo-modal mb-3">Usuário</h5>
             {nomeUsuarioLogado && (
-              <div className="usuario-logado item-usuario">
-                <span className="iniciais">
-                  {obterIniciais(nomeUsuarioLogado)}
-                </span>
-                <span className="identificacao">
-                  <span className="nome">{nomeUsuarioLogado}</span>
-                  <span className="data">CODAE - Gestão de Alimentação</span>
-                </span>
-              </div>
-            )}
-            <div className="lista-usuarios">
-              {comentarios.map((item) => (
-                <button
-                  key={item.uuid}
-                  type="button"
-                  className={`item-usuario ${
-                    comentarioSelecionado?.uuid === item.uuid ? "ativo" : ""
-                  }`}
-                  onClick={() => setComentarioSelecionado(item)}
-                >
-                  <span className="iniciais">
-                    {obterIniciais(item.usuario.nome)}
-                  </span>
-                  <span className="identificacao">
-                    <span className="nome">{item.usuario.nome}</span>
-                    <span className="data">{item.criado_em}</span>
-                  </span>
-                </button>
-              ))}
-            </div>
-          </div>
-          <div className="coluna-comentarios">
-            <h6>Correções Necessárias</h6>
-            {comentarioSelecionado && (
-              <div className="comentario-selecionado">
-                <div className="cabecalho-comentario">
-                  <span className="nome">
-                    {comentarioSelecionado.usuario.nome}
-                  </span>
-                  <span className="data">
-                    {comentarioSelecionado.criado_em}
-                  </span>
+              <div
+                className={`col-12 mb-2 cards-usuario pt-2 pb-2 usuario-logado ${
+                  usuarioEscrevendoSelecionado ? "historico-ativo" : ""
+                }`}
+                role="button"
+                tabIndex={0}
+                aria-pressed={usuarioEscrevendoSelecionado}
+                onClick={() => setComentarioSelecionado(null)}
+                onKeyDown={(event) => {
+                  if (event.key === "Enter" || event.key === " ") {
+                    event.preventDefault();
+                    setComentarioSelecionado(null);
+                  }
+                }}
+              >
+                <div className="row">
+                  <div className="col-2">
+                    <p className="align-middle text-center iniciais-usuario mb-0">
+                      {obterIniciais(nomeUsuarioLogado)}
+                    </p>
+                  </div>
+                  <div className="col-7 mb-1">
+                    <span className="mb-0">
+                      <b>{nomeUsuarioLogado}</b>
+                      <br />
+                    </span>
+                    <span className="mb-0">CODAE - Gestão de Alimentação</span>
+                  </div>
                 </div>
-                <p>{comentarioSelecionado.comentario}</p>
               </div>
             )}
-            <label htmlFor="comentario-relatorio">
-              Informe as correções necessárias no item do relatório:
-            </label>
-            <textarea
-              id="comentario-relatorio"
-              className="form-control"
-              maxLength={LIMITE_CARACTERES_COMENTARIO}
-              value={comentario}
-              onChange={(event) => setComentario(event.target.value)}
-            />
-            <div className="contador-caracteres">
-              {comentario.length}/{LIMITE_CARACTERES_COMENTARIO}
+            {comentarios.map((item) => {
+              const [data, hora] = separarDataHora(item.criado_em);
+
+              return (
+                <div
+                  key={item.uuid}
+                  className={`col-12 mb-2 cards-usuario pt-2 pb-2 ${
+                    comentarioSelecionado?.uuid === item.uuid
+                      ? "historico-ativo"
+                      : ""
+                  }`}
+                  role="button"
+                  tabIndex={0}
+                  aria-pressed={comentarioSelecionado?.uuid === item.uuid}
+                  onClick={() => selecionarComentario(item)}
+                  onKeyDown={(event) => {
+                    if (event.key === "Enter" || event.key === " ") {
+                      event.preventDefault();
+                      selecionarComentario(item);
+                    }
+                  }}
+                >
+                  <div className="row">
+                    <div className="col-2">
+                      <p className="align-middle text-center iniciais-usuario mb-0">
+                        {obterIniciais(item.usuario.nome)}
+                      </p>
+                    </div>
+                    <div className="col-7 mb-1">
+                      <span className="mb-0">
+                        <b>{item.usuario.nome}</b>
+                        <br />
+                      </span>
+                      <span className="mb-0">{item.usuario.perfil}</span>
+                    </div>
+                    <div className="col-3 mb-1">
+                      <span className="mb-0 float-end">
+                        {data}
+                        <br />
+                      </span>
+                      <span className="mb-0 float-end">{hora}</span>
+                    </div>
+                  </div>
+                </div>
+              );
+            })}
+          </div>
+          <div className="col-7">
+            <h5 className="mb-3 cor-titulo-modal">Correções Necessárias</h5>
+            <div className="col-12 detalhes-historico">
+              {comentarioSelecionado && (
+                <>
+                  <div className="row mt-3">
+                    <div className="col-8">
+                      <label className="iniciais-usuario align-middle text-center me-3">
+                        {obterIniciais(comentarioSelecionado.usuario.nome)}
+                      </label>
+                      <label className="cor-texo-detalhes">
+                        {comentarioSelecionado.usuario.nome}
+                      </label>
+                    </div>
+                    <div className="col-4">
+                      <label className="text-end float-end cor-texo-detalhes">
+                        {separarDataHora(comentarioSelecionado.criado_em)[0]}
+                        <br />
+                        {separarDataHora(comentarioSelecionado.criado_em)[1]}
+                      </label>
+                    </div>
+                  </div>
+                  <hr />
+                  <div className="row mb-3">
+                    <div className="col-12 mb-3">
+                      <label className="cor-texo-detalhes">
+                        <b>Correções Necessárias</b>
+                      </label>
+                    </div>
+                    <div className="col-12">
+                      <p className="cor-texo-detalhes comentario-texto">
+                        {comentarioSelecionado.comentario}
+                      </p>
+                    </div>
+                  </div>
+                </>
+              )}
+              <div className="row mt-3 px-3">
+                <div className="col-12">
+                  {nomeUsuarioLogado && (
+                    <>
+                      <div className="usuario-escrevendo">
+                        <label className="iniciais-usuario align-middle text-center me-3">
+                          {obterIniciais(nomeUsuarioLogado)}
+                        </label>
+                        <label className="cor-texo-detalhes">
+                          {nomeUsuarioLogado}
+                        </label>
+                      </div>
+                      <hr />
+                    </>
+                  )}
+                  <TextArea
+                    label="Informe as correções necessárias no item do relatório:"
+                    name="comentario-relatorio"
+                    input={{
+                      id: "comentario-relatorio",
+                      value: comentario,
+                      onChange: (event) => setComentario(event.target.value),
+                    }}
+                    maxLength={LIMITE_CARACTERES_COMENTARIO}
+                    contador={LIMITE_CARACTERES_COMENTARIO}
+                    height="150"
+                  />
+                </div>
+              </div>
             </div>
           </div>
         </div>
       </Modal.Body>
       <Modal.Footer>
         <Botao
+          className="float-end"
           texto="Fechar"
           type={BUTTON_TYPE.BUTTON}
+          style={BUTTON_STYLE.GREEN}
           onClick={handleClose}
-          style={BUTTON_STYLE.GREEN_OUTLINE}
-          className="ms-3"
         />
         <Botao
+          className="float-end"
           texto="Salvar Comentário"
           type={BUTTON_TYPE.BUTTON}
           onClick={salvarComentario}
           disabled={!comentarioPreenchido || salvando}
           style={BUTTON_STYLE.GREEN}
-          className="ms-3"
         />
       </Modal.Footer>
     </Modal>
