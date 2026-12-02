@@ -16,7 +16,6 @@ import { createComentarioFormularioSupervisao } from "src/services/imr/relatorio
 import "./styles.scss";
 
 const LIMITE_CARACTERES_COMENTARIO = 1000;
-const IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO = "CODAE - Gestão de Alimentação";
 
 type ModalComentariosType = {
   show: boolean;
@@ -50,17 +49,6 @@ const obterNomeUsuarioLogado = (): string | null => {
   }
 };
 
-const obterNomeInstituicaoLogada = (): string => {
-  const nome = localStorage.getItem("nome_instituicao");
-  if (!nome) return IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO;
-
-  try {
-    return JSON.parse(nome) || IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO;
-  } catch {
-    return nome;
-  }
-};
-
 const separarDataHora = (criadoEm: string): [string, string] => {
   const [data, hora] = criadoEm.split(" ");
   return [data ?? "", hora ?? ""];
@@ -80,7 +68,6 @@ export const ModalComentarios = ({
     useState<ComentarioRelatorioFiscalizacaoInterface | null>(null);
   const [salvando, setSalvando] = useState(false);
   const nomeUsuarioLogado = obterNomeUsuarioLogado();
-  const nomeInstituicaoLogada = obterNomeInstituicaoLogada();
 
   useEffect(() => {
     if (!show) {
@@ -156,9 +143,7 @@ export const ModalComentarios = ({
                   <div className="col-7 mb-1">
                     <span className="mb-0">
                       <b>{nomeUsuarioLogado}</b>
-                      <br />
                     </span>
-                    <span className="mb-0">{nomeInstituicaoLogada}</span>
                   </div>
                 </div>
               </div>
@@ -194,11 +179,6 @@ export const ModalComentarios = ({
                     <div className="col-7 mb-1">
                       <span className="mb-0">
                         <b>{item.usuario.nome}</b>
-                        <br />
-                      </span>
-                      <span className="mb-0">
-                        {item.usuario.instituicao ??
-                          IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO}
                       </span>
                     </div>
                     <div className="col-3 mb-1">

@@ -225,7 +225,6 @@ export interface UsuarioComentarioRelatorioFiscalizacaoInterface {
   uuid: string;
   nome: string;
   perfil: string | null;
-  instituicao?: string | null;
 }
 
 export interface ComentarioRelatorioFiscalizacaoInterface {
