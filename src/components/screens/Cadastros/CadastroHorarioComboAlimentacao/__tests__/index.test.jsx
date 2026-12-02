@@ -681,6 +681,64 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
+  it("salva a edição de uma alimentação especial", async () => {
+    const especial = criarHorario({
+      uuid: UUID_HORARIO,
+      identificador: "2_refeicao_1_oferta",
+      tipo_alimentacao: null,
+      alimentacao_lancamento_especial: UUID_ALIMENTACAO_ESPECIAL,
+      label: "2ª Refeição",
+      eh_lancamento_especial: true,
+    });
+    salvarHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: [
+        criarHorarioSalvo({
+          ...especial,
+          hora_inicial: "08:00",
+          hora_final: "10:00",
+        }),
+      ],
+    });
+    renderizarComVinculos([criarVinculo([especial])]);
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    const modalEdicao = await screen.findByRole("dialog");
+    fireEvent.click(within(modalEdicao).getByRole("button", { name: "Sim" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Hora Inicial" }));
+    fireEvent.click(screen.getByRole("button", { name: "Hora Término" }));
+    await confirmarSalvamento();
+
+    await waitFor(() => {
+      expect(toastSuccess).toHaveBeenCalledWith(
+        "Histórico de Alimentação alterado com sucesso!",
+      );
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
+      {
+        periodo_escolar: UUID_PERIODO,
+        tipo_alimentacao: null,
+        alimentacao_lancamento_especial: UUID_ALIMENTACAO_ESPECIAL,
+        hora_inicial: "08:00",
+        hora_final: "10:00",
+      },
+    ]);
+    const horaInicial = screen.getByRole("button", { name: "Hora Inicial" });
+    const horaFinal = screen.getByRole("button", { name: "Hora Término" });
+    expect(horaInicial).toHaveAttribute("data-horario", "08:00:00");
+    expect(horaFinal).toHaveAttribute("data-horario", "10:00:00");
+    expect(horaInicial).toBeDisabled();
+    expect(horaFinal).toBeDisabled();
+    expect(screen.getByText("2ª Refeição")).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("deve salvar uma alimentação especial com seu UUID próprio", async () => {
     const especial = criarHorario({
       identificador: "2_refeicao_1_oferta",
