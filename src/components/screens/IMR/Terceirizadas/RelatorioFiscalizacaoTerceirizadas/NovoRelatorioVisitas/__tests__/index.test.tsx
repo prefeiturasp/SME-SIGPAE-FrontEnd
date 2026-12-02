@@ -21,6 +21,7 @@ import {
   getFormularioSupervisao,
   getRespostasFormularioSupervisao,
   getRespostasNaoSeAplicaFormularioSupervisao,
+  getComentariosFormularioSupervisao,
   createRascunhoFormularioSupervisao,
   updateRascunhoFormularioSupervisao,
   createFormularioSupervisao,
@@ -246,6 +247,8 @@ jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
   getFormularioSupervisao: jest.fn(),
   getRespostasFormularioSupervisao: jest.fn(),
   getRespostasNaoSeAplicaFormularioSupervisao: jest.fn(),
+  getComentariosFormularioSupervisao: jest.fn(),
+  createComentarioFormularioSupervisao: jest.fn(),
   exportarPDFRelatorioNotificacao: jest.fn(),
 }));
 
@@ -499,6 +502,11 @@ const mockGetRespostasNaoSeAplica =
     typeof getRespostasNaoSeAplicaFormularioSupervisao
   >;
 
+const mockGetComentarios =
+  getComentariosFormularioSupervisao as jest.MockedFunction<
+    typeof getComentariosFormularioSupervisao
+  >;
+
 const mockValidarFormulariosTiposOcorrencia =
   validarFormulariosTiposOcorrencia as jest.MockedFunction<
     typeof validarFormulariosTiposOcorrencia
@@ -582,6 +590,7 @@ describe("NovoRelatorioVisitas", () => {
   beforeEach(() => {
     jest.resetAllMocks();
     window.history.pushState({}, "", "/");
+    localStorage.clear();
 
     mockFormValues = {
       ...valoresFormularioPadrao,
@@ -622,6 +631,10 @@ describe("NovoRelatorioVisitas", () => {
     mockGetRespostasNaoSeAplica.mockResolvedValue({
       status: HTTP_STATUS.OK,
       data: [{ uuid: respostaNaoSeAplicaUuid }],
+    });
+    mockGetComentarios.mockResolvedValue({
+      status: HTTP_STATUS.OK,
+      data: [],
     });
     mockFormataPayload.mockReturnValue(payloadCriacaoPadrao);
     mockFormataPayloadUpdate.mockReturnValue({
@@ -1118,6 +1131,67 @@ describe("NovoRelatorioVisitas", () => {
       });
       expect(mockCabecalho).toHaveBeenLastCalledWith(
         expect.objectContaining({ isEditing: true, somenteLeitura: false }),
+      );
+    });
+
+    it("carrega os comentários do relatório para a CODAE no modo somente leitura", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      const comentario = {
+        uuid: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        tipo_ocorrencia: tipoOcorrenciaUuid,
+        grupo: 1,
+        comentario: "Ajustar o item.",
+        usuario: {
+          uuid: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          nome: "Maria Aparecida",
+          perfil: "COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA",
+        },
+        criado_em: "03/02/2023 08:10",
+      };
+      mockGetComentarios.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: [comentario],
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockGetComentarios).toHaveBeenCalledWith(formularioUuid),
+      );
+      await waitFor(() =>
+        expect(mockFormulario).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            comentarios: [comentario],
+            exibirComentarios: true,
+          }),
+        ),
+      );
+    });
+
+    it("não carrega nem exibe comentários para usuários que não são da CODAE", async () => {
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockGetRespostasFormularioSupervisao).toHaveBeenCalledWith(
+          formularioUuid,
+        ),
+      );
+      expect(mockGetComentarios).not.toHaveBeenCalled();
+      expect(mockFormulario).toHaveBeenLastCalledWith(
+        expect.objectContaining({ exibirComentarios: false }),
       );
     });
 
