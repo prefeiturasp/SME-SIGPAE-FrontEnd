@@ -62,9 +62,26 @@
   color: #f3f3f3 !important;
 }
 
-.comentario-texto {
-  margin: 0;
-  white-space: pre-wrap;
+.comentario-form,
+.comentario-visualizacao {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 1rem;
+  padding: 0 1rem 1rem;
+
+  .textarea {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    textarea {
+      flex: 1;
+      min-height: 150px;
+    }
+  }
 }
 
 .usuario-escrevendo {

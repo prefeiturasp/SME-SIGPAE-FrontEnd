@@ -153,7 +153,7 @@ export const NovoRelatorioVisitas = ({
   const handleComentarioSalvo = (
     comentario: ComentarioRelatorioFiscalizacaoInterface,
   ) => {
-    setComentarios((comentariosAtuais) => [...comentariosAtuais, comentario]);
+    setComentarios((comentariosAtuais) => [comentario, ...comentariosAtuais]);
   };
 
   function navigateToPainelRelatorios() {

@@ -16,6 +16,7 @@ import { createComentarioFormularioSupervisao } from "src/services/imr/relatorio
 import "./styles.scss";
 
 const LIMITE_CARACTERES_COMENTARIO = 1000;
+const IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO = "CODAE - Gestão de Alimentação";
 
 type ModalComentariosType = {
   show: boolean;
@@ -49,6 +50,17 @@ const obterNomeUsuarioLogado = (): string | null => {
   }
 };
 
+const obterNomeInstituicaoLogada = (): string => {
+  const nome = localStorage.getItem("nome_instituicao");
+  if (!nome) return IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO;
+
+  try {
+    return JSON.parse(nome) || IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO;
+  } catch {
+    return nome;
+  }
+};
+
 const separarDataHora = (criadoEm: string): [string, string] => {
   const [data, hora] = criadoEm.split(" ");
   return [data ?? "", hora ?? ""];
@@ -68,6 +80,7 @@ export const ModalComentarios = ({
     useState<ComentarioRelatorioFiscalizacaoInterface | null>(null);
   const [salvando, setSalvando] = useState(false);
   const nomeUsuarioLogado = obterNomeUsuarioLogado();
+  const nomeInstituicaoLogada = obterNomeInstituicaoLogada();
 
   useEffect(() => {
     if (!show) {
@@ -145,7 +158,7 @@ export const ModalComentarios = ({
                       <b>{nomeUsuarioLogado}</b>
                       <br />
                     </span>
-                    <span className="mb-0">CODAE - Gestão de Alimentação</span>
+                    <span className="mb-0">{nomeInstituicaoLogada}</span>
                   </div>
                 </div>
               </div>
@@ -183,7 +196,10 @@ export const ModalComentarios = ({
                         <b>{item.usuario.nome}</b>
                         <br />
                       </span>
-                      <span className="mb-0">{item.usuario.perfil}</span>
+                      <span className="mb-0">
+                        {item.usuario.instituicao ??
+                          IDENTIFICACAO_CODAE_GESTAO_ALIMENTACAO}
+                      </span>
                     </div>
                     <div className="col-3 mb-1">
                       <span className="mb-0 float-end">
@@ -199,7 +215,7 @@ export const ModalComentarios = ({
           </div>
           <div className="col-7">
             <h5 className="mb-3 cor-titulo-modal">Correções Necessárias</h5>
-            <div className="col-12 detalhes-historico">
+            <div className="col-12 detalhes-historico d-flex flex-column">
               {comentarioSelecionado && (
                 <>
                   <div className="row mt-3">
@@ -220,22 +236,24 @@ export const ModalComentarios = ({
                     </div>
                   </div>
                   <hr />
-                  <div className="row mb-3">
-                    <div className="col-12 mb-3">
-                      <label className="cor-texo-detalhes">
-                        <b>Correções Necessárias</b>
-                      </label>
-                    </div>
-                    <div className="col-12">
-                      <p className="cor-texo-detalhes comentario-texto">
-                        {comentarioSelecionado.comentario}
-                      </p>
-                    </div>
+                  <div className="comentario-visualizacao">
+                    <label className="cor-texo-detalhes mb-3">
+                      <b>Correções Necessárias</b>
+                    </label>
+                    <TextArea
+                      name="comentario-visualizacao"
+                      input={{
+                        id: "comentario-visualizacao",
+                        value: comentarioSelecionado.comentario,
+                        onChange: () => undefined,
+                      }}
+                      disabled
+                    />
                   </div>
                 </>
               )}
-              <div className="row mt-3 px-3">
-                <div className="col-12">
+              {!comentarioSelecionado && (
+                <div className="comentario-form">
                   {nomeUsuarioLogado && (
                     <>
                       <div className="usuario-escrevendo">
@@ -259,10 +277,9 @@ export const ModalComentarios = ({
                     }}
                     maxLength={LIMITE_CARACTERES_COMENTARIO}
                     contador={LIMITE_CARACTERES_COMENTARIO}
-                    height="150"
                   />
                 </div>
-              </div>
+              )}
             </div>
           </div>
         </div>
@@ -275,14 +292,16 @@ export const ModalComentarios = ({
           style={BUTTON_STYLE.GREEN}
           onClick={handleClose}
         />
-        <Botao
-          className="float-end"
-          texto="Salvar Comentário"
-          type={BUTTON_TYPE.BUTTON}
-          onClick={salvarComentario}
-          disabled={!comentarioPreenchido || salvando}
-          style={BUTTON_STYLE.GREEN}
-        />
+        {!comentarioSelecionado && (
+          <Botao
+            className="float-end"
+            texto="Salvar Comentário"
+            type={BUTTON_TYPE.BUTTON}
+            onClick={salvarComentario}
+            disabled={!comentarioPreenchido || salvando}
+            style={BUTTON_STYLE.GREEN}
+          />
+        )}
       </Modal.Footer>
     </Modal>
   );
