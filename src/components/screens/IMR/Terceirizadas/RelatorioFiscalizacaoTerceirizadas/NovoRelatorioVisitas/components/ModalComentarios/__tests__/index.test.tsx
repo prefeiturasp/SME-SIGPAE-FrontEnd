@@ -34,6 +34,7 @@ const comentarioExistente: ComentarioRelatorioFiscalizacaoInterface = {
     uuid: "44444444-4444-4444-8444-444444444444",
     nome: "Maria Aparecida",
     perfil: "COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA",
+    instituicao: "CODAE - Gestão de Alimentação",
   },
   criado_em: "03/02/2023 08:10",
 };
@@ -104,6 +105,9 @@ describe("ModalComentarios", () => {
 
     expect(screen.getByText("Comentários do Relatório")).toBeInTheDocument();
     expect(screen.getByText("Maria Aparecida")).toBeInTheDocument();
+    expect(
+      screen.getByText("CODAE - Gestão de Alimentação"),
+    ).toBeInTheDocument();
     expect(screen.getByText("03/02/2023")).toBeInTheDocument();
     expect(screen.getByText("08:10")).toBeInTheDocument();
   });
@@ -113,9 +117,19 @@ describe("ModalComentarios", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Maria Aparecida/i }));
 
+    const comentarioVisualizado = screen.getByDisplayValue(
+      "Ajustar o uniforme dos manipuladores.",
+    );
+
+    expect(comentarioVisualizado).toBeDisabled();
     expect(
-      screen.getByText("Ajustar o uniforme dos manipuladores."),
-    ).toBeInTheDocument();
+      screen.queryByLabelText(
+        "Informe as correções necessárias no item do relatório:",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Salvar Comentário" }),
+    ).not.toBeInTheDocument();
   });
 
   it("volta para o novo comentário ao selecionar o usuário logado", () => {
@@ -124,13 +138,13 @@ describe("ModalComentarios", () => {
 
     fireEvent.click(screen.getByRole("button", { name: /Maria Aparecida/i }));
     expect(
-      screen.getByText("Ajustar o uniforme dos manipuladores."),
+      screen.getByDisplayValue("Ajustar o uniforme dos manipuladores."),
     ).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: /Carolina Bastos/i }));
 
     expect(
-      screen.queryByText("Ajustar o uniforme dos manipuladores."),
+      screen.queryByDisplayValue("Ajustar o uniforme dos manipuladores."),
     ).not.toBeInTheDocument();
   });
 
@@ -142,13 +156,13 @@ describe("ModalComentarios", () => {
 
     fireEvent.click(cartaoComentario);
     expect(
-      screen.getByText("Ajustar o uniforme dos manipuladores."),
+      screen.getByDisplayValue("Ajustar o uniforme dos manipuladores."),
     ).toBeInTheDocument();
 
     fireEvent.click(cartaoComentario);
 
     expect(
-      screen.queryByText("Ajustar o uniforme dos manipuladores."),
+      screen.queryByDisplayValue("Ajustar o uniforme dos manipuladores."),
     ).not.toBeInTheDocument();
   });
 
