@@ -34,7 +34,6 @@ const comentarioExistente: ComentarioRelatorioFiscalizacaoInterface = {
     uuid: "44444444-4444-4444-8444-444444444444",
     nome: "Maria Aparecida",
     perfil: "COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA",
-    instituicao: "CODAE - Gestão de Alimentação",
   },
   criado_em: "03/02/2023 08:10",
 };
@@ -93,9 +92,6 @@ describe("ModalComentarios", () => {
 
     expect(screen.getAllByText("Carolina Bastos").length).toBeGreaterThan(0);
     expect(
-      screen.getByText("CODAE - Gestão de Alimentação"),
-    ).toBeInTheDocument();
-    expect(
       document.querySelector(".usuario-escrevendo + hr"),
     ).toBeInTheDocument();
   });
@@ -105,9 +101,6 @@ describe("ModalComentarios", () => {
 
     expect(screen.getByText("Comentários do Relatório")).toBeInTheDocument();
     expect(screen.getByText("Maria Aparecida")).toBeInTheDocument();
-    expect(
-      screen.getByText("CODAE - Gestão de Alimentação"),
-    ).toBeInTheDocument();
     expect(screen.getByText("03/02/2023")).toBeInTheDocument();
     expect(screen.getByText("08:10")).toBeInTheDocument();
   });
