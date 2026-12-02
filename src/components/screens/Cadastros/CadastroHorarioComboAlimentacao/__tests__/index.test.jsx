@@ -651,6 +651,36 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(editar).toBeEnabled();
   });
 
+  it("bloqueia o salvamento com horários inválidos na edição", async () => {
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Editar" }));
+    const modal = await screen.findByRole("dialog");
+    fireEvent.click(within(modal).getByRole("button", { name: "Sim" }));
+    await waitFor(() => {
+      expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    });
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+
+    todosOsCamposValidos.mockReturnValue(false);
+    fireEvent.click(screen.getByRole("button", { name: "Hora Inicial" }));
+
+    const salvar = screen.getByRole("button", { name: "Salvar" });
+    expect(salvar).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeEnabled();
+    expect(screen.getByRole("button", { name: "Hora Término" })).toBeEnabled();
+    fireEvent.click(salvar);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+
+    todosOsCamposValidos.mockReturnValue(true);
+    fireEvent.click(screen.getByRole("button", { name: "Hora Término" }));
+
+    expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
   it("deve salvar uma alimentação especial com seu UUID próprio", async () => {
     const especial = criarHorario({
       identificador: "2_refeicao_1_oferta",
