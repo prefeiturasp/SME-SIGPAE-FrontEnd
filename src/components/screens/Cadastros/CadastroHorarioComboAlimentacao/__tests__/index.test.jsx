@@ -7,7 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
-import CadastroHorarioComboAlimentacao from "../index_development";
+import CadastroHorarioComboAlimentacao from "..";
 import { todosOsCamposValidos } from "../helpers/helper";
 import {
   toastError,
@@ -386,7 +386,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(screen.getAllByRole("button", { name: "Editar" })).toHaveLength(2);
   });
 
-  it("deve manter horários cadastrados bloqueados e exibir Histórico e Editar desabilitados", () => {
+  it("mantém horários bloqueados e permite editar", () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
     ]);
@@ -394,7 +394,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Salvar" }),
     ).not.toBeInTheDocument();
