@@ -1,0 +1,116 @@
+@use "src/styles/variables.scss" as *;
+
+.modal-comentarios-relatorio {
+  max-width: 900px;
+
+  .comentarios-relatorio {
+    display: flex;
+    gap: 24px;
+
+    h6 {
+      color: $green;
+      font-weight: 700;
+      margin-bottom: 12px;
+    }
+
+    .coluna-usuarios {
+      width: 35%;
+    }
+
+    .coluna-comentarios {
+      flex: 1;
+    }
+  }
+
+  .lista-usuarios {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 260px;
+    overflow-y: auto;
+  }
+
+  .usuario-logado {
+    margin-bottom: 12px;
+    background-color: $grayBackground;
+    cursor: default;
+  }
+
+  .item-usuario {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 8px;
+    border: 1px solid $grayIcon;
+    border-radius: 4px;
+    background-color: $white;
+    text-align: left;
+
+    &.ativo {
+      border-color: $green;
+      background-color: $grayBackground;
+    }
+
+    .iniciais {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 40px;
+      height: 40px;
+      border-radius: 50%;
+      background-color: $green;
+      color: $white;
+      font-weight: 700;
+    }
+
+    .identificacao {
+      display: flex;
+      flex-direction: column;
+
+      .nome {
+        color: $blackInput;
+        font-size: 13px;
+      }
+
+      .data {
+        color: $gray;
+        font-size: 12px;
+      }
+    }
+  }
+
+  .comentario-selecionado {
+    padding: 12px;
+    margin-bottom: 16px;
+    border: 1px solid $grayIcon;
+    border-radius: 4px;
+    background-color: $grayBackground;
+
+    .cabecalho-comentario {
+      display: flex;
+      justify-content: space-between;
+      margin-bottom: 8px;
+
+      .nome {
+        font-weight: 700;
+      }
+
+      .data {
+        color: $gray;
+        font-size: 12px;
+      }
+    }
+
+    p {
+      margin: 0;
+      white-space: pre-wrap;
+    }
+  }
+
+  .contador-caracteres {
+    margin-top: 4px;
+    color: $gray;
+    font-size: 12px;
+    text-align: right;
+  }
+}
