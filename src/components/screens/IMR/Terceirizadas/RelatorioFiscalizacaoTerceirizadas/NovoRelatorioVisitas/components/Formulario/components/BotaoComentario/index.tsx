@@ -1,4 +1,3 @@
-import React from "react";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,

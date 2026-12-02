@@ -1,17 +1,16 @@
+import { FormApi } from "final-form";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_ICON,
   BUTTON_STYLE,
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
-import { FormApi } from "final-form";
 import {
   ComentarioRelatorioFiscalizacaoInterface,
   EscolaLabelInterface,
   RespostaOcorrenciaInterface,
   TipoOcorrenciaInterface,
 } from "src/interfaces/imr.interface";
-import React from "react";
 import { BotaoComentario } from "../BotaoComentario";
 import RenderComponentByParametrizacao from "./RenderComponentByParametrizacao";
 
@@ -97,7 +96,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
           );
         })}
         {exibirComentarios && (
-          <div className="px-3">
+          <div className="px-4 mx-1">
             <BotaoComentario
               tipoOcorrencia={tipoOcorrencia.uuid}
               grupo={indexFieldArray + 1}
