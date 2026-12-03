@@ -1,4 +1,5 @@
 import {
+  ehCategoriaSemLote,
   indicesLotesDuplicados,
   loteEstaCompleto,
   montarPayload,
@@ -95,6 +96,55 @@ describe("helpers do Memorando de Ocorrências", () => {
       ["Arroz@123!", "ARROZ123"],
     ])("converte %s para %s", (entrada, saida) => {
       expect(padronizarTextoMaiusculoSemAcento(entrada)).toBe(saida);
+    });
+  });
+
+  describe("verifica o helper ehCategoriaSemLote e montarPayload para FLV", () => {
+    it("identifica categoria sem lote pela lista da API ou fallback FLV", () => {
+      expect(ehCategoriaSemLote("FLV", ["FLV"])).toBe(true);
+      expect(ehCategoriaSemLote("NAO_PERECIVEIS", ["FLV"])).toBe(false);
+      expect(ehCategoriaSemLote("FLV", [])).toBe(true);
+      expect(ehCategoriaSemLote("NAO_PERECIVEIS", [])).toBe(false);
+      expect(ehCategoriaSemLote("", ["FLV"])).toBe(false);
+    });
+
+    it("monta payload para FLV com único item de quantidade e sem campos de lote", () => {
+      const payload = montarPayload(
+        {
+          categoria: "FLV",
+          produto: "  BANANA NANICA  ",
+          unidade_medida: "uuid-kg",
+          tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+          motivo: "CARACTERISTICAS_ALTERADAS",
+          descricao_detalhada: "  Frutas amassadas  ",
+          lotes: [
+            {
+              lote: "L1",
+              marca: "MARCA A",
+              data_fabricacao: "01/01/2026",
+              data_validade: "01/01/2027",
+              quantidade_problema_devolucao: "12,50",
+            },
+          ],
+        },
+        [{ nome: "foto.png", arquivo: "base64" }],
+        true,
+      );
+
+      expect(payload).toEqual({
+        categoria: "FLV",
+        produto: "BANANA NANICA",
+        unidade_medida: "uuid-kg",
+        tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+        motivo: "CARACTERISTICAS_ALTERADAS",
+        descricao_detalhada: "Frutas amassadas",
+        lotes: [{ quantidade_problema_devolucao: "12.50" }],
+        anexos: [{ nome: "foto.png", arquivo: "base64" }],
+      });
+      expect(payload.lotes[0]).not.toHaveProperty("lote");
+      expect(payload.lotes[0]).not.toHaveProperty("marca");
+      expect(payload.lotes[0]).not.toHaveProperty("data_fabricacao");
+      expect(payload.lotes[0]).not.toHaveProperty("data_validade");
     });
   });
 
