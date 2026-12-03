@@ -19,10 +19,14 @@ import arrayMutators from "final-form-arrays";
 import HTTP_STATUS from "http-status-codes";
 import {
   ArquivoInterface,
+  ComentarioRelatorioFiscalizacaoInterface,
   EscolaLabelInterface,
+  ItemComentarioRelatorioFiscalizacaoInterface,
   NovoRelatorioVisitasFormInterface,
   TipoOcorrenciaInterface,
 } from "src/interfaces/imr.interface";
+import { usuarioEhCODAEGestaoAlimentacao } from "src/helpers/utilities";
+import { STATUS_IMR_FORMULARIO_SUPERVISAO } from "src/constants/shared";
 import { ResponseFormularioSupervisaoTiposOcorrenciasInterface } from "src/interfaces/responses.interface";
 import React, { useEffect, useState } from "react";
 import { Form } from "react-final-form";
@@ -36,12 +40,14 @@ import {
   getFormularioSupervisao,
   getRespostasFormularioSupervisao,
   getRespostasNaoSeAplicaFormularioSupervisao,
+  getComentariosFormularioSupervisao,
   exportarPDFRelatorioNotificacao,
 } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { Anexos } from "./components/Anexos";
 import { Cabecalho } from "./components/Cabecalho";
 import { Formulario } from "./components/Formulario";
 import { ModalCancelaPreenchimento } from "./components/ModalCancelaPreenchimento";
+import { ModalComentarios } from "./components/ModalComentarios";
 import { ModalSalvar } from "./components/ModalSalvar";
 import { ModalSalvarRascunho } from "./components/ModalSalvarRascunho";
 import {
@@ -88,6 +94,18 @@ export const NovoRelatorioVisitas = ({
     useState([]);
   const [exibirModalCentralDownloads, setExibirModalCentralDownloads] =
     useState(false);
+  const [comentarios, setComentarios] = useState<
+    ComentarioRelatorioFiscalizacaoInterface[]
+  >([]);
+  const [statusFormulario, setStatusFormulario] = useState<string>();
+  const [itemComentario, setItemComentario] =
+    useState<ItemComentarioRelatorioFiscalizacaoInterface | null>(null);
+
+  const ehCodae = somenteLeitura && usuarioEhCODAEGestaoAlimentacao();
+  const podeAdicionarComentario =
+    ehCodae &&
+    statusFormulario ===
+      STATUS_IMR_FORMULARIO_SUPERVISAO.NUTRIMANIFESTACAO_A_VALIDAR;
 
   const navigate: NavigateFunction = useNavigate();
 
@@ -100,6 +118,7 @@ export const NovoRelatorioVisitas = ({
     const uuid = urlParams.get("uuid");
     if (uuid) {
       const formularioResponse = await getFormularioSupervisao(uuid);
+      setStatusFormulario(formularioResponse.data.status);
       setAnexosIniciais(formularioResponse.data.anexos);
       setNotificacoesIniciais(formularioResponse.data.notificacoes_assinadas);
       setInitialValues({
@@ -118,7 +137,30 @@ export const NovoRelatorioVisitas = ({
 
       setRespostasOcorrencias(respostasResponse.data);
       setRespostasOcorrenciaNaoSeAplica(respostasNaoSeAplica.data);
+
+      if (ehCodae) {
+        const comentariosResponse =
+          await getComentariosFormularioSupervisao(uuid);
+        setComentarios(comentariosResponse?.data ?? []);
+      }
     }
+  };
+
+  const comentariosDoItem = (tipoOcorrencia: string, grupo: number) =>
+    comentarios.filter(
+      (comentario) =>
+        comentario.tipo_ocorrencia === tipoOcorrencia &&
+        comentario.grupo === grupo,
+    );
+
+  const handleComentar = (tipoOcorrencia: string, grupo: number) => {
+    setItemComentario({ tipoOcorrencia, grupo });
+  };
+
+  const handleComentarioSalvo = (
+    comentario: ComentarioRelatorioFiscalizacaoInterface,
+  ) => {
+    setComentarios((comentariosAtuais) => [comentario, ...comentariosAtuais]);
   };
 
   function navigateToPainelRelatorios() {
@@ -407,6 +449,10 @@ export const NovoRelatorioVisitas = ({
                       escolaSelecionada={escolaSelecionada}
                       push={push}
                       somenteLeitura={somenteLeitura}
+                      exibirComentarios={ehCodae}
+                      podeAdicionarComentario={podeAdicionarComentario}
+                      comentarios={comentarios}
+                      onComentar={handleComentar}
                     />
                   )}
                 </Spin>
@@ -506,6 +552,23 @@ export const NovoRelatorioVisitas = ({
                 salvarRascunhoEBaixarNotificacoes={() =>
                   salvarRascunho(form.getState().values, true)
                 }
+              />
+              <ModalComentarios
+                show={!!itemComentario}
+                handleClose={() => setItemComentario(null)}
+                formularioUuid={values?.uuid ?? ""}
+                tipoOcorrencia={itemComentario?.tipoOcorrencia ?? ""}
+                grupo={itemComentario?.grupo ?? 1}
+                podeAdicionarComentario={podeAdicionarComentario}
+                comentarios={
+                  itemComentario
+                    ? comentariosDoItem(
+                        itemComentario.tipoOcorrencia,
+                        itemComentario.grupo,
+                      )
+                    : []
+                }
+                onComentarioSalvo={handleComentarioSalvo}
               />
               {exibirModalCentralDownloads && (
                 <ModalSolicitacaoDownload

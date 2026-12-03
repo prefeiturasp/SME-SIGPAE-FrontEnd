@@ -83,4 +83,8 @@ TextArea.propTypes = {
   contador: PropTypes.number,
   valorInicial: PropTypes.string,
   tooltipText: PropTypes.string,
+  height: PropTypes.string,
+  maxLength: PropTypes.number,
+  inputOnChange: PropTypes.func,
+  dataTestId: PropTypes.string,
 };
