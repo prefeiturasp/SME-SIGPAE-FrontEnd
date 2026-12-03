@@ -21,6 +21,7 @@ const comentario: ComentarioRelatorioFiscalizacaoInterface = {
 const renderizarBotao = ({
   comentarios = [] as Array<ComentarioRelatorioFiscalizacaoInterface>,
   grupo = 1,
+  podeAdicionarComentario = true,
 } = {}) => {
   const onComentar = jest.fn();
   const { container } = render(
@@ -29,6 +30,7 @@ const renderizarBotao = ({
       grupo={grupo}
       comentarios={comentarios}
       onComentar={onComentar}
+      podeAdicionarComentario={podeAdicionarComentario}
     />,
   );
   return { onComentar, container };
@@ -63,6 +65,25 @@ describe("BotaoComentario", () => {
 
     expect(
       screen.getByRole("button", { name: "Comentar" }),
+    ).toBeInTheDocument();
+  });
+
+  it("não exibe Comentar quando não pode adicionar e não há comentários", () => {
+    renderizarBotao({ podeAdicionarComentario: false });
+
+    expect(
+      screen.queryByRole("button", { name: "Comentar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("exibe Comentários para consulta mesmo quando não pode adicionar", () => {
+    renderizarBotao({
+      comentarios: [comentario],
+      podeAdicionarComentario: false,
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Comentários" }),
     ).toBeInTheDocument();
   });
 

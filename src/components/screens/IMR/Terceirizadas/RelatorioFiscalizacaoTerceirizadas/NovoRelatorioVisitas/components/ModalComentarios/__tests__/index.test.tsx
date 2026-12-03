@@ -39,6 +39,7 @@ const comentarioExistente: ComentarioRelatorioFiscalizacaoInterface = {
 };
 
 const renderizarModal = ({
+  podeAdicionarComentario = true,
   show = true,
   comentarios = [] as Array<ComentarioRelatorioFiscalizacaoInterface>,
 } = {}) => {
@@ -52,6 +53,7 @@ const renderizarModal = ({
       formularioUuid={UUID_FORMULARIO}
       tipoOcorrencia={UUID_OCORRENCIA}
       grupo={1}
+      podeAdicionarComentario={podeAdicionarComentario}
       comentarios={comentarios}
       onComentarioSalvo={onComentarioSalvo}
     />,
@@ -123,6 +125,28 @@ describe("ModalComentarios", () => {
     expect(
       screen.queryByRole("button", { name: "Salvar Comentário" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("não permite adicionar comentário fora do status permitido", () => {
+    localStorage.setItem("nome", JSON.stringify("Carolina Bastos"));
+    renderizarModal({
+      comentarios: [comentarioExistente],
+      podeAdicionarComentario: false,
+    });
+
+    expect(
+      screen.getByDisplayValue("Ajustar o uniforme dos manipuladores."),
+    ).toBeDisabled();
+    expect(
+      screen.queryByLabelText(
+        "Informe as correções necessárias no item do relatório:",
+      ),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByRole("button", { name: "Salvar Comentário" }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByText("Carolina Bastos")).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Fechar" })).toBeInTheDocument();
   });
 
   it("volta para o novo comentário ao selecionar o usuário logado", () => {

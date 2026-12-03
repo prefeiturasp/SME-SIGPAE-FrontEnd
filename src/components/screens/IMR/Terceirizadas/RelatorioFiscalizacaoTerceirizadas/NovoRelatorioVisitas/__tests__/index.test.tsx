@@ -1137,6 +1137,16 @@ describe("NovoRelatorioVisitas", () => {
     it("carrega os comentários do relatório para a CODAE no modo somente leitura", async () => {
       localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
       window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
       const comentario = {
         uuid: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
         tipo_ocorrencia: tipoOcorrenciaUuid,
@@ -1169,6 +1179,42 @@ describe("NovoRelatorioVisitas", () => {
           expect.objectContaining({
             comentarios: [comentario],
             exibirComentarios: true,
+            podeAdicionarComentario: true,
+          }),
+        ),
+      );
+    });
+
+    it("não permite adicionar comentário fora do status permitido", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "APROVADO",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+      mockGetComentarios.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: [],
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockFormulario).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            exibirComentarios: true,
+            podeAdicionarComentario: false,
           }),
         ),
       );
