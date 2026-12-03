@@ -11,6 +11,16 @@ export const padronizarTextoMaiusculoSemAcento = (valor) => {
     .replace(/[^A-Z0-9 ]/g, "");
 };
 
+export const CATEGORIA_FLV = "FLV";
+
+export const ehCategoriaSemLote = (categoria, categoriasSemLote) => {
+  if (!categoria) return false;
+  if (Array.isArray(categoriasSemLote) && categoriasSemLote.length > 0) {
+    return categoriasSemLote.includes(categoria);
+  }
+  return categoria === CATEGORIA_FLV;
+};
+
 export const PLACEHOLDER_CATEGORIA = {
   uuid: "",
   nome: "Selecione a Categoria",
@@ -121,24 +131,37 @@ export const quantidadeValida = (valor) => {
   return undefined;
 };
 
-export const montarPayload = (values, anexos = []) => ({
-  categoria: values.categoria,
-  produto: values.produto?.trim(),
-  unidade_medida: values.unidade_medida,
-  tipo_ocorrencia: values.tipo_ocorrencia,
-  motivo: values.motivo,
-  descricao_detalhada: values.descricao_detalhada?.trim(),
-  lotes: (values.lotes || []).map((lote) => ({
-    lote: lote.lote?.trim(),
-    marca: lote.marca?.trim(),
-    data_fabricacao: lote.data_fabricacao,
-    data_validade: lote.data_validade,
-    quantidade_problema_devolucao: converterValorParaDecimal(
-      lote.quantidade_problema_devolucao,
-    ),
-  })),
-  anexos: anexos.map((anexo) => ({
-    nome: anexo.nome,
-    arquivo: anexo.arquivo,
-  })),
-});
+export const montarPayload = (values, anexos = [], semLote = false) => {
+  const categoriaSemLote = semLote || ehCategoriaSemLote(values.categoria);
+  const lotes = categoriaSemLote
+    ? [
+        {
+          quantidade_problema_devolucao: converterValorParaDecimal(
+            values.lotes?.[0]?.quantidade_problema_devolucao,
+          ),
+        },
+      ]
+    : (values.lotes || []).map((lote) => ({
+        lote: lote.lote?.trim(),
+        marca: lote.marca?.trim(),
+        data_fabricacao: lote.data_fabricacao,
+        data_validade: lote.data_validade,
+        quantidade_problema_devolucao: converterValorParaDecimal(
+          lote.quantidade_problema_devolucao,
+        ),
+      }));
+
+  return {
+    categoria: values.categoria,
+    produto: values.produto?.trim(),
+    unidade_medida: values.unidade_medida,
+    tipo_ocorrencia: values.tipo_ocorrencia,
+    motivo: values.motivo,
+    descricao_detalhada: values.descricao_detalhada?.trim(),
+    lotes,
+    anexos: anexos.map((anexo) => ({
+      nome: anexo.nome,
+      arquivo: anexo.arquivo,
+    })),
+  };
+};
