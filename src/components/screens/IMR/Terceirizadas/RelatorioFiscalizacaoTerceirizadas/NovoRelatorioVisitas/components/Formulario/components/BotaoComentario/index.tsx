@@ -1,3 +1,4 @@
+import React from "react";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -10,6 +11,7 @@ type BotaoComentarioType = {
   grupo: number;
   comentarios: Array<ComentarioRelatorioFiscalizacaoInterface>;
   onComentar: (_tipoOcorrencia: string, _grupo: number) => void;
+  podeAdicionarComentario?: boolean;
 };
 
 export const BotaoComentario = ({
@@ -17,12 +19,17 @@ export const BotaoComentario = ({
   grupo,
   comentarios,
   onComentar,
+  podeAdicionarComentario = true,
 }: BotaoComentarioType) => {
   const possuiComentarios = comentarios.some(
     (comentario) =>
       comentario.tipo_ocorrencia === tipoOcorrencia &&
       comentario.grupo === grupo,
   );
+
+  if (!possuiComentarios && !podeAdicionarComentario) {
+    return null;
+  }
 
   return (
     <div className="botao-comentario">

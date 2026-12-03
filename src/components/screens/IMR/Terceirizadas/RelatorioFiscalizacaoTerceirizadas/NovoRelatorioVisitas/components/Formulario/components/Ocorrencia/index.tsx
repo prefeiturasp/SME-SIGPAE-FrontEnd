@@ -23,6 +23,7 @@ type OcorrenciaType = {
   respostasOcorrencias?: Array<RespostaOcorrenciaInterface>;
   somenteLeitura: boolean;
   exibirComentarios?: boolean;
+  podeAdicionarComentario?: boolean;
   comentarios?: Array<ComentarioRelatorioFiscalizacaoInterface>;
   onComentar?: (_tipoOcorrencia: string, _grupo: number) => void;
 };
@@ -37,6 +38,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
     respostasOcorrencias,
     somenteLeitura,
     exibirComentarios = false,
+    podeAdicionarComentario = true,
     comentarios = [],
     onComentar = () => undefined,
   } = props;
@@ -102,6 +104,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
               grupo={indexFieldArray + 1}
               comentarios={comentarios}
               onComentar={onComentar}
+              podeAdicionarComentario={podeAdicionarComentario}
             />
           </div>
         )}
@@ -119,6 +122,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
             grupo={indexFieldArray + 1}
             comentarios={comentarios}
             onComentar={onComentar}
+            podeAdicionarComentario={podeAdicionarComentario}
           />
         )}
       </td>

@@ -25,6 +25,7 @@ type FormularioType = {
   push: (_string) => {};
   somenteLeitura?: boolean;
   exibirComentarios?: boolean;
+  podeAdicionarComentario?: boolean;
   comentarios?: Array<ComentarioRelatorioFiscalizacaoInterface>;
   onComentar?: (_tipoOcorrencia: string, _grupo: number) => void;
 };
@@ -40,6 +41,7 @@ export const Formulario = ({ ...props }: FormularioType) => {
     push,
     somenteLeitura,
     exibirComentarios = false,
+    podeAdicionarComentario = true,
     comentarios = [],
     onComentar = () => undefined,
   } = props;
@@ -311,6 +313,7 @@ export const Formulario = ({ ...props }: FormularioType) => {
                       tipoOcorrencia={tipoOcorrencia}
                       somenteLeitura={somenteLeitura}
                       exibirComentarios={exibirComentarios}
+                      podeAdicionarComentario={podeAdicionarComentario}
                       comentarios={comentarios}
                       onComentar={onComentar}
                     />
@@ -332,6 +335,9 @@ export const Formulario = ({ ...props }: FormularioType) => {
                                 respostasOcorrencias={respostasOcorrencias}
                                 somenteLeitura={somenteLeitura}
                                 exibirComentarios={exibirComentarios}
+                                podeAdicionarComentario={
+                                  podeAdicionarComentario
+                                }
                                 comentarios={comentarios}
                                 onComentar={onComentar}
                               />

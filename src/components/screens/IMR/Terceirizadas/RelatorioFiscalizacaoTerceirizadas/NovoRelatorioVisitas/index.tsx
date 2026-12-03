@@ -26,6 +26,7 @@ import {
   TipoOcorrenciaInterface,
 } from "src/interfaces/imr.interface";
 import { usuarioEhCODAEGestaoAlimentacao } from "src/helpers/utilities";
+import { STATUS_IMR_FORMULARIO_SUPERVISAO } from "src/constants/shared";
 import { ResponseFormularioSupervisaoTiposOcorrenciasInterface } from "src/interfaces/responses.interface";
 import React, { useEffect, useState } from "react";
 import { Form } from "react-final-form";
@@ -96,10 +97,15 @@ export const NovoRelatorioVisitas = ({
   const [comentarios, setComentarios] = useState<
     ComentarioRelatorioFiscalizacaoInterface[]
   >([]);
+  const [statusFormulario, setStatusFormulario] = useState<string>();
   const [itemComentario, setItemComentario] =
     useState<ItemComentarioRelatorioFiscalizacaoInterface | null>(null);
 
-  const podeComentar = somenteLeitura && usuarioEhCODAEGestaoAlimentacao();
+  const ehCodae = somenteLeitura && usuarioEhCODAEGestaoAlimentacao();
+  const podeAdicionarComentario =
+    ehCodae &&
+    statusFormulario ===
+      STATUS_IMR_FORMULARIO_SUPERVISAO.NUTRIMANIFESTACAO_A_VALIDAR;
 
   const navigate: NavigateFunction = useNavigate();
 
@@ -112,6 +118,7 @@ export const NovoRelatorioVisitas = ({
     const uuid = urlParams.get("uuid");
     if (uuid) {
       const formularioResponse = await getFormularioSupervisao(uuid);
+      setStatusFormulario(formularioResponse.data.status);
       setAnexosIniciais(formularioResponse.data.anexos);
       setNotificacoesIniciais(formularioResponse.data.notificacoes_assinadas);
       setInitialValues({
@@ -131,7 +138,7 @@ export const NovoRelatorioVisitas = ({
       setRespostasOcorrencias(respostasResponse.data);
       setRespostasOcorrenciaNaoSeAplica(respostasNaoSeAplica.data);
 
-      if (podeComentar) {
+      if (ehCodae) {
         const comentariosResponse =
           await getComentariosFormularioSupervisao(uuid);
         setComentarios(comentariosResponse?.data ?? []);
@@ -442,7 +449,8 @@ export const NovoRelatorioVisitas = ({
                       escolaSelecionada={escolaSelecionada}
                       push={push}
                       somenteLeitura={somenteLeitura}
-                      exibirComentarios={podeComentar}
+                      exibirComentarios={ehCodae}
+                      podeAdicionarComentario={podeAdicionarComentario}
                       comentarios={comentarios}
                       onComentar={handleComentar}
                     />
@@ -551,6 +559,7 @@ export const NovoRelatorioVisitas = ({
                 formularioUuid={values?.uuid ?? ""}
                 tipoOcorrencia={itemComentario?.tipoOcorrencia ?? ""}
                 grupo={itemComentario?.grupo ?? 1}
+                podeAdicionarComentario={podeAdicionarComentario}
                 comentarios={
                   itemComentario
                     ? comentariosDoItem(

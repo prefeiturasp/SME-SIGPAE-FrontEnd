@@ -23,6 +23,7 @@ type ModalComentariosType = {
   formularioUuid: string;
   tipoOcorrencia: string;
   grupo: number;
+  podeAdicionarComentario?: boolean;
   comentarios: Array<ComentarioRelatorioFiscalizacaoInterface>;
   onComentarioSalvo: (
     _comentario: ComentarioRelatorioFiscalizacaoInterface,
@@ -60,6 +61,7 @@ export const ModalComentarios = ({
   formularioUuid,
   tipoOcorrencia,
   grupo,
+  podeAdicionarComentario = true,
   comentarios,
   onComentarioSalvo,
 }: ModalComentariosType) => {
@@ -73,8 +75,12 @@ export const ModalComentarios = ({
     if (!show) {
       setComentario("");
       setComentarioSelecionado(null);
+      return;
     }
-  }, [show]);
+    if (!podeAdicionarComentario && comentarios.length > 0) {
+      setComentarioSelecionado(comentarios[0]);
+    }
+  }, [show, podeAdicionarComentario, comentarios]);
 
   const salvarComentario = async () => {
     if (salvando) return;
@@ -102,6 +108,10 @@ export const ModalComentarios = ({
   const selecionarComentario = (
     item: ComentarioRelatorioFiscalizacaoInterface,
   ) => {
+    if (!podeAdicionarComentario) {
+      setComentarioSelecionado(item);
+      return;
+    }
     setComentarioSelecionado((selecionado) =>
       selecionado?.uuid === item.uuid ? null : item,
     );
@@ -118,7 +128,7 @@ export const ModalComentarios = ({
         <div className="row">
           <div className="col-5">
             <h5 className="cor-titulo-modal mb-3">Usuário</h5>
-            {nomeUsuarioLogado && (
+            {podeAdicionarComentario && nomeUsuarioLogado && (
               <div
                 className={`col-12 mb-2 cards-usuario pt-2 pb-2 usuario-logado ${
                   usuarioEscrevendoSelecionado ? "historico-ativo" : ""
@@ -232,7 +242,7 @@ export const ModalComentarios = ({
                   </div>
                 </>
               )}
-              {!comentarioSelecionado && (
+              {podeAdicionarComentario && !comentarioSelecionado && (
                 <div className="comentario-form">
                   {nomeUsuarioLogado && (
                     <>
@@ -272,7 +282,7 @@ export const ModalComentarios = ({
           style={BUTTON_STYLE.GREEN}
           onClick={handleClose}
         />
-        {!comentarioSelecionado && (
+        {podeAdicionarComentario && !comentarioSelecionado && (
           <Botao
             className="float-end"
             texto="Salvar Comentário"

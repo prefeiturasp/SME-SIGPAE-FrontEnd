@@ -11,6 +11,7 @@ type OcorrenciaNaoSeAplicaType = {
   tipoOcorrencia: TipoOcorrenciaInterface;
   somenteLeitura: boolean;
   exibirComentarios?: boolean;
+  podeAdicionarComentario?: boolean;
   comentarios?: Array<ComentarioRelatorioFiscalizacaoInterface>;
   onComentar?: (_tipoOcorrencia: string, _grupo: number) => void;
 };
@@ -22,6 +23,7 @@ export const OcorrenciaNaoSeAplica = ({
     tipoOcorrencia,
     somenteLeitura,
     exibirComentarios = false,
+    podeAdicionarComentario = true,
     comentarios = [],
     onComentar = () => undefined,
   } = props;
@@ -42,6 +44,7 @@ export const OcorrenciaNaoSeAplica = ({
             grupo={1}
             comentarios={comentarios}
             onComentar={onComentar}
+            podeAdicionarComentario={podeAdicionarComentario}
           />
         )}
       </td>
