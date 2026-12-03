@@ -8,7 +8,7 @@ export const montarDadosHorarios = (
 ): DadosHorarioAlimentacaoInterface[] =>
   vinculos.flatMap((vinculo) =>
     vinculo.horarios_alimentacao
-      .filter((horario) => !horario.uuid)
+      .filter((horario) => !horario.uuid || vinculo.em_edicao)
       .map((horario) => ({
         periodo_escolar: horario.periodo_escolar,
         tipo_alimentacao: horario.tipo_alimentacao,
