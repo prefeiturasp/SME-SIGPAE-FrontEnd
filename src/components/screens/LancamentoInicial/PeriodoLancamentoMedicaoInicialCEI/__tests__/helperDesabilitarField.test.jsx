@@ -93,6 +93,19 @@ describe("desabilitarField CEI/CEMEI", () => {
       expect(call(a)).toBe(false);
     });
 
+    it("não deve bloquear dezembro de outro ano por ser o mesmo mês do calendário", () => {
+      const a = baseArgs();
+      a.mesAnoConsiderado = new Date(2025, 11, 1);
+      a.mesAnoDefault = new Date(2026, 11, 15);
+      a.dia = 15;
+      a.values = {
+        frequencia__faixa_1__dia_15__categoria_1: "10",
+        matriculados__faixa_1__dia_15__categoria_1: "10",
+        dietas_autorizadas__faixa_1__dia_15__categoria_1: "5",
+      };
+      expect(call(a)).toBe(false);
+    });
+
     it("deve desabilitar quando recreio e fim de semana sem inclusão", () => {
       // cenário: recreio + fim de semana
       const a = baseArgs();
