@@ -14,6 +14,26 @@ interface Propriedades {
   aoFechar: () => void;
 }
 
+const obterIniciais = (nome: string) =>
+  nome
+    .trim()
+    .split(/\s+/)
+    .slice(0, 2)
+    .map((parte) => parte.charAt(0))
+    .join("")
+    .toUpperCase();
+
+const DataHoraRegistro = ({ data }: { data: string | null }) => {
+  const [dia, hora] = data ? data.split(" ") : ["Não informada", ""];
+
+  return (
+    <span className="data-registro">
+      <span>{dia}</span>
+      {hora && <span>{hora}</span>}
+    </span>
+  );
+};
+
 export const ModalHistoricoHorarioDeFornecimentoDeAlimentacao = ({
   exibir,
   historico,
@@ -24,7 +44,7 @@ export const ModalHistoricoHorarioDeFornecimentoDeAlimentacao = ({
     useState<HorarioAlimentacaoInterface | null>(null);
 
   useEffect(() => {
-    setRegistroSelecionado(null);
+    setRegistroSelecionado(historico[0] ?? null);
   }, [exibir, historico]);
 
   return (
@@ -45,8 +65,8 @@ export const ModalHistoricoHorarioDeFornecimentoDeAlimentacao = ({
             Não há informações de histórico disponíveis para estes horários.
           </p>
         ) : (
-          <div className="row g-3">
-            <section className="col-12 col-md-5">
+          <div className="colunas-historico">
+            <section>
               <h2 className="titulo-secao">Usuário</h2>
               <div className="lista-registros">
                 {historico.map((registro) => (
@@ -59,41 +79,53 @@ export const ModalHistoricoHorarioDeFornecimentoDeAlimentacao = ({
                     }
                     onClick={() => setRegistroSelecionado(registro)}
                   >
-                    <strong>{registro.nome_escola}</strong>
-                    <span>{registro.tipo_acao_descricao}</span>
-                    <span>
-                      {registro.data_acao || "Data e hora não informadas"}
+                    <span className="iniciais-ue" aria-hidden="true">
+                      {obterIniciais(registro.nome_escola)}
                     </span>
+                    <span className="resumo-registro">
+                      <strong>{registro.tipo_acao_descricao}</strong>
+                      <span>{registro.nome_escola}</span>
+                    </span>
+                    <DataHoraRegistro data={registro.data_acao} />
                   </button>
                 ))}
               </div>
             </section>
-            <section className="col-12 col-md-7" aria-live="polite">
+            <section aria-live="polite">
               <h2 className="titulo-secao">Ações</h2>
               {registroSelecionado ? (
                 <div className="detalhes-registro">
-                  <h3>{registroSelecionado.tipo_acao_descricao}</h3>
-                  <p>
-                    <strong>Unidade Educacional: </strong>
-                    {registroSelecionado.nome_escola}
-                  </p>
-                  <p>
-                    <strong>Responsável: </strong>
-                    {registroSelecionado.nome_responsavel || "Não informado"}
-                  </p>
-                  <p>
-                    <strong>RF: </strong>
-                    {registroSelecionado.registro_funcional_responsavel ||
-                      "Não informado"}
-                  </p>
-                  <p>
-                    <strong>Perfil: </strong>
-                    {registroSelecionado.perfil_responsavel || "Não informado"}
-                  </p>
-                  <p className="mb-0">
-                    <strong>Data e hora: </strong>
-                    {registroSelecionado.data_acao || "Não informadas"}
-                  </p>
+                  <header className="cabecalho-registro">
+                    <span className="iniciais-ue" aria-hidden="true">
+                      {obterIniciais(registroSelecionado.nome_escola)}
+                    </span>
+                    <span className="nome-ue">
+                      {registroSelecionado.nome_escola}
+                    </span>
+                    <DataHoraRegistro data={registroSelecionado.data_acao} />
+                  </header>
+                  <div className="conteudo-registro">
+                    <h3>{registroSelecionado.tipo_acao_descricao}</h3>
+                    <p>
+                      <strong>Responsável: </strong>
+                      {registroSelecionado.nome_responsavel || "Não informado"}
+                    </p>
+                    <p>
+                      <strong>RF: </strong>
+                      {registroSelecionado.registro_funcional_responsavel ||
+                        "Não informado"}
+                    </p>
+                    <p>
+                      <strong>Perfil: </strong>
+                      {registroSelecionado.perfil_responsavel ||
+                        "Não informado"}
+                    </p>
+                    <p>
+                      <strong>Data: </strong>
+                      {registroSelecionado.data_acao?.split(" ")[0] ||
+                        "Não informada"}
+                    </p>
+                  </div>
                 </div>
               ) : (
                 <p>Selecione um registro para visualizar os detalhes.</p>
@@ -104,6 +136,7 @@ export const ModalHistoricoHorarioDeFornecimentoDeAlimentacao = ({
       </Modal.Body>
       <Modal.Footer>
         <Botao
+          className="botao-fechar"
           texto="Fechar"
           type={BUTTON_TYPE.BUTTON}
           style={BUTTON_STYLE.GREEN}
