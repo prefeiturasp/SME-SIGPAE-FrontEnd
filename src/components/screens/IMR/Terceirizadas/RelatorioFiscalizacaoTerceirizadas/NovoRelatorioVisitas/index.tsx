@@ -41,6 +41,7 @@ import {
   getRespostasFormularioSupervisao,
   getRespostasNaoSeAplicaFormularioSupervisao,
   getComentariosFormularioSupervisao,
+  finalizarAnaliseFormularioSupervisao,
   exportarPDFRelatorioNotificacao,
 } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { Anexos } from "./components/Anexos";
@@ -48,6 +49,7 @@ import { Cabecalho } from "./components/Cabecalho";
 import { Formulario } from "./components/Formulario";
 import { ModalCancelaPreenchimento } from "./components/ModalCancelaPreenchimento";
 import { ModalComentarios } from "./components/ModalComentarios";
+import { ModalFinalizarAnalise } from "./components/ModalFinalizarAnalise";
 import { ModalSalvar } from "./components/ModalSalvar";
 import { ModalSalvarRascunho } from "./components/ModalSalvarRascunho";
 import {
@@ -93,6 +95,9 @@ export const NovoRelatorioVisitas = ({
   const [respostasOcorrenciaNaoSeAplica, setRespostasOcorrenciaNaoSeAplica] =
     useState([]);
   const [exibirModalCentralDownloads, setExibirModalCentralDownloads] =
+    useState(false);
+  const [finalizandoAnalise, setFinalizandoAnalise] = useState(false);
+  const [showModalFinalizarAnalise, setShowModalFinalizarAnalise] =
     useState(false);
   const [comentarios, setComentarios] = useState<
     ComentarioRelatorioFiscalizacaoInterface[]
@@ -394,6 +399,23 @@ export const NovoRelatorioVisitas = ({
     );
   };
 
+  const finalizarAnalise = async (uuid?: string) => {
+    const uuidFormulario =
+      uuid ?? new URLSearchParams(window.location.search).get("uuid");
+    if (!uuidFormulario) return;
+
+    setFinalizandoAnalise(true);
+    const response = await finalizarAnaliseFormularioSupervisao(uuidFormulario);
+    setFinalizandoAnalise(false);
+
+    if (response?.status === HTTP_STATUS.OK) {
+      toastSuccess("Análise finalizada com sucesso!");
+      navigateToPainelRelatorios();
+    } else {
+      toastError("Erro ao finalizar a análise. Tente novamente mais tarde.");
+    }
+  };
+
   return (
     <div className="card novo-relatorio-visitas mt-3">
       <div className="card-body">
@@ -523,6 +545,16 @@ export const NovoRelatorioVisitas = ({
                       }}
                       style={BUTTON_STYLE.GREEN_OUTLINE}
                     />
+                    {podeAdicionarComentario && (
+                      <Botao
+                        texto="Finalizar Análise"
+                        className="ms-3"
+                        disabled={finalizandoAnalise}
+                        onClick={() => setShowModalFinalizarAnalise(true)}
+                        type={BUTTON_TYPE.BUTTON}
+                        style={BUTTON_STYLE.GREEN}
+                      />
+                    )}
                   </div>
                 </div>
               )}
@@ -569,6 +601,12 @@ export const NovoRelatorioVisitas = ({
                     : []
                 }
                 onComentarioSalvo={handleComentarioSalvo}
+              />
+              <ModalFinalizarAnalise
+                show={showModalFinalizarAnalise}
+                handleClose={() => setShowModalFinalizarAnalise(false)}
+                finalizar={() => finalizarAnalise(form.getState().values.uuid)}
+                finalizando={finalizandoAnalise}
               />
               {exibirModalCentralDownloads && (
                 <ModalSolicitacaoDownload
