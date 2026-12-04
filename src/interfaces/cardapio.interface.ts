@@ -42,3 +42,18 @@ export interface VinculoHorariosPeriodoInterface {
   horarios_alimentacao: HorarioAlimentacaoFormularioInterface[];
   horarios_originais?: HorarioAlimentacaoFormularioInterface[];
 }
+
+export interface HorarioAlimentacaoInterface {
+  uuid?: string | null;
+  tipo_acao: "PRIMEIRO_CADASTRO" | "ULTIMA_ALTERACAO";
+  tipo_acao_descricao: string;
+  nome_escola: string;
+  nome_responsavel: string;
+  perfil_responsavel: string;
+  registro_funcional_responsavel: string;
+  data_acao: string | null;
+}
+
+export interface RespostaHistoricoHorariosAlimentacaoInterface {
+  results: HorarioAlimentacaoInterface[];
+}
