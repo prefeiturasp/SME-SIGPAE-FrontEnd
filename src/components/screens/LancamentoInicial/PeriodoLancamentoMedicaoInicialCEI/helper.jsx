@@ -2222,6 +2222,7 @@ const existeDietaTipoAEnteralOuAminoacidos = (
 const filtrarCategoriasEmeiOuProgramas = (
   response_categorias_medicao,
   logQtdDietasAutorizadasEmeiDaCemei,
+  tiposAlimentacaoInclusaoContinua,
 ) => {
   response_categorias_medicao = response_categorias_medicao.data.filter(
     (categoria) => {
@@ -2229,7 +2230,19 @@ const filtrarCategoriasEmeiOuProgramas = (
     },
   );
 
-  if (!existeDietaTipoA(logQtdDietasAutorizadasEmeiDaCemei)) {
+  const temInclusaoLanche =
+    !!tiposAlimentacaoInclusaoContinua &&
+    (tiposAlimentacaoInclusaoContinua.includes("lanche") ||
+      tiposAlimentacaoInclusaoContinua.includes("lanche_4h"));
+  const temInclusaoLancheOuRefeicao =
+    temInclusaoLanche ||
+    (!!tiposAlimentacaoInclusaoContinua &&
+      tiposAlimentacaoInclusaoContinua.includes("refeicao"));
+
+  if (
+    !existeDietaTipoA(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLanche)
+  ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
         return categoria.nome !== "DIETA ESPECIAL - TIPO A";
@@ -2237,7 +2250,10 @@ const filtrarCategoriasEmeiOuProgramas = (
     );
   }
 
-  if (!existeDietaTipoB(logQtdDietasAutorizadasEmeiDaCemei)) {
+  if (
+    !existeDietaTipoB(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLanche)
+  ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
         return categoria.nome !== "DIETA ESPECIAL - TIPO B";
@@ -2246,7 +2262,8 @@ const filtrarCategoriasEmeiOuProgramas = (
   }
 
   if (
-    !existeDietaTipoAEnteralOuAminoacidos(logQtdDietasAutorizadasEmeiDaCemei)
+    !existeDietaTipoAEnteralOuAminoacidos(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLancheOuRefeicao)
   ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
@@ -2314,11 +2331,15 @@ export const categoriasParaExibir = (
   response_log_dietas_autorizadas_cei,
   ehSolicitacoesAlimentacaoLocation,
   logQtdDietasAutorizadasEmeiDaCemei,
+  tiposAlimentacaoInclusaoContinua,
 ) => {
   if (ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) {
     return filtrarCategoriasEmeiOuProgramas(
       response_categorias_medicao,
       logQtdDietasAutorizadasEmeiDaCemei,
+      ehProgramasEProjetosLocation
+        ? tiposAlimentacaoInclusaoContinua
+        : undefined,
     );
   }
   if (ehSolicitacoesAlimentacaoLocation) {
