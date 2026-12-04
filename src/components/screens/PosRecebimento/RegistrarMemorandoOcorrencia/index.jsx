@@ -1,4 +1,10 @@
-import React, { useEffect, useMemo, useRef, useState } from "react";
+import React, {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+} from "react";
 import { Spin, Tooltip } from "antd";
 import arrayMutators from "final-form-arrays";
 import { Field, Form } from "react-final-form";
@@ -30,6 +36,7 @@ import { getUnidadesDeMedidaLogistica } from "src/services/cronograma.service";
 import {
   calcularQuantidadeTotal,
   criarLote,
+  ehCategoriaSemLote,
   indicesLotesDuplicados,
   loteEstaCompleto,
   mapearOpcoes,
@@ -57,6 +64,8 @@ const LimparCamposDependentes = ({
   tipoOcorrencia,
   motivo,
   motivosQueExigemDescricao,
+  semLote,
+  onEntrarModoSemLote,
   form,
 }) => {
   const anterior = useRef({ categoria, tipoOcorrencia, motivo });
@@ -65,6 +74,15 @@ const LimparCamposDependentes = ({
       form.change("tipo_ocorrencia", undefined);
       form.change("motivo", undefined);
       form.change("descricao_detalhada", undefined);
+      if (semLote) {
+        const lotesAtuais = form.getState().values.lotes || [];
+        const quantidadeAtual =
+          lotesAtuais[0]?.quantidade_problema_devolucao ?? "0";
+        form.change("lotes", [
+          { ...criarLote(), quantidade_problema_devolucao: quantidadeAtual },
+        ]);
+        onEntrarModoSemLote?.();
+      }
     } else if (anterior.current.tipoOcorrencia !== tipoOcorrencia) {
       form.change("motivo", undefined);
       form.change("descricao_detalhada", undefined);
@@ -75,7 +93,15 @@ const LimparCamposDependentes = ({
       form.change("descricao_detalhada", undefined);
     }
     anterior.current = { categoria, tipoOcorrencia, motivo };
-  }, [categoria, tipoOcorrencia, motivo, motivosQueExigemDescricao, form]);
+  }, [
+    categoria,
+    tipoOcorrencia,
+    motivo,
+    motivosQueExigemDescricao,
+    semLote,
+    onEntrarModoSemLote,
+    form,
+  ]);
   return null;
 };
 
@@ -96,6 +122,7 @@ const RegistrarMemorandoOcorrencia = () => {
     motivos_que_exigem_descricao: [],
     tipos_que_exigem_quantidade_minima: [],
     quantidade_minima_retirada_kg: 0,
+    categorias_sem_lote: [],
   });
   const [anexos, setAnexos] = useState([]);
 
@@ -140,11 +167,20 @@ const RegistrarMemorandoOcorrencia = () => {
   const voltarParaListagem = () =>
     navigate(`/${POS_RECEBIMENTO}/${MEMORANDO_OCORRENCIAS}`);
 
+  const handleEntrarModoSemLote = useCallback(
+    () => setLoteParaExcluir(null),
+    [],
+  );
+
   const enviar = async (values) => {
     try {
       setCarregando(true);
+      const semLote = ehCategoriaSemLote(
+        values.categoria,
+        opcoesMemorando.categorias_sem_lote,
+      );
       const response = await cadastraMemorandoOcorrencia(
-        montarPayload(values, anexos),
+        montarPayload(values, anexos, semLote),
       );
 
       if (response.status === 201) {
@@ -176,7 +212,13 @@ const RegistrarMemorandoOcorrencia = () => {
             initialValues={valoresIniciais}
             mutators={{ ...arrayMutators }}
             render={({ handleSubmit, values, errors, form }) => {
-              const indicesDuplicados = indicesLotesDuplicados(values.lotes);
+              const semLote = ehCategoriaSemLote(
+                values.categoria,
+                opcoesMemorando.categorias_sem_lote,
+              );
+              const indicesDuplicados = semLote
+                ? new Set()
+                : indicesLotesDuplicados(values.lotes);
               const temDuplicados = indicesDuplicados.size > 0;
               const quantidadeTotal = calcularQuantidadeTotal(values.lotes);
               const abreviacaoUnidade =
@@ -188,8 +230,13 @@ const RegistrarMemorandoOcorrencia = () => {
                   values.tipo_ocorrencia,
                 ) && abreviacaoUnidade.toLowerCase() === "kg";
               const abaixoDoMinimo =
+                !semLote &&
                 exigeQuantidadeMinima &&
                 quantidadeTotal < opcoesMemorando.quantidade_minima_retirada_kg;
+              const exigeDescricao =
+                opcoesMemorando.motivos_que_exigem_descricao.includes(
+                  values.motivo,
+                );
               return (
                 <form onSubmit={handleSubmit}>
                   <LimparCamposDependentes
@@ -199,6 +246,8 @@ const RegistrarMemorandoOcorrencia = () => {
                     motivosQueExigemDescricao={
                       opcoesMemorando.motivos_que_exigem_descricao
                     }
+                    semLote={semLote}
+                    onEntrarModoSemLote={handleEntrarModoSemLote}
                     form={form}
                   />
                   <ModalGenerico
@@ -243,6 +292,36 @@ const RegistrarMemorandoOcorrencia = () => {
 
                   <FieldArray name="lotes">
                     {({ fields }) => {
+                      if (semLote) {
+                        return (
+                          <div className="row mt-3">
+                            <div className="col-4">
+                              <Field
+                                component={InputText}
+                                name="lotes[0].quantidade_problema_devolucao"
+                                label="Quantidade com Problema / Devolução"
+                                placeholder="0"
+                                required
+                                validate={quantidadeValida}
+                                agrupadorMilharComDecimal
+                                dataTestId="quantidade-0"
+                              />
+                            </div>
+                            <div className="col-4">
+                              <Field
+                                component={Select}
+                                name="unidade_medida"
+                                label="Unidade de Medida"
+                                options={opcoesUnidadeMedida}
+                                required
+                                validate={required}
+                                dataTestId="unidade-medida"
+                              />
+                            </div>
+                          </div>
+                        );
+                      }
+
                       const abreviacaoUnidadeMedida =
                         opcoesUnidadeMedida.find(
                           (opcao) => opcao.uuid === values.unidade_medida,
@@ -426,6 +505,7 @@ const RegistrarMemorandoOcorrencia = () => {
                           opcoesMotivoMapeadas,
                           opcoesMemorando.motivos_por_categoria_e_tipo,
                         )}
+                        naoDesabilitarPrimeiraOpcao
                         disabled={!values.categoria || !values.tipo_ocorrencia}
                         required
                         validate={required}
@@ -434,66 +514,69 @@ const RegistrarMemorandoOcorrencia = () => {
                     </div>
                   </div>
 
-                  <div className="row mt-3">
-                    {opcoesMemorando.motivos_que_exigem_descricao.includes(
-                      values.motivo,
-                    ) && (
-                      <div className="col-8">
-                        <Field
-                          component={TextArea}
-                          name="descricao_detalhada"
-                          label="Descreva detalhadamente o Motivo / Justificativa da Ocorrência"
-                          placeholder="Digite aqui a descrição detalhada do motivo / justificativa da ocorrência"
-                          required
-                          validate={required}
-                          dataTestId="descricao-detalhada"
-                        />
-                      </div>
-                    )}
-                    <div
-                      className={`col-4 ${
-                        abaixoDoMinimo ? "quantidade-total-com-erro" : ""
-                      }`}
-                    >
-                      <InputText
-                        label="Quantidade Total com Problema / Devolução"
-                        disabled
-                        valorInicial={formataMilharDecimal(quantidadeTotal)}
-                        suffix={abreviacaoUnidade}
-                        dataTestId="quantidade-total"
-                      />
-                      {abaixoDoMinimo && (
+                  {(exigeDescricao || !semLote) && (
+                    <div className="row mt-3">
+                      {exigeDescricao && (
+                        <div className={semLote ? "col-12" : "col-8"}>
+                          <Field
+                            component={TextArea}
+                            name="descricao_detalhada"
+                            label="Descreva detalhadamente o Motivo / Justificativa da Ocorrência"
+                            placeholder="Digite aqui a descrição detalhada do motivo / justificativa da ocorrência"
+                            required
+                            validate={required}
+                            dataTestId="descricao-detalhada"
+                          />
+                        </div>
+                      )}
+                      {!semLote && (
                         <div
-                          className="erro-quantidade-minima"
-                          data-testid="erro-quantidade-minima"
+                          className={`col-4 ${
+                            abaixoDoMinimo ? "quantidade-total-com-erro" : ""
+                          }`}
                         >
-                          Quantidade mínima para retirada é de 10 kg
+                          <InputText
+                            label="Quantidade Total com Problema / Devolução"
+                            disabled
+                            valorInicial={formataMilharDecimal(quantidadeTotal)}
+                            suffix={abreviacaoUnidade}
+                            dataTestId="quantidade-total"
+                          />
+                          {abaixoDoMinimo && (
+                            <div
+                              className="erro-quantidade-minima"
+                              data-testid="erro-quantidade-minima"
+                            >
+                              Quantidade mínima para retirada é de 10 kg
+                            </div>
+                          )}
                         </div>
                       )}
                     </div>
-                  </div>
+                  )}
 
-                  {opcoesMemorando.tipos_que_exigem_quantidade_minima.includes(
-                    values.tipo_ocorrencia,
-                  ) && (
-                    <div className="row mt-3">
-                      <div className="col-12">
-                        <div
-                          className="alerta-quantidade-minima"
-                          data-testid="alerta-quantidade-minima"
-                        >
-                          <i className="fas fa-exclamation-triangle" />
-                          <span>
-                            A quantidade mínima para retirada de não perecíveis
-                            é de 10 kg. Quantidades inferiores da indicada,
-                            solicitamos entrar em contato com o cogestor ou
-                            Setor de Alimentação da DRE para maiores
-                            esclarecimentos e orientações.
-                          </span>
+                  {!semLote &&
+                    opcoesMemorando.tipos_que_exigem_quantidade_minima.includes(
+                      values.tipo_ocorrencia,
+                    ) && (
+                      <div className="row mt-3">
+                        <div className="col-12">
+                          <div
+                            className="alerta-quantidade-minima"
+                            data-testid="alerta-quantidade-minima"
+                          >
+                            <i className="fas fa-exclamation-triangle" />
+                            <span>
+                              A quantidade mínima para retirada de não
+                              perecíveis é de 10 kg. Quantidades inferiores da
+                              indicada, solicitamos entrar em contato com o
+                              cogestor ou Setor de Alimentação da DRE para
+                              maiores esclarecimentos e orientações.
+                            </span>
+                          </div>
                         </div>
                       </div>
-                    </div>
-                  )}
+                    )}
 
                   <div className="row mt-4">
                     <p className="head-green">

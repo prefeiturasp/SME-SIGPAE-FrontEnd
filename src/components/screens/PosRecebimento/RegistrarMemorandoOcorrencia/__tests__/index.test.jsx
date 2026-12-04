@@ -24,12 +24,67 @@ jest.mock("src/components/Shareable/Toast/dialogs");
 
 const URL_UNIDADES = "/unidades-medida-logistica/lista-nomes-abreviacoes/";
 const URL_OPCOES = "/pos-recebimento/memorandos-ocorrencia/opcoes/";
+const URL_CADASTRO = "/pos-recebimento/memorandos-ocorrencia/";
 
 const UUID_KG = "9fec9127-c22f-49c5-b8f4-633039bc6b7f";
 const UUID_GRAMA = "757d6fb9-bfc7-47fe-84ca-4cc5ef952c72";
 
 const TIPO_RETIRADA = "RETIRADA_IMPROPRIO_CONSUMO";
 const TIPO_OUTRO = "RECLAMACAO_QUALIDADE";
+const MOTIVO_CARACTERISTICAS_ALTERADAS = "CARACTERISTICAS_ALTERADAS";
+const LABEL_CARACTERISTICAS_ALTERADAS =
+  "COM CARACTERÍSTICAS ALTERADAS - ESPECIFICAR NO CAMPO ABAIXO";
+
+const mockOpcoesFlv = {
+  categorias: [
+    { valor: "NAO_PERECIVEIS", label: "Não Perecíveis" },
+    {
+      valor: "PERECIVEIS_RESFRIADOS_CONGELADOS",
+      label: "Perecíveis - Resfriados e Congelados",
+    },
+    { valor: "FLV", label: "FLV" },
+    { valor: "LEVE_LEITE", label: "Leve Leite" },
+  ],
+  tipos_ocorrencia: [
+    { valor: TIPO_OUTRO, label: "Reclamação de Qualidade" },
+    {
+      valor: TIPO_RETIRADA,
+      label: "Retirada de Alimento Impróprio para o Consumo",
+    },
+    {
+      valor: "DEVOLUCAO_ALIMENTO_PROPRIO",
+      label: "Devolução de Alimento Próprio para o Consumo",
+    },
+  ],
+  motivos: [
+    {
+      valor: MOTIVO_CARACTERISTICAS_ALTERADAS,
+      label: LABEL_CARACTERISTICAS_ALTERADAS,
+    },
+    {
+      valor: "OUTROS",
+      label: "OUTROS - ESPECIFICAR NO CAMPO ABAIXO",
+    },
+  ],
+  tipos_por_categoria: {
+    NAO_PERECIVEIS: [TIPO_OUTRO, TIPO_RETIRADA, "DEVOLUCAO_ALIMENTO_PROPRIO"],
+    PERECIVEIS_RESFRIADOS_CONGELADOS: [TIPO_OUTRO],
+    FLV: [TIPO_OUTRO],
+    LEVE_LEITE: [TIPO_OUTRO, TIPO_RETIRADA, "DEVOLUCAO_ALIMENTO_PROPRIO"],
+  },
+  motivos_por_categoria_e_tipo: {
+    FLV: {
+      [TIPO_OUTRO]: [MOTIVO_CARACTERISTICAS_ALTERADAS],
+    },
+    NAO_PERECIVEIS: {
+      [TIPO_OUTRO]: ["OUTROS"],
+    },
+  },
+  motivos_que_exigem_descricao: [MOTIVO_CARACTERISTICAS_ALTERADAS, "OUTROS"],
+  tipos_que_exigem_quantidade_minima: [TIPO_RETIRADA],
+  quantidade_minima_retirada_kg: 10,
+  categorias_sem_lote: ["FLV"],
+};
 
 const mockOpcoesComRetirada = {
   categorias: [{ valor: "NAO_PERECIVEIS", label: "Não Perecíveis" }],
@@ -356,6 +411,222 @@ describe("RegistrarMemorandoOcorrencia", () => {
       expect(
         screen.queryByTestId("erro-quantidade-minima"),
       ).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Categoria FLV (História 161118)", () => {
+    const setupFlv = async () => {
+      mock.onGet(URL_OPCOES).reply(200, mockOpcoesFlv);
+      await setup();
+      await waitFor(() => {
+        const categoriaSelect = screen
+          .getByTestId("categoria")
+          .querySelector("select");
+        expect(
+          categoriaSelect.querySelector('option[value="FLV"]'),
+        ).toBeTruthy();
+      });
+    };
+
+    it("exibe apenas os campos de FLV e oculta lote, marca, datas, quantidade total e botão de adicionar lote", async () => {
+      await setupFlv();
+      selecionar("categoria", "FLV");
+
+      expect(screen.getByText("Dados do Produto")).toBeInTheDocument();
+      expect(screen.getByText("Dados da Ocorrência")).toBeInTheDocument();
+      expect(screen.getByTestId("categoria")).toBeInTheDocument();
+      expect(
+        screen.getByPlaceholderText("Digite aqui o Nome do Produto"),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("quantidade-0")).toBeInTheDocument();
+      expect(screen.getByTestId("unidade-medida")).toBeInTheDocument();
+
+      expect(screen.queryByTestId("lote-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("marca-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("data-fabricacao-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("data-validade-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("quantidade-total")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("adicionar-lote")).not.toBeInTheDocument();
+    });
+
+    it("aplica padronização automática de escrita no campo Produto para FLV", async () => {
+      await setupFlv();
+      selecionar("categoria", "FLV");
+
+      fireEvent.change(screen.getByTestId("produto"), {
+        target: { value: "Maçã-fuji orgânica!" },
+      });
+
+      expect(screen.getByTestId("produto")).toHaveValue("MACA FUJI ORGANICA");
+    });
+
+    it("habilita Tipo de Ocorrência apenas com Reclamação de Qualidade e Motivo com Características Alteradas", async () => {
+      await setupFlv();
+
+      const selectTipo = screen
+        .getByTestId("tipo-ocorrencia")
+        .querySelector("select");
+      const selectMotivo = screen.getByTestId("motivo").querySelector("select");
+      expect(selectTipo).toBeDisabled();
+      expect(selectMotivo).toBeDisabled();
+
+      selecionar("categoria", "FLV");
+      expect(selectTipo).not.toBeDisabled();
+      expect(selectMotivo).toBeDisabled();
+
+      const opcoesTipo = Array.from(selectTipo.querySelectorAll("option")).map(
+        (opt) => opt.textContent,
+      );
+      expect(opcoesTipo).toEqual([
+        "Selecione o Tipo de Ocorrência",
+        "Reclamação de Qualidade",
+      ]);
+
+      selecionar("tipo-ocorrencia", TIPO_OUTRO);
+      expect(selectMotivo).not.toBeDisabled();
+
+      const opcoesMotivo = Array.from(
+        selectMotivo.querySelectorAll("option"),
+      ).map((opt) => opt.textContent);
+      expect(opcoesMotivo).toEqual([
+        "Selecione o Motivo / Justificativa",
+        LABEL_CARACTERISTICAS_ALTERADAS,
+      ]);
+    });
+
+    it("exibe descrição detalhada obrigatória em col-12 para FLV e limpa ao remover seleção do motivo", async () => {
+      await setupFlv();
+      selecionar("categoria", "FLV");
+      selecionar("tipo-ocorrencia", TIPO_OUTRO);
+
+      expect(
+        screen.queryByTestId("descricao-detalhada"),
+      ).not.toBeInTheDocument();
+
+      const placeholderMotivo = screen
+        .getByTestId("motivo")
+        .querySelector('option[value=""]');
+      expect(placeholderMotivo).not.toBeDisabled();
+
+      selecionar("motivo", MOTIVO_CARACTERISTICAS_ALTERADAS);
+
+      const campoDescricao = await screen.findByTestId("descricao-detalhada");
+      expect(campoDescricao).toHaveAttribute(
+        "placeholder",
+        "Digite aqui a descrição detalhada do motivo / justificativa da ocorrência",
+      );
+      expect(campoDescricao.closest(".col-12")).toBeInTheDocument();
+
+      fireEvent.change(campoDescricao, {
+        target: { value: "Alimento amassado e com odor alterado." },
+      });
+      expect(campoDescricao).toHaveValue(
+        "Alimento amassado e com odor alterado.",
+      );
+
+      selecionar("motivo", "");
+      await waitFor(() => {
+        expect(
+          screen.queryByTestId("descricao-detalhada"),
+        ).not.toBeInTheDocument();
+      });
+
+      selecionar("motivo", MOTIVO_CARACTERISTICAS_ALTERADAS);
+      expect(await screen.findByTestId("descricao-detalhada")).toHaveValue("");
+    });
+
+    it("ao alternar para FLV aproveita a quantidade do primeiro lote, remove lotes extras e limpa lote/marca/datas", async () => {
+      await setupFlv();
+      selecionar("categoria", "NAO_PERECIVEIS");
+      preencherLote(0);
+      fireEvent.change(screen.getByTestId("quantidade-0"), {
+        target: { value: "25,5" },
+      });
+      selecionar("unidade-medida", UUID_KG);
+      fireEvent.click(screen.getByTestId("adicionar-lote"));
+      expect(screen.getByTestId("lote-1")).toBeInTheDocument();
+
+      selecionar("categoria", "FLV");
+
+      await waitFor(() => {
+        expect(screen.queryByTestId("lote-0")).not.toBeInTheDocument();
+      });
+      expect(screen.getByTestId("quantidade-0")).toHaveValue("25,5");
+
+      selecionar("categoria", "NAO_PERECIVEIS");
+
+      expect(await screen.findByTestId("lote-0")).toHaveValue("");
+      expect(screen.getByTestId("marca-0")).toHaveValue("");
+      expect(screen.getByTestId("quantidade-0")).toHaveValue("25,5");
+      expect(screen.queryByTestId("lote-1")).not.toBeInTheDocument();
+    });
+
+    it("mantém anexos, texto de responsabilidade, botões e envia payload FLV sem campos de lote", async () => {
+      let payloadEnviado = null;
+      mock.onPost(URL_CADASTRO).reply((config) => {
+        payloadEnviado = JSON.parse(config.data);
+        return [201, { uuid: "novo-uuid" }];
+      });
+
+      await setupFlv();
+      selecionar("categoria", "FLV");
+      fireEvent.change(screen.getByTestId("produto"), {
+        target: { value: "TOMATE" },
+      });
+      fireEvent.change(screen.getByTestId("quantidade-0"), {
+        target: { value: "12,5" },
+      });
+      selecionar("unidade-medida", UUID_KG);
+      selecionar("tipo-ocorrencia", TIPO_OUTRO);
+      selecionar("motivo", MOTIVO_CARACTERISTICAS_ALTERADAS);
+      fireEvent.change(await screen.findByTestId("descricao-detalhada"), {
+        target: { value: "Tomates muito maduros" },
+      });
+
+      expect(
+        screen.getByText(/responsabilidade do Diretor/i),
+      ).toBeInTheDocument();
+      expect(screen.getByTestId("cancelar")).toBeInTheDocument();
+      expect(screen.getByTestId("salvar-ocorrencia")).toBeDisabled();
+
+      const arquivo = new File(["img"], "tomate.png", { type: "image/png" });
+      fireEvent.change(screen.getByTestId("anexos"), {
+        target: { files: [arquivo] },
+      });
+
+      await waitFor(() => {
+        expect(screen.getByTestId("salvar-ocorrencia")).not.toBeDisabled();
+      });
+
+      await act(async () => {
+        fireEvent.click(screen.getByTestId("salvar-ocorrencia"));
+      });
+
+      await waitFor(() => {
+        expect(payloadEnviado).not.toBeNull();
+      });
+      expect(payloadEnviado).toEqual({
+        categoria: "FLV",
+        produto: "TOMATE",
+        unidade_medida: UUID_KG,
+        tipo_ocorrencia: TIPO_OUTRO,
+        motivo: MOTIVO_CARACTERISTICAS_ALTERADAS,
+        descricao_detalhada: "Tomates muito maduros",
+        lotes: [{ quantidade_problema_devolucao: "12.50" }],
+        anexos: [
+          {
+            nome: "tomate.png",
+            arquivo: expect.any(String),
+          },
+        ],
+      });
+      expect(payloadEnviado.lotes[0]).not.toHaveProperty("lote");
+      expect(payloadEnviado.lotes[0]).not.toHaveProperty("marca");
+      expect(payloadEnviado.lotes[0]).not.toHaveProperty("data_fabricacao");
+      expect(payloadEnviado.lotes[0]).not.toHaveProperty("data_validade");
+      expect(mockNavigate).toHaveBeenCalledWith(
+        "/pos-recebimento/memorando-ocorrencias",
+      );
     });
   });
 });
