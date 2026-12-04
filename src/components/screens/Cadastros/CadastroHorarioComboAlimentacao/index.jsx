@@ -317,10 +317,8 @@ class CadastroHorarioComboAlimentacao extends Component {
       (vinculo) => vinculo.horarios_alimentacao,
     );
     const emEdicao = vinculosDeHorarios.some((vinculo) => vinculo.em_edicao);
-    const exibirHistorico =
-      !emEdicao &&
-      horarios.length > 0 &&
-      horarios.every((horario) => Boolean(horario.uuid));
+    const exibirHistorico = horarios.some((horario) => Boolean(horario.uuid));
+    const exibirSalvar = emEdicao || horarios.some((horario) => !horario.uuid);
 
     return (
       <form
@@ -331,17 +329,27 @@ class CadastroHorarioComboAlimentacao extends Component {
           <div className="cabecalho-periodos">
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
-              <Botao
-                texto={exibirHistorico ? "Histórico" : "Salvar"}
-                disabled={
-                  salvando ||
-                  this.state.carregandoHistorico ||
-                  (!exibirHistorico && !this.horariosValidos())
-                }
-                type={exibirHistorico ? BUTTON_TYPE.BUTTON : BUTTON_TYPE.SUBMIT}
-                style={BUTTON_STYLE.GREEN_OUTLINE}
-                onClick={exibirHistorico ? this.abrirHistorico : undefined}
-              />
+              {exibirHistorico && (
+                <Botao
+                  texto="Histórico"
+                  disabled={salvando || this.state.carregandoHistorico}
+                  type={BUTTON_TYPE.BUTTON}
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                  onClick={this.abrirHistorico}
+                />
+              )}
+              {exibirSalvar && (
+                <Botao
+                  texto="Salvar"
+                  disabled={
+                    salvando ||
+                    this.state.carregandoHistorico ||
+                    !this.horariosValidos()
+                  }
+                  type={BUTTON_TYPE.SUBMIT}
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                />
+              )}
             </section>
           </div>
           {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
