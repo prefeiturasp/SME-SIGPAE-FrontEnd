@@ -12,7 +12,10 @@ import {
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
 import { getError } from "src/helpers/utilities";
-import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
+import {
+  salvarHorariosAlimentacao,
+  obterHistoricoHorariosAlimentacao,
+} from "src/services/cadastroTipoAlimentacao.service";
 import { todosOsCamposValidos } from "./helpers/helper";
 import { montarDadosHorarios } from "./helpers/horariosAlimentacao";
 import { CartaoPeriodo } from "./components/CartaoPeriodo";
@@ -28,6 +31,9 @@ class CadastroHorarioComboAlimentacao extends Component {
       exibirModalConfirmacao: false,
       exibirModalEdicao: false,
       periodoParaEdicao: null,
+      historico: [],
+      carregandoHistorico: false,
+      exibirModalHistorico: false,
     };
   }
 
@@ -40,6 +46,19 @@ class CadastroHorarioComboAlimentacao extends Component {
       });
     }
   }
+
+  abrirHistorico = async () => {
+    if (this.state.carregarHistorico) return;
+    this.setState({ carregarHistorico: true });
+    try {
+      const resposta = await obterHistoricoHorariosAlimentacao();
+      this.setState({ historico: resposta.data, exibirModalHistorico: true });
+    } catch (erro) {
+      toastError(erro.message);
+    } finally {
+      this.setState({ carregarHistorico: false });
+    }
+  };
 
   atualizarHorario = (indicePeriodo, indiceHorario, campo, valor) => {
     this.setState(({ vinculosDeHorarios }) => ({
@@ -300,10 +319,13 @@ class CadastroHorarioComboAlimentacao extends Component {
               <Botao
                 texto={exibirHistorico ? "Histórico" : "Salvar"}
                 disabled={
-                  exibirHistorico || salvando || !this.horariosValidos()
+                  salvando ||
+                  this.state.carregandoHistorico ||
+                  (!exibirHistorico && !this.horariosValidos())
                 }
                 type={exibirHistorico ? BUTTON_TYPE.BUTTON : BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
+                onClick={exibirHistorico ? this.abrirHistorico : undefined}
               />
             </section>
           </div>
