@@ -1,4 +1,10 @@
-import { format, parse, isSameYear, isWithinInterval, isValid } from "date-fns";
+import {
+  format,
+  parse,
+  isWithinInterval,
+  isValid,
+  isSameMonth,
+} from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
 import HTTP_STATUS from "http-status-codes";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
@@ -517,7 +523,7 @@ const desabilitarSolicitacoesDoDia = (
   validacaoDiaLetivoLancheEmergencial,
   validacaoSemana,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   values,
@@ -545,7 +551,7 @@ const desabilitarSolicitacoesDoDia = (
       !validacaoDiaLetivoLancheEmergencial(dia) &&
       rowName === "lanche_emergencial") ||
     validacaoSemana(dia) ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, mesConsiderado)) ||
     ["Mês anterior", "Mês posterior"].includes(
@@ -570,7 +576,7 @@ const desabilitarCampoEtec = (
   values,
   validacaoSemana,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
 ) => {
@@ -632,7 +638,7 @@ const desabilitarCampoEtec = (
     rowName === "numero_de_alunos" ||
     !temNumeroDeAlunosEtecNoDia ||
     (inclusao.length && !inclusao[0].alimentacoes.includes(rowName)) ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, mesConsiderado))
   );
@@ -739,7 +745,7 @@ const desabilitarProgramasSemInclusao = (
   categoria,
   categoriasDeMedicao,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   inclusoesAutorizadas,
@@ -762,7 +768,7 @@ const desabilitarProgramasSemInclusao = (
         categoriasDeMedicao.find((cat) => cat.nome === "ALIMENTAÇÃO").id
       }`
     ] ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, mesConsiderado)) ||
     validaAlimentacoesEDietasEscolaSemAlunosRegulares(
@@ -787,7 +793,7 @@ const desabilitarProgramasEProjetos = (
   location,
   categoriasDeMedicao,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   inclusoesAutorizadas,
@@ -817,7 +823,7 @@ const desabilitarProgramasEProjetos = (
     categoria,
     categoriasDeMedicao,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     inclusoesAutorizadas,
@@ -831,7 +837,7 @@ const desabilitarRecreioNasFerias = (
   validacaoSemana,
   validacaoDiaLetivoCalendario,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   nomeCategoria,
@@ -846,16 +852,13 @@ const desabilitarRecreioNasFerias = (
     feriadosNoMes.includes(dia) ||
     validacaoSemana(dia) ||
     !validacaoDiaLetivoCalendario(dia) ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, mesConsiderado))
   ) {
     return true;
   }
-  if (
-    ehUltimoDiaLetivoDoAno(dia, mesConsiderado) &&
-    mesConsiderado === mesAtual
-  ) {
+  if (ehUltimoDiaLetivoDoAno(dia, mesConsiderado) && ehMesAtual) {
     return !(Number(dia) === Number(format(mesAnoDefault, "dd")));
   }
   if (nomeCategoria === "ALIMENTAÇÃO" || nomeCategoria.includes("DIETA")) {
@@ -1003,7 +1006,7 @@ const ehCampoDesabilitadoSemInclusao = (
   validacaoSemana,
   nomeCategoria,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   grupoLocation,
@@ -1038,7 +1041,7 @@ const ehCampoDesabilitadoSemInclusao = (
       !nomeCategoria.includes("DIETA ESPECIAL")) ||
     Number(values[`dietas_autorizadas__dia_${dia}__categoria_${categoria}`]) ===
       0 ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, mesConsiderado))
   );
@@ -1058,7 +1061,7 @@ const desabilitarCampoPorPadrao = (
   validacaoSemana,
   nomeCategoria,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   grupoLocation,
@@ -1118,7 +1121,7 @@ const desabilitarCampoPorPadrao = (
     validacaoSemana,
     nomeCategoria,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     grupoLocation,
@@ -1241,9 +1244,7 @@ export const desabilitarField = (
   const mesConsiderado = format(mesAnoConsiderado, "LLLL", {
     locale: ptBR,
   }).toString();
-  const mesAtual = isSameYear(mesAnoConsiderado, mesAnoDefault)
-    ? format(mesAnoDefault, "LLLL", { locale: ptBR }).toString()
-    : null;
+  const ehMesAtual = isSameMonth(mesAnoConsiderado, mesAnoDefault);
 
   const desabilitadoSolicitacoes = desabilitarSolicitacoesDoDia(
     nomeCategoria,
@@ -1255,7 +1256,7 @@ export const desabilitarField = (
     validacaoDiaLetivoLancheEmergencial,
     validacaoSemana,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     values,
@@ -1277,7 +1278,7 @@ export const desabilitarField = (
     values,
     validacaoSemana,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
   );
@@ -1298,7 +1299,7 @@ export const desabilitarField = (
     location,
     categoriasDeMedicao,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     inclusoesAutorizadas,
@@ -1314,7 +1315,7 @@ export const desabilitarField = (
     validacaoSemana,
     validacaoDiaLetivoCalendario,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     nomeCategoria,
@@ -1373,7 +1374,7 @@ export const desabilitarField = (
     validacaoSemana,
     nomeCategoria,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     grupoLocation,

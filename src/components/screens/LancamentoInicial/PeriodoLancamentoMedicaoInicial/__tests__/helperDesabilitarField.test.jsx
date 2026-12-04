@@ -135,6 +135,20 @@ describe("desabilitarField EMEF/EMEI/CMCT/CIEJA/EMEBS", () => {
       expect(callDesabilitarField(args)).toBe(true);
     });
 
+    it("não deve bloquear dezembro de outro ano por ser o mesmo mês do calendário", () => {
+      const args = baseArgs();
+      args.mesAnoConsiderado = new Date(2025, 11, 1);
+      args.mesAnoDefault = new Date(2026, 11, 15);
+      args.dia = 15;
+      args.location.state.status_periodo =
+        "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE";
+      args.values = {
+        ...args.values,
+        matriculados__dia_15__categoria_1: "20",
+      };
+      expect(callDesabilitarField(args)).toBe(false);
+    });
+
     it("deve bloquear dezembro usando o mês da solicitação mesmo com mês considerado diferente", () => {
       const args = baseArgs();
       args.mesAnoConsiderado = new Date(2026, 10, 1);

@@ -1,16 +1,17 @@
+import { FormApi } from "final-form";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_ICON,
   BUTTON_STYLE,
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
-import { FormApi } from "final-form";
 import {
+  ComentarioRelatorioFiscalizacaoInterface,
   EscolaLabelInterface,
   RespostaOcorrenciaInterface,
   TipoOcorrenciaInterface,
 } from "src/interfaces/imr.interface";
-import React from "react";
+import { BotaoComentario } from "../BotaoComentario";
 import RenderComponentByParametrizacao from "./RenderComponentByParametrizacao";
 
 type OcorrenciaType = {
@@ -21,6 +22,10 @@ type OcorrenciaType = {
   indexFieldArray: number;
   respostasOcorrencias?: Array<RespostaOcorrenciaInterface>;
   somenteLeitura: boolean;
+  exibirComentarios?: boolean;
+  podeAdicionarComentario?: boolean;
+  comentarios?: Array<ComentarioRelatorioFiscalizacaoInterface>;
+  onComentar?: (_tipoOcorrencia: string, _grupo: number) => void;
 };
 
 export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
@@ -32,6 +37,10 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
     indexFieldArray,
     respostasOcorrencias,
     somenteLeitura,
+    exibirComentarios = false,
+    podeAdicionarComentario = true,
+    comentarios = [],
+    onComentar = () => undefined,
   } = props;
 
   const excluiGrupoDeResposta = (): void => {
@@ -45,7 +54,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
     const _resposta = respostasOcorrencias.find(
       (_resposta) =>
         _resposta.parametrizacao.uuid === parametrizacao.uuid &&
-        _resposta.grupo === indexFieldArray + 1
+        _resposta.grupo === indexFieldArray + 1,
     );
     UUIDResposta = _resposta && _resposta.uuid ? _resposta.uuid : "";
 
@@ -88,6 +97,17 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
             </div>
           );
         })}
+        {exibirComentarios && (
+          <div className="px-4 mx-1">
+            <BotaoComentario
+              tipoOcorrencia={tipoOcorrencia.uuid}
+              grupo={indexFieldArray + 1}
+              comentarios={comentarios}
+              onComentar={onComentar}
+              podeAdicionarComentario={podeAdicionarComentario}
+            />
+          </div>
+        )}
       </td>
     </tr>
   ) : (
@@ -96,6 +116,15 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
         <div className="d-flex justify-content-center align-items-center">
           <p className="m-0">Não há parametrização para esse item.</p>
         </div>
+        {exibirComentarios && (
+          <BotaoComentario
+            tipoOcorrencia={tipoOcorrencia.uuid}
+            grupo={indexFieldArray + 1}
+            comentarios={comentarios}
+            onComentar={onComentar}
+            podeAdicionarComentario={podeAdicionarComentario}
+          />
+        )}
       </td>
     </tr>
   );

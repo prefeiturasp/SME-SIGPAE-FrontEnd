@@ -1,4 +1,4 @@
-import { format, isSameYear } from "date-fns";
+import { format, isSameMonth } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
 import HTTP_STATUS from "http-status-codes";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
@@ -861,7 +861,7 @@ const desabilitarSolicitacoesCei = (
   rowName,
   alteracoesAlimentacaoAutorizadas,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   values,
   categoria,
@@ -876,8 +876,7 @@ const desabilitarSolicitacoesCei = (
       (lancheEmergencial) => lancheEmergencial.dia === dia,
     ) &&
       rowName === "lanche_emergencial") ||
-    (mesConsiderado === mesAtual &&
-      Number(dia) >= format(mesAnoDefault, "dd")) ||
+    (ehMesAtual && Number(dia) >= format(mesAnoDefault, "dd")) ||
     ["Mês anterior", "Mês posterior"].includes(
       values[`${rowName}__dia_${dia}__categoria_${categoria}`],
     )
@@ -895,7 +894,7 @@ const desabilitarEmeiOuSolicitacoes = (
   dia,
   categoria,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   calendarioMesConsiderado,
@@ -905,7 +904,7 @@ const desabilitarEmeiOuSolicitacoes = (
     ["Mês anterior", "Mês posterior"].includes(
       values[`${rowName}__dia_${dia}__categoria_${categoria}`],
     ) ||
-    (mesConsiderado === mesAtual &&
+    (ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, calendarioMesConsiderado, mesConsiderado)) ||
     !validacaoDiaLetivo(dia)
@@ -1052,7 +1051,7 @@ const desabilitarPadraoCei = (
   dia,
   categoria,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   calendarioMesConsiderado,
@@ -1078,7 +1077,7 @@ const desabilitarPadraoCei = (
       ],
     ) ||
     (!ehRecreioNasFerias &&
-      mesConsiderado === mesAtual &&
+      ehMesAtual &&
       Number(dia) >= format(mesAnoDefault, "dd") &&
       !ehUltimoDiaLetivoDoAno(dia, calendarioMesConsiderado, mesConsiderado)) ||
     !validacaoDiaLetivo(dia)
@@ -1112,7 +1111,7 @@ const desabilitarCampoPadrao = (
   dia,
   categoria,
   mesConsiderado,
-  mesAtual,
+  ehMesAtual,
   mesAnoDefault,
   ehUltimoDiaLetivoDoAno,
   calendarioMesConsiderado,
@@ -1137,7 +1136,7 @@ const desabilitarCampoPadrao = (
       dia,
       categoria,
       mesConsiderado,
-      mesAtual,
+      ehMesAtual,
       mesAnoDefault,
       ehUltimoDiaLetivoDoAno,
       calendarioMesConsiderado,
@@ -1164,7 +1163,7 @@ const desabilitarCampoPadrao = (
     dia,
     categoria,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     calendarioMesConsiderado,
@@ -1264,9 +1263,7 @@ export const desabilitarField = (
   const mesConsiderado = format(mesAnoConsiderado, "LLLL", {
     locale: ptBR,
   }).toString();
-  const mesAtual = isSameYear(mesAnoConsiderado, mesAnoDefault)
-    ? format(mesAnoDefault, "LLLL", { locale: ptBR }).toString()
-    : null;
+  const ehMesAtual = isSameMonth(mesAnoConsiderado, mesAnoDefault);
   const valorAtual =
     values[`${rowName}__dia_${dia}__categoria_${categoria}`] ??
     values[
@@ -1425,7 +1422,7 @@ export const desabilitarField = (
     rowName,
     alteracoesAlimentacaoAutorizadas,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     values,
     categoria,
@@ -1443,7 +1440,7 @@ export const desabilitarField = (
     dia,
     categoria,
     mesConsiderado,
-    mesAtual,
+    ehMesAtual,
     mesAnoDefault,
     ehUltimoDiaLetivoDoAno,
     calendarioMesConsiderado,
@@ -2222,6 +2219,7 @@ const existeDietaTipoAEnteralOuAminoacidos = (
 const filtrarCategoriasEmeiOuProgramas = (
   response_categorias_medicao,
   logQtdDietasAutorizadasEmeiDaCemei,
+  tiposAlimentacaoInclusaoContinua,
 ) => {
   response_categorias_medicao = response_categorias_medicao.data.filter(
     (categoria) => {
@@ -2229,7 +2227,19 @@ const filtrarCategoriasEmeiOuProgramas = (
     },
   );
 
-  if (!existeDietaTipoA(logQtdDietasAutorizadasEmeiDaCemei)) {
+  const temInclusaoLanche =
+    !!tiposAlimentacaoInclusaoContinua &&
+    (tiposAlimentacaoInclusaoContinua.includes("lanche") ||
+      tiposAlimentacaoInclusaoContinua.includes("lanche_4h"));
+  const temInclusaoLancheOuRefeicao =
+    temInclusaoLanche ||
+    (!!tiposAlimentacaoInclusaoContinua &&
+      tiposAlimentacaoInclusaoContinua.includes("refeicao"));
+
+  if (
+    !existeDietaTipoA(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLanche)
+  ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
         return categoria.nome !== "DIETA ESPECIAL - TIPO A";
@@ -2237,7 +2247,10 @@ const filtrarCategoriasEmeiOuProgramas = (
     );
   }
 
-  if (!existeDietaTipoB(logQtdDietasAutorizadasEmeiDaCemei)) {
+  if (
+    !existeDietaTipoB(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLanche)
+  ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
         return categoria.nome !== "DIETA ESPECIAL - TIPO B";
@@ -2246,7 +2259,8 @@ const filtrarCategoriasEmeiOuProgramas = (
   }
 
   if (
-    !existeDietaTipoAEnteralOuAminoacidos(logQtdDietasAutorizadasEmeiDaCemei)
+    !existeDietaTipoAEnteralOuAminoacidos(logQtdDietasAutorizadasEmeiDaCemei) ||
+    (tiposAlimentacaoInclusaoContinua && !temInclusaoLancheOuRefeicao)
   ) {
     response_categorias_medicao = response_categorias_medicao.filter(
       (categoria) => {
@@ -2314,11 +2328,15 @@ export const categoriasParaExibir = (
   response_log_dietas_autorizadas_cei,
   ehSolicitacoesAlimentacaoLocation,
   logQtdDietasAutorizadasEmeiDaCemei,
+  tiposAlimentacaoInclusaoContinua,
 ) => {
   if (ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) {
     return filtrarCategoriasEmeiOuProgramas(
       response_categorias_medicao,
       logQtdDietasAutorizadasEmeiDaCemei,
+      ehProgramasEProjetosLocation
+        ? tiposAlimentacaoInclusaoContinua
+        : undefined,
     );
   }
   if (ehSolicitacoesAlimentacaoLocation) {
