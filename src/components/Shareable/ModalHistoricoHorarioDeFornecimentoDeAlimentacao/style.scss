@@ -1,0 +1,48 @@
+@use "src/styles/variables.scss" as *;
+
+.modal-historico-horario-alimentacao {
+  .titulo-secao {
+    color: $green;
+    font-size: 16px;
+    font-weight: 700;
+    margin-bottom: 16px;
+  }
+
+  .lista-registros {
+    display: grid;
+    gap: 12px;
+  }
+
+  .registro-historico {
+    background: $white;
+    border: 1px solid $grayBorder;
+    border-radius: 4px;
+    color: $blackInput;
+    display: grid;
+    gap: 6px;
+    overflow-wrap: anywhere;
+    padding: 12px;
+    text-align: left;
+    width: 100%;
+
+    &[aria-pressed="true"] {
+      background: $greenVeryLight;
+      border-color: $green;
+    }
+
+    &:focus-visible {
+      outline: 2px solid $green;
+      outline-offset: 2px;
+    }
+  }
+
+  .detalhes-registro {
+    overflow-wrap: anywhere;
+
+    h3 {
+      font-size: 16px;
+      font-weight: 700;
+      margin-bottom: 16px;
+    }
+  }
+}

@@ -7,6 +7,7 @@ import {
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { ModalPadraoSimNao } from "src/components/Shareable/ModalPadraoSimNao";
+import { ModalHistoricoHorarioDeFornecimentoDeAlimentacao } from "src/components/Shareable/ModalHistoricoHorarioDeFornecimentoDeAlimentacao";
 import {
   toastError,
   toastSuccess,
@@ -48,16 +49,30 @@ class CadastroHorarioComboAlimentacao extends Component {
   }
 
   abrirHistorico = async () => {
-    if (this.state.carregarHistorico) return;
-    this.setState({ carregarHistorico: true });
+    if (this.state.carregandoHistorico) return;
+    this.setState({ carregandoHistorico: true });
+
     try {
       const resposta = await obterHistoricoHorariosAlimentacao();
-      this.setState({ historico: resposta.data, exibirModalHistorico: true });
-    } catch (erro) {
-      toastError(erro.message);
+      if (
+        resposta?.status !== HTTP_STATUS.OK ||
+        !Array.isArray(resposta.data?.results)
+      ) {
+        throw new Error("Não foi possível carregar o histórico.");
+      }
+      this.setState({
+        historico: resposta.data.results,
+        exibirModalHistorico: true,
+      });
+    } catch {
+      toastError("Não foi possível carregar o histórico. Tente novamente.");
     } finally {
-      this.setState({ carregarHistorico: false });
+      this.setState({ carregandoHistorico: false });
     }
+  };
+
+  fecharHistorico = () => {
+    this.setState({ exibirModalHistorico: false });
   };
 
   atualizarHorario = (indicePeriodo, indiceHorario, campo, valor) => {
@@ -341,6 +356,11 @@ class CadastroHorarioComboAlimentacao extends Component {
             />
           ))}
         </article>
+        <ModalHistoricoHorarioDeFornecimentoDeAlimentacao
+          exibir={this.state.exibirModalHistorico}
+          historico={this.state.historico}
+          aoFechar={this.fecharHistorico}
+        />
         <ModalPadraoSimNao
           showModal={exibirModalConfirmacao}
           closeModal={this.fecharConfirmacao}
