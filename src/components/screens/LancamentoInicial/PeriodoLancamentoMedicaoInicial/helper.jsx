@@ -1,4 +1,4 @@
-import { format, parse, isWithinInterval, isValid } from "date-fns";
+import { format, parse, isSameYear, isWithinInterval, isValid } from "date-fns";
 import { ptBR } from "date-fns/locale/pt-BR";
 import HTTP_STATUS from "http-status-codes";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
@@ -1241,9 +1241,9 @@ export const desabilitarField = (
   const mesConsiderado = format(mesAnoConsiderado, "LLLL", {
     locale: ptBR,
   }).toString();
-  const mesAtual = format(mesAnoDefault, "LLLL", {
-    locale: ptBR,
-  }).toString();
+  const mesAtual = isSameYear(mesAnoConsiderado, mesAnoDefault)
+    ? format(mesAnoDefault, "LLLL", { locale: ptBR }).toString()
+    : null;
 
   const desabilitadoSolicitacoes = desabilitarSolicitacoesDoDia(
     nomeCategoria,
