@@ -309,6 +309,14 @@ export const createComentarioFormularioSupervisao = async (params: {
   }
 };
 
+export const finalizarAnaliseFormularioSupervisao = async (uuid: string) => {
+  const url = `${API_URL}/imr/formulario-supervisao/${uuid}/finalizar-analise/`;
+  const response = await axios.post(url).catch(ErrorHandlerFunction);
+  if (response) {
+    return { data: response.data, status: response.status };
+  }
+};
+
 export const exportarPDFRelatorioFiscalizacao = async (params: {
   uuid: string;
 }) => {
