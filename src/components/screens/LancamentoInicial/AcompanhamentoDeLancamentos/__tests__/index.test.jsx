@@ -82,6 +82,7 @@ const setupMocks = ({
   totalRecreio = 7,
   totalizadores = mockGetDashboardMedicaoInicial,
   resultados = mockDashboardResultados,
+  mesesAnos = mockGetMesesAnosSolicitacoesMedicaoinicial,
 } = {}) => {
   mock
     .onGet("/diretorias-regionais-simplissima/")
@@ -89,7 +90,7 @@ const setupMocks = ({
   mock.onGet("/tipos-unidade-escolar/").reply(200, mockGetTiposUnidadeEscolar);
   mock
     .onGet("/medicao-inicial/solicitacao-medicao-inicial/meses-anos/")
-    .reply(200, mockGetMesesAnosSolicitacoesMedicaoinicial);
+    .reply(200, mesesAnos);
   mock
     .onGet("/usuarios/meus-dados/")
     .reply(200, mockMeusDadosSuperUsuarioMedicao);
@@ -954,6 +955,92 @@ describe("AcompanhamentoDeLancamentos", () => {
           name: "recreio março",
         }).selected,
       ).toBe(true);
+    });
+  });
+
+  describe("Medição dividida por transferência de lote", () => {
+    const mesAnoDividido = (uuid, nomeFantasia) => ({
+      mes: "06",
+      ano: "2026",
+      recreio_nas_ferias: null,
+      status: ["MEDICAO_APROVADA_PELA_CODAE"],
+      terceirizada: { uuid, nome_fantasia: nomeFantasia },
+    });
+
+    const ultimaRequisicaoTotalizadores = () =>
+      mock.history.get
+        .filter((request) =>
+          request.url.includes(
+            "medicao-inicial/solicitacao-medicao-inicial/dashboard-totalizadores/",
+          ),
+        )
+        .at(-1);
+
+    const selecionarMesReferencia = async (valor) => {
+      await act(async () => {
+        fireEvent.change(
+          screen
+            .getByTestId("div-select-mes-referencia")
+            .querySelector("select"),
+          { target: { value: valor } },
+        );
+      });
+    };
+
+    beforeEach(async () => {
+      cleanup();
+      mock.reset();
+      setupMocks({
+        mesesAnos: {
+          results: [
+            mesAnoDividido("t-y", "EMPRESA Y"),
+            mesAnoDividido("t-x", "EMPRESA X"),
+          ],
+        },
+      });
+      await renderComponent();
+      await selecionarDRE();
+    });
+
+    it("exibe uma opção por empresa, com a que assumiu o lote primeiro", () => {
+      const requisicaoMesesAnos = mock.history.get
+        .filter((request) => request.url.includes("meses-anos/"))
+        .at(-1);
+      expect(requisicaoMesesAnos.params).toEqual(
+        expect.objectContaining({ separar_medicoes_divididas: true }),
+      );
+
+      const opcoes = Array.from(
+        screen.getByTestId("div-select-mes-referencia").querySelector("select")
+          .options,
+      ).map((opcao) => [opcao.textContent, opcao.value]);
+      expect(opcoes).toEqual([
+        ["Selecione o mês", ""],
+        ["Junho - 2026 (EMPRESA Y)", "06_2026#t-y"],
+        ["Junho - 2026 (EMPRESA X)", "06_2026#t-x"],
+      ]);
+    });
+
+    it("filtra o dashboard pela empresa da opção selecionada", async () => {
+      await selecionarMesReferencia("06_2026#t-y");
+      await waitFor(() =>
+        expect(ultimaRequisicaoTotalizadores().params).toEqual(
+          expect.objectContaining({
+            mes_ano: "06_2026",
+            terceirizada_medicao_dividida: "t-y",
+          }),
+        ),
+      );
+
+      await selecionarMesReferencia("06_2026#t-x");
+      await waitFor(() =>
+        expect(ultimaRequisicaoTotalizadores().params).toEqual(
+          expect.objectContaining({
+            mes_ano: "06_2026",
+            terceirizada_medicao_dividida: "t-x",
+          }),
+        ),
+      );
     });
   });
 });

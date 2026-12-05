@@ -1,6 +1,16 @@
 @use "src/styles/variables.scss" as *;
 
 div.conferencia-dos-lancamentos {
+  .aviso-contrato-medicao-dividida {
+    display: inline-block;
+    margin-top: 8px;
+    padding: 8px 16px;
+    border: 1px solid $orange;
+    border-radius: 4px;
+    color: $orange;
+    font-size: 14px;
+  }
+
   .section-title-conf-lancamentos {
     font-size: 16px;
     font-weight: 700;
