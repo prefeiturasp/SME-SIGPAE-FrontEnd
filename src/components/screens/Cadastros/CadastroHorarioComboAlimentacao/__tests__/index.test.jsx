@@ -358,7 +358,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
@@ -393,7 +396,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
 
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Salvar" }),
@@ -428,9 +431,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
-    expect(
-      screen.queryByRole("button", { name: "Histórico" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
@@ -470,7 +471,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
       expect(horaInicial).toBeDisabled();
       expect(horaFinal).toBeDisabled();
       expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
       expect(
         screen.queryByRole("button", { name: "Salvar" }),
       ).not.toBeInTheDocument();
@@ -530,7 +531,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(horaInicial).toBeDisabled();
     expect(horaFinal).toBeDisabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Salvar" }),
     ).not.toBeInTheDocument();
@@ -756,7 +757,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
       {
@@ -803,7 +807,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
       {
@@ -905,7 +912,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
