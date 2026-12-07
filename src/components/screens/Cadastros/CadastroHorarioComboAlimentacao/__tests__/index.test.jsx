@@ -614,6 +614,33 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("informa quando o histórico está vazio", async () => {
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(within(modal).getByRole("status")).toHaveTextContent(
+      "Não há informações de histórico disponíveis para estes horários.",
+    );
+    expect(
+      within(modal).queryByRole("button", { name: /Primeiro cadastro/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(modal).queryByRole("button", { name: /Última alteração/ }),
+    ).not.toBeInTheDocument();
+    expect(within(modal).getByRole("button", { name: "Fechar" })).toBeEnabled();
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(toastError).not.toHaveBeenCalled();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
   it("libera os horários após confirmar a edição", async () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
