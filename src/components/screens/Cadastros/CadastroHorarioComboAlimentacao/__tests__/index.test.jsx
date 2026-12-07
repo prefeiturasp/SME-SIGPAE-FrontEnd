@@ -570,6 +570,50 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("informa os dados ausentes no histórico antigo", async () => {
+    const registro = criarRegistroHistorico({
+      nome_responsavel: "",
+      perfil_responsavel: "",
+      registro_funcional_responsavel: "",
+      data_acao: null,
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    expect(cadastro).toHaveTextContent(registro.nome_escola);
+    expect(cadastro).toHaveTextContent("Não informada");
+    const acoes = within(
+      within(modal).getByRole("heading", { name: "Ações" }).closest("section"),
+    );
+    await waitFor(() => {
+      expect(acoes.getByText("Responsável:").closest("p")).toHaveTextContent(
+        "Responsável: Não informado",
+      );
+    });
+    expect(acoes.getByText("RF:").closest("p")).toHaveTextContent(
+      "RF: Não informado",
+    );
+    expect(acoes.getByText("Perfil:").closest("p")).toHaveTextContent(
+      "Perfil: Não informado",
+    );
+    expect(acoes.getByText("Data:").closest("p")).toHaveTextContent(
+      "Data: Não informada",
+    );
+    expect(acoes.getByText(registro.nome_escola)).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("libera os horários após confirmar a edição", async () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
