@@ -13,7 +13,10 @@ import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
-import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
+import {
+  obterHistoricoHorariosAlimentacao,
+  salvarHorariosAlimentacao,
+} from "src/services/cadastroTipoAlimentacao.service";
 
 jest.mock("redux-form", () => {
   const React = require("react");
@@ -68,6 +71,7 @@ jest.mock("src/components/Shareable/Toast/dialogs", () => ({
 }));
 
 jest.mock("src/services/cadastroTipoAlimentacao.service", () => ({
+  obterHistoricoHorariosAlimentacao: jest.fn(),
   salvarHorariosAlimentacao: jest.fn(),
 }));
 
@@ -140,6 +144,18 @@ const criarHorarioSalvo = (dados = {}) => {
   };
 };
 
+const criarRegistroHistorico = (dados = {}) => ({
+  uuid: "123e4567-e89b-42d3-a456-426614174010",
+  tipo_acao: "PRIMEIRO_CADASTRO",
+  tipo_acao_descricao: "Primeiro cadastro",
+  nome_escola: "EMEF ESCOLA DE TESTE",
+  nome_responsavel: "Maria da Silva",
+  perfil_responsavel: "DIRETOR_UE",
+  registro_funcional_responsavel: "1234567",
+  data_acao: "07/12/2026 09:30",
+  ...dados,
+});
+
 const renderizarComVinculos = (vinculos = [criarVinculo()]) => {
   const propriedades = {
     vinculosDeHorarios: [],
@@ -180,6 +196,11 @@ describe("CadastroHorarioComboAlimentacao", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     todosOsCamposValidos.mockReturnValue(true);
+    obterHistoricoHorariosAlimentacao.mockReset();
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [] },
+    });
     salvarHorariosAlimentacao.mockReset();
     salvarHorariosAlimentacao.mockResolvedValue({
       status: 200,
@@ -402,6 +423,50 @@ describe("CadastroHorarioComboAlimentacao", () => {
       screen.queryByRole("button", { name: "Salvar" }),
     ).not.toBeInTheDocument();
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
+  it("consulta o histórico e abre a modal com os registros", async () => {
+    const primeiroCadastro = criarRegistroHistorico();
+    const ultimaAlteracao = criarRegistroHistorico({
+      uuid: "123e4567-e89b-42d3-a456-426614174011",
+      tipo_acao: "ULTIMA_ALTERACAO",
+      tipo_acao_descricao: "Última alteração",
+      data_acao: "07/12/2026 10:45",
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [primeiroCadastro, ultimaAlteracao] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(obterHistoricoHorariosAlimentacao).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledWith();
+    expect(
+      within(modal).getByRole("heading", { name: "Usuário" }),
+    ).toBeInTheDocument();
+    expect(
+      within(modal).getByRole("heading", { name: "Ações" }),
+    ).toBeInTheDocument();
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    const alteracao = within(modal).getByRole("button", {
+      name: /Última alteração/,
+    });
+    expect(cadastro).toHaveTextContent(primeiroCadastro.nome_escola);
+    expect(cadastro).toHaveTextContent("07/12/2026");
+    expect(cadastro).toHaveTextContent("09:30");
+    expect(alteracao).toHaveTextContent(ultimaAlteracao.nome_escola);
+    expect(alteracao).toHaveTextContent("10:45");
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
   });
 
   it("libera os horários após confirmar a edição", async () => {
