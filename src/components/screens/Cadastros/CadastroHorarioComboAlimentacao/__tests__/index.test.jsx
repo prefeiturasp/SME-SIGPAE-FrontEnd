@@ -532,6 +532,44 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
   });
 
+  it("exibe os dados do responsável no histórico", async () => {
+    const registro = criarRegistroHistorico();
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const acoes = within(
+      within(modal).getByRole("heading", { name: "Ações" }).closest("section"),
+    );
+    const responsavel = await acoes.findByText(registro.nome_responsavel);
+    const rf = acoes.getByText(registro.registro_funcional_responsavel);
+    expect(acoes.getByText(registro.nome_escola)).toBeInTheDocument();
+    expect(acoes.getByText(registro.perfil_responsavel)).toBeInTheDocument();
+    expect(
+      acoes.getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(responsavel.compareDocumentPosition(rf)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    const cabecalho = within(
+      acoes.getByText(registro.nome_escola).closest("header"),
+    );
+    expect(cabecalho.getByText("07/12/2026")).toBeInTheDocument();
+    expect(cabecalho.getByText("09:30")).toBeInTheDocument();
+    expect(acoes.getByText("Data:").closest("p")).toHaveTextContent(
+      "Data: 07/12/2026",
+    );
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
   it("libera os horários após confirmar a edição", async () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
