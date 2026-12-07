@@ -469,6 +469,69 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(toastError).not.toHaveBeenCalled();
   });
 
+  it("mostra os detalhes do registro selecionado no histórico", async () => {
+    const primeiroCadastro = criarRegistroHistorico();
+    const ultimaAlteracao = criarRegistroHistorico({
+      uuid: "123e4567-e89b-42d3-a456-426614174011",
+      tipo_acao: "ULTIMA_ALTERACAO",
+      tipo_acao_descricao: "Última alteração",
+      nome_responsavel: "João Santos",
+      registro_funcional_responsavel: "7654321",
+      data_acao: "07/12/2026 10:45",
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [primeiroCadastro, ultimaAlteracao] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    const alteracao = within(modal).getByRole("button", {
+      name: /Última alteração/,
+    });
+
+    await waitFor(() => {
+      expect(cadastro).toHaveAttribute("aria-pressed", "true");
+    });
+    expect(
+      within(modal).getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/Maria da Silva/)).toBeInTheDocument();
+    expect(within(modal).getByText("1234567")).toBeInTheDocument();
+
+    fireEvent.click(alteracao);
+
+    expect(alteracao).toHaveAttribute("aria-pressed", "true");
+    expect(cadastro).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(modal).getByRole("heading", { name: "Última alteração" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/João Santos/)).toBeInTheDocument();
+    expect(within(modal).getByText("7654321")).toBeInTheDocument();
+    expect(within(modal).queryByText(/Maria da Silva/)).not.toBeInTheDocument();
+
+    fireEvent.click(cadastro);
+
+    expect(cadastro).toHaveAttribute("aria-pressed", "true");
+    expect(alteracao).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(modal).getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/Maria da Silva/)).toBeInTheDocument();
+    expect(within(modal).queryByText(/João Santos/)).not.toBeInTheDocument();
+    expect(
+      within(modal).getAllByRole("button", {
+        name: /Primeiro cadastro|Última alteração/,
+      }),
+    ).toEqual([cadastro, alteracao]);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+  });
+
   it("libera os horários após confirmar a edição", async () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
