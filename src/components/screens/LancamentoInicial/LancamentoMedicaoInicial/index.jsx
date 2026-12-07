@@ -1446,6 +1446,7 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />
             ) : (

@@ -53,6 +53,15 @@ export const updateOcorrenciaSolicitacaoMedicaoInicial = async (
   }
 };
 
+export const excluirOcorrenciasSolicitacaoMedicaoInicial = async (uuid) => {
+  const url = `medicao-inicial/solicitacao-medicao-inicial/${uuid}/excluir-ocorrencias/`;
+  const response = await axios.delete(url).catch(ErrorHandlerFunction);
+  if (response) {
+    const data = { data: response.data, status: response.status };
+    return data;
+  }
+};
+
 export const retrieveSolicitacaoMedicaoInicial = async (uuid) => {
   const url = `medicao-inicial/solicitacao-medicao-inicial/${uuid}/`;
   const response = await axios.get(url).catch(ErrorHandlerFunction);

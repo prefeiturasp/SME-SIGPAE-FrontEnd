@@ -124,6 +124,7 @@ export const LancamentoPorPeriodoCEI = ({
   setArquivo,
   comOcorrencias,
   setComOcorrencias,
+  escolaSimples,
   setJustificativaSemLancamentos,
 }) => {
   const [periodosComAlunos, setPeriodosComAlunos] = useState([]);
@@ -572,13 +573,12 @@ export const LancamentoPorPeriodoCEI = ({
               <BlocoOcorrencias
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
-                desabilitarAvaliacao={Boolean(
-                  solicitacaoMedicaoInicial?.com_ocorrencias,
-                )}
                 errosAoSalvar={errosAoSalvar}
                 setErrosAoSalvar={setErrosAoSalvar}
                 mes={mes}
                 ano={ano}
+                escolaSimples={escolaSimples}
+                solicitacaoMedicaoInicialUuid={solicitacaoMedicaoInicial.uuid}
               />
             )}
             <div className="row pb-2">
