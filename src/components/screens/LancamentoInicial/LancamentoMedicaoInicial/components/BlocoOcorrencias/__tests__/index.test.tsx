@@ -20,7 +20,7 @@ const escolaSimples = {
   },
 } as any;
 
-const renderizar = (comOcorrencias: string, desabilitarAvaliacao = false) => {
+const renderizar = (comOcorrencias: string) => {
   const setComOcorrencias = jest.fn();
   const setErrosAoSalvar = jest.fn();
 
@@ -29,7 +29,6 @@ const renderizar = (comOcorrencias: string, desabilitarAvaliacao = false) => {
       <BlocoOcorrencias
         comOcorrencias={comOcorrencias}
         setComOcorrencias={setComOcorrencias}
-        desabilitarAvaliacao={desabilitarAvaliacao}
         errosAoSalvar={[]}
         setErrosAoSalvar={setErrosAoSalvar}
         ano="2026"
@@ -82,16 +81,17 @@ describe("BlocoOcorrencias", () => {
     expect(setComOcorrencias).toHaveBeenCalledWith("false");
   });
 
-  it("desabilita os radios quando a avaliação já veio com ocorrências do backend", () => {
-    renderizar("true", true);
+  it("permite trocar para 'Serviço prestado sem ocorrências' quando já há ocorrências registradas", () => {
+    const { setComOcorrencias } = renderizar("true");
 
-    expect(
-      screen.getByRole("radio", { name: "Com ocorrências" }),
-    ).toBeDisabled();
-    expect(
-      screen.getByRole("radio", {
-        name: "Serviço prestado sem ocorrências",
-      }),
-    ).toBeDisabled();
+    const semOcorrencias = screen.getByRole("radio", {
+      name: "Serviço prestado sem ocorrências",
+    });
+
+    expect(semOcorrencias).not.toBeDisabled();
+
+    fireEvent.click(semOcorrencias);
+
+    expect(setComOcorrencias).toHaveBeenCalledWith("false");
   });
 });
