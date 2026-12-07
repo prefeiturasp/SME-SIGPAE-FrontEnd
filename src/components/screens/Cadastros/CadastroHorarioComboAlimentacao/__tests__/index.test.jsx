@@ -641,6 +641,42 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
+  it("permite tentar novamente quando a consulta do histórico falha", async () => {
+    const registro = criarRegistroHistorico();
+    obterHistoricoHorariosAlimentacao.mockRejectedValueOnce(
+      new Error("Erro de conexão"),
+    );
+    obterHistoricoHorariosAlimentacao.mockResolvedValueOnce({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    const historico = screen.getByRole("button", { name: "Histórico" });
+
+    fireEvent.click(historico);
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "Não foi possível carregar o histórico. Tente novamente.",
+      );
+      expect(historico).toBeEnabled();
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(historico);
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(
+      within(modal).getByRole("button", { name: /Primeiro cadastro/ }),
+    ).toHaveTextContent(registro.nome_escola);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(2);
+    expect(toastError).toHaveBeenCalledTimes(1);
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
   it("libera os horários após confirmar a edição", async () => {
     renderizarComVinculos([
       criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
