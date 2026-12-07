@@ -124,6 +124,7 @@ export const LancamentoPorPeriodoCEI = ({
   setArquivo,
   comOcorrencias,
   setComOcorrencias,
+  escolaSimples,
   setJustificativaSemLancamentos,
 }) => {
   const [periodosComAlunos, setPeriodosComAlunos] = useState([]);
@@ -576,6 +577,8 @@ export const LancamentoPorPeriodoCEI = ({
                 setErrosAoSalvar={setErrosAoSalvar}
                 mes={mes}
                 ano={ano}
+                escolaSimples={escolaSimples}
+                solicitacaoMedicaoInicialUuid={solicitacaoMedicaoInicial.uuid}
               />
             )}
             <div className="row pb-2">
