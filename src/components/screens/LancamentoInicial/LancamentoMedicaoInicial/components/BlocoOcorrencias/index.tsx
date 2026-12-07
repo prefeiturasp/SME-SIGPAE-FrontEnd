@@ -20,7 +20,6 @@ import { EscolaSimplesInterface } from "src/interfaces/escola.interface";
 type BlocoOcorrenciasType = {
   comOcorrencias: string;
   setComOcorrencias: (_comOcorrencias: string) => void;
-  desabilitarAvaliacao?: boolean;
   errosAoSalvar: Array<{ erro: string; periodo_escolar: string }>;
   setErrosAoSalvar: (
     _errosAoSalvar: Array<{ erro: string; periodo_escolar: string }>,
@@ -35,7 +34,6 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   const {
     comOcorrencias,
     setComOcorrencias,
-    desabilitarAvaliacao,
     errosAoSalvar,
     setErrosAoSalvar,
     ano,
@@ -75,7 +73,6 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             type="radio"
             value="false"
             id="false"
-            disabled={desabilitarAvaliacao}
             required
           />
           <label className="ms-1" htmlFor="false">
@@ -96,7 +93,6 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             type="radio"
             value="true"
             id="true"
-            disabled={desabilitarAvaliacao}
             required
           />
           <label className="ms-1" htmlFor="true">
