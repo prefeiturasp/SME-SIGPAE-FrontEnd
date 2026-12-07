@@ -22,6 +22,7 @@ import {
   getRespostasFormularioSupervisao,
   getRespostasNaoSeAplicaFormularioSupervisao,
   getComentariosFormularioSupervisao,
+  finalizarAnaliseFormularioSupervisao,
   createRascunhoFormularioSupervisao,
   updateRascunhoFormularioSupervisao,
   createFormularioSupervisao,
@@ -248,6 +249,7 @@ jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
   getRespostasFormularioSupervisao: jest.fn(),
   getRespostasNaoSeAplicaFormularioSupervisao: jest.fn(),
   getComentariosFormularioSupervisao: jest.fn(),
+  finalizarAnaliseFormularioSupervisao: jest.fn(),
   createComentarioFormularioSupervisao: jest.fn(),
   exportarPDFRelatorioNotificacao: jest.fn(),
 }));
@@ -507,6 +509,11 @@ const mockGetComentarios =
     typeof getComentariosFormularioSupervisao
   >;
 
+const mockFinalizarAnalise =
+  finalizarAnaliseFormularioSupervisao as jest.MockedFunction<
+    typeof finalizarAnaliseFormularioSupervisao
+  >;
+
 const mockValidarFormulariosTiposOcorrencia =
   validarFormulariosTiposOcorrencia as jest.MockedFunction<
     typeof validarFormulariosTiposOcorrencia
@@ -635,6 +642,10 @@ describe("NovoRelatorioVisitas", () => {
     mockGetComentarios.mockResolvedValue({
       status: HTTP_STATUS.OK,
       data: [],
+    });
+    mockFinalizarAnalise.mockResolvedValue({
+      status: HTTP_STATUS.OK,
+      data: {},
     });
     mockFormataPayload.mockReturnValue(payloadCriacaoPadrao);
     mockFormataPayloadUpdate.mockReturnValue({
@@ -1218,6 +1229,86 @@ describe("NovoRelatorioVisitas", () => {
           }),
         ),
       );
+      expect(
+        screen.queryByRole("button", { name: "Finalizar Análise" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("finaliza a análise da CODAE e retorna ao painel", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      const finalizarAnalise = await screen.findByRole("button", {
+        name: "Finalizar Análise",
+      });
+      fireEvent.click(finalizarAnalise);
+
+      expect(
+        screen.getByText("Deseja finalizar sua análise do relatório?"),
+      ).toBeInTheDocument();
+      expect(mockFinalizarAnalise).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Sim" }));
+
+      await waitFor(() =>
+        expect(mockFinalizarAnalise).toHaveBeenCalledWith(formularioUuid),
+      );
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Análise finalizada com sucesso!",
+      );
+      expect(mockNavigate).toHaveBeenCalledWith(caminhoPainel);
+    });
+
+    it("fecha o modal de finalização sem chamar a requisição ao clicar em Não", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Finalizar Análise" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Não" }));
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText("Deseja finalizar sua análise do relatório?"),
+        ).not.toBeInTheDocument(),
+      );
+      expect(mockFinalizarAnalise).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
     });
 
     it("não carrega nem exibe comentários para usuários que não são da CODAE", async () => {

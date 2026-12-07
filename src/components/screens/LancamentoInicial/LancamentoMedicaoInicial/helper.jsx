@@ -61,3 +61,18 @@ const compararPorInicioApontamento = (a, b) =>
 
 export const ordenarPorInicioApontamento = (solicitacoes = []) =>
   [...solicitacoes].sort(compararPorInicioApontamento);
+
+export const avisoContratoMedicaoDividida = (solicitacao) => {
+  const nomeEmpresa = nomeEmpresaMedicao(solicitacao);
+  if (!ehMedicaoDividida(solicitacao) || !nomeEmpresa) return null;
+
+  const numeroContrato = solicitacao.terceirizada_responsavel?.numero_contrato;
+  const contrato = numeroContrato ? `Contrato ${numeroContrato}` : "Contrato";
+  const prefixo = `${contrato} com a empresa ${nomeEmpresa}`;
+  const inicio = parseDataApontamento(solicitacao.data_inicio_apontamento);
+  const empresaAssumiu = inicio?.getDate() !== 1;
+
+  return empresaAssumiu
+    ? `${prefixo} foi iniciado dia ${solicitacao.data_inicio_apontamento}.`
+    : `${prefixo} foi encerrado dia ${solicitacao.data_fim_apontamento}.`;
+};

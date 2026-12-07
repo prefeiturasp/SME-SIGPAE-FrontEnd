@@ -1,4 +1,5 @@
 import {
+  avisoContratoMedicaoDividida,
   diaDentroDoPeriodoApontamento,
   ehMedicaoDividida,
   filtrarPorPeriodoApontamento,
@@ -110,5 +111,26 @@ describe("helpers de Medição Inicial dividida", () => {
         (m) => m.uuid,
       ),
     ).toEqual(["uuid-x", "uuid-y"]);
+  });
+
+  it("monta o aviso de contrato iniciado ou encerrado só em medição dividida", () => {
+    const comContrato = (medicao) => ({
+      ...medicao,
+      terceirizada_responsavel: {
+        ...medicao.terceirizada_responsavel,
+        numero_contrato: "ABCD1234/2026",
+      },
+    });
+
+    expect(avisoContratoMedicaoDividida(comContrato(medicaoEmpresaY))).toBe(
+      "Contrato ABCD1234/2026 com a empresa EMPRESA Y foi iniciado dia 11/10/2026.",
+    );
+    expect(avisoContratoMedicaoDividida(comContrato(medicaoEmpresaX))).toBe(
+      "Contrato ABCD1234/2026 com a empresa EMPRESA X foi encerrado dia 10/10/2026.",
+    );
+    expect(avisoContratoMedicaoDividida(medicaoEmpresaY)).toBe(
+      "Contrato com a empresa EMPRESA Y foi iniciado dia 11/10/2026.",
+    );
+    expect(avisoContratoMedicaoDividida(medicaoNormal)).toBeNull();
   });
 });
