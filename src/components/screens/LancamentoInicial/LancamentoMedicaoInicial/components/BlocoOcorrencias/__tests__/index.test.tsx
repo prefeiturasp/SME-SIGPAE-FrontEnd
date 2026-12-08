@@ -5,6 +5,11 @@ import { BlocoOcorrencias } from "..";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 
+jest.mock("src/constants/config", () => ({
+  ...jest.requireActual("src/constants/config"),
+  ENVIRONMENT: "development",
+}));
+
 jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
   buscarOcorrenciasDiretor: jest.fn(),
 }));
@@ -21,17 +26,17 @@ const excluirOcorrenciasMock =
   excluirOcorrenciasSolicitacaoMedicaoInicial as jest.Mock;
 
 const escolaSimples = {
-  uuid: "escola-uuid",
+  uuid: "53d62b6b-3844-42f1-b72d-564eaa089a01",
   nome: "EMEF Teste",
   codigo_eol: "000546",
   lote: {
-    uuid: "lote-uuid",
+    uuid: "1ad35cc6-24b4-4c8d-9eaf-67323bb7c902",
     nome: "Lote 1",
     contratos_do_lote: [
       {
-        uuid: "contrato-uuid",
+        uuid: "a4f681c2-8a12-49a5-9556-16186c807903",
         encerrado: false,
-        edital: "edital-uuid",
+        edital: "5376ef75-75ba-4f99-9fd6-3450fe3eb904",
       },
     ],
   },
@@ -51,7 +56,7 @@ const renderizar = (comOcorrencias: string) => {
         ano="2026"
         mes="09"
         escolaSimples={escolaSimples}
-        solicitacaoMedicaoInicialUuid="solicitacao-uuid"
+        solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
       />
     </MemoryRouter>,
   );
@@ -103,13 +108,22 @@ describe("BlocoOcorrencias", () => {
     ).not.toBeChecked();
   });
 
-  it("atualiza a seleção ao escolher 'Serviço prestado sem ocorrências'", () => {
+  it("atualiza a seleção ao escolher 'Serviço prestado sem ocorrências'", async () => {
     const { setComOcorrencias } = renderizar("");
+
+    await waitFor(() => {
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledWith({
+        solicitacao_medicao_inicial: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+        page: 1,
+        page_size: 1,
+      });
+    });
 
     clicarSemOcorrencias();
 
     expect(setComOcorrencias).toHaveBeenCalledWith("false");
-    expect(buscarOcorrenciasDiretorMock).not.toHaveBeenCalled();
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
   });
 
   it("altera diretamente quando não há ocorrências registradas", async () => {
@@ -145,7 +159,9 @@ describe("BlocoOcorrencias", () => {
     fireEvent.click(screen.getByRole("button", { name: "Sim" }));
 
     await waitFor(() => {
-      expect(excluirOcorrenciasMock).toHaveBeenCalledWith("solicitacao-uuid");
+      expect(excluirOcorrenciasMock).toHaveBeenCalledWith(
+        "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      );
       expect(setComOcorrencias).toHaveBeenCalledWith("false");
     });
   });
