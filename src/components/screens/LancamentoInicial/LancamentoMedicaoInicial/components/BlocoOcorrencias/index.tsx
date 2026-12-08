@@ -9,7 +9,7 @@ import {
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
 import HTTP_STATUS from "http-status-codes";
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import {
   NavigateFunction,
   createSearchParams,
@@ -21,9 +21,13 @@ import {
   LANCAMENTO_MEDICAO_INICIAL,
   REGISTRAR_OCORRENCIAS,
 } from "src/configs/constants";
+import { ENVIRONMENT } from "src/constants/config";
 import { EscolaSimplesInterface } from "src/interfaces/escola.interface";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+
+const EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS =
+  !ENVIRONMENT.includes("production");
 
 type BlocoOcorrenciasType = {
   comOcorrencias: string;
@@ -50,6 +54,8 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     solicitacaoMedicaoInicialUuid,
   } = props;
 
+  const [temOcorrenciasRegistradas, setTemOcorrenciasRegistradas] =
+    useState(false);
   const navigate: NavigateFunction = useNavigate();
   const [showModalAlterarAvaliacao, setShowModalAlterarAvaliacao] =
     useState(false);
@@ -117,7 +123,22 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     setShowModalAlterarAvaliacao(false);
     aplicarServicoSemOcorrencias();
     toastSuccess("Ocorrências excluídas com sucesso!");
+    setTemOcorrenciasRegistradas(false);
   };
+
+  useEffect(() => {
+    if (!EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS) return;
+
+    possuiOcorrenciasRegistradas().then((possuiOcorrencias) => {
+      if (possuiOcorrencias === null) {
+        toastError(
+          "Não foi possível verificar as ocorrências registradas. Tente novamente.",
+        );
+        return;
+      }
+      setTemOcorrenciasRegistradas(possuiOcorrencias);
+    });
+  }, [solicitacaoMedicaoInicialUuid]);
 
   return (
     <div className="bloco-ocorrencias mb-3">
@@ -179,7 +200,12 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             </div>
             <div className="col-8 text-end">
               <Botao
-                texto="Registrar Ocorrências"
+                texto={
+                  EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS &&
+                  temOcorrenciasRegistradas
+                    ? "Visualizar/ Registrar Ocorrências"
+                    : "Registrar Ocorrências"
+                }
                 onClick={() =>
                   navigate({
                     pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
