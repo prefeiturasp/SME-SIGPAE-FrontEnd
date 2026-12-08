@@ -7,12 +7,16 @@ import {
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { ModalPadraoSimNao } from "src/components/Shareable/ModalPadraoSimNao";
+import { ModalHistoricoHorarioDeFornecimentoDeAlimentacao } from "src/components/Shareable/ModalHistoricoHorarioDeFornecimentoDeAlimentacao";
 import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
 import { getError } from "src/helpers/utilities";
-import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
+import {
+  salvarHorariosAlimentacao,
+  obterHistoricoHorariosAlimentacao,
+} from "src/services/cadastroTipoAlimentacao.service";
 import { todosOsCamposValidos } from "./helpers/helper";
 import { montarDadosHorarios } from "./helpers/horariosAlimentacao";
 import { CartaoPeriodo } from "./components/CartaoPeriodo";
@@ -28,6 +32,9 @@ class CadastroHorarioComboAlimentacao extends Component {
       exibirModalConfirmacao: false,
       exibirModalEdicao: false,
       periodoParaEdicao: null,
+      historico: [],
+      carregandoHistorico: false,
+      exibirModalHistorico: false,
     };
   }
 
@@ -40,6 +47,33 @@ class CadastroHorarioComboAlimentacao extends Component {
       });
     }
   }
+
+  abrirHistorico = async () => {
+    if (this.state.carregandoHistorico) return;
+    this.setState({ carregandoHistorico: true });
+
+    try {
+      const resposta = await obterHistoricoHorariosAlimentacao();
+      if (
+        resposta?.status !== HTTP_STATUS.OK ||
+        !Array.isArray(resposta.data?.results)
+      ) {
+        throw new Error("Não foi possível carregar o histórico.");
+      }
+      this.setState({
+        historico: resposta.data.results,
+        exibirModalHistorico: true,
+      });
+    } catch {
+      toastError("Não foi possível carregar o histórico. Tente novamente.");
+    } finally {
+      this.setState({ carregandoHistorico: false });
+    }
+  };
+
+  fecharHistorico = () => {
+    this.setState({ exibirModalHistorico: false });
+  };
 
   atualizarHorario = (indicePeriodo, indiceHorario, campo, valor) => {
     this.setState(({ vinculosDeHorarios }) => ({
@@ -283,10 +317,8 @@ class CadastroHorarioComboAlimentacao extends Component {
       (vinculo) => vinculo.horarios_alimentacao,
     );
     const emEdicao = vinculosDeHorarios.some((vinculo) => vinculo.em_edicao);
-    const exibirHistorico =
-      !emEdicao &&
-      horarios.length > 0 &&
-      horarios.every((horario) => Boolean(horario.uuid));
+    const exibirHistorico = horarios.some((horario) => Boolean(horario.uuid));
+    const exibirSalvar = emEdicao || horarios.some((horario) => !horario.uuid);
 
     return (
       <form
@@ -297,14 +329,27 @@ class CadastroHorarioComboAlimentacao extends Component {
           <div className="cabecalho-periodos">
             <header className="titulo-verde">Períodos</header>
             <section className="acoes-periodos">
-              <Botao
-                texto={exibirHistorico ? "Histórico" : "Salvar"}
-                disabled={
-                  exibirHistorico || salvando || !this.horariosValidos()
-                }
-                type={exibirHistorico ? BUTTON_TYPE.BUTTON : BUTTON_TYPE.SUBMIT}
-                style={BUTTON_STYLE.GREEN_OUTLINE}
-              />
+              {exibirHistorico && (
+                <Botao
+                  texto="Histórico"
+                  disabled={salvando || this.state.carregandoHistorico}
+                  type={BUTTON_TYPE.BUTTON}
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                  onClick={this.abrirHistorico}
+                />
+              )}
+              {exibirSalvar && (
+                <Botao
+                  texto="Salvar"
+                  disabled={
+                    salvando ||
+                    this.state.carregandoHistorico ||
+                    !this.horariosValidos()
+                  }
+                  type={BUTTON_TYPE.SUBMIT}
+                  style={BUTTON_STYLE.GREEN_OUTLINE}
+                />
+              )}
             </section>
           </div>
           {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
@@ -319,6 +364,11 @@ class CadastroHorarioComboAlimentacao extends Component {
             />
           ))}
         </article>
+        <ModalHistoricoHorarioDeFornecimentoDeAlimentacao
+          exibir={this.state.exibirModalHistorico}
+          historico={this.state.historico}
+          aoFechar={this.fecharHistorico}
+        />
         <ModalPadraoSimNao
           showModal={exibirModalConfirmacao}
           closeModal={this.fecharConfirmacao}

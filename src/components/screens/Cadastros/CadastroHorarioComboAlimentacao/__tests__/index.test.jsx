@@ -13,7 +13,10 @@ import {
   toastError,
   toastSuccess,
 } from "src/components/Shareable/Toast/dialogs";
-import { salvarHorariosAlimentacao } from "src/services/cadastroTipoAlimentacao.service";
+import {
+  obterHistoricoHorariosAlimentacao,
+  salvarHorariosAlimentacao,
+} from "src/services/cadastroTipoAlimentacao.service";
 
 jest.mock("redux-form", () => {
   const React = require("react");
@@ -68,6 +71,7 @@ jest.mock("src/components/Shareable/Toast/dialogs", () => ({
 }));
 
 jest.mock("src/services/cadastroTipoAlimentacao.service", () => ({
+  obterHistoricoHorariosAlimentacao: jest.fn(),
   salvarHorariosAlimentacao: jest.fn(),
 }));
 
@@ -140,6 +144,18 @@ const criarHorarioSalvo = (dados = {}) => {
   };
 };
 
+const criarRegistroHistorico = (dados = {}) => ({
+  uuid: "123e4567-e89b-42d3-a456-426614174010",
+  tipo_acao: "PRIMEIRO_CADASTRO",
+  tipo_acao_descricao: "Primeiro cadastro",
+  nome_escola: "EMEF ESCOLA DE TESTE",
+  nome_responsavel: "Maria da Silva",
+  perfil_responsavel: "DIRETOR_UE",
+  registro_funcional_responsavel: "1234567",
+  data_acao: "07/12/2026 09:30",
+  ...dados,
+});
+
 const renderizarComVinculos = (vinculos = [criarVinculo()]) => {
   const propriedades = {
     vinculosDeHorarios: [],
@@ -180,6 +196,11 @@ describe("CadastroHorarioComboAlimentacao", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     todosOsCamposValidos.mockReturnValue(true);
+    obterHistoricoHorariosAlimentacao.mockReset();
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [] },
+    });
     salvarHorariosAlimentacao.mockReset();
     salvarHorariosAlimentacao.mockResolvedValue({
       status: 200,
@@ -358,7 +379,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledTimes(1);
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
@@ -393,11 +417,263 @@ describe("CadastroHorarioComboAlimentacao", () => {
 
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
-    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Salvar" }),
     ).not.toBeInTheDocument();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
+  it("consulta o histórico e abre a modal com os registros", async () => {
+    const primeiroCadastro = criarRegistroHistorico();
+    const ultimaAlteracao = criarRegistroHistorico({
+      uuid: "123e4567-e89b-42d3-a456-426614174011",
+      tipo_acao: "ULTIMA_ALTERACAO",
+      tipo_acao_descricao: "Última alteração",
+      data_acao: "07/12/2026 10:45",
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [primeiroCadastro, ultimaAlteracao] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(obterHistoricoHorariosAlimentacao).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledWith();
+    expect(
+      within(modal).getByRole("heading", { name: "Usuário" }),
+    ).toBeInTheDocument();
+    expect(
+      within(modal).getByRole("heading", { name: "Ações" }),
+    ).toBeInTheDocument();
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    const alteracao = within(modal).getByRole("button", {
+      name: /Última alteração/,
+    });
+    expect(cadastro).toHaveTextContent(primeiroCadastro.nome_escola);
+    expect(cadastro).toHaveTextContent("07/12/2026");
+    expect(cadastro).toHaveTextContent("09:30");
+    expect(alteracao).toHaveTextContent(ultimaAlteracao.nome_escola);
+    expect(alteracao).toHaveTextContent("10:45");
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("mostra os detalhes do registro selecionado no histórico", async () => {
+    const primeiroCadastro = criarRegistroHistorico();
+    const ultimaAlteracao = criarRegistroHistorico({
+      uuid: "123e4567-e89b-42d3-a456-426614174011",
+      tipo_acao: "ULTIMA_ALTERACAO",
+      tipo_acao_descricao: "Última alteração",
+      nome_responsavel: "João Santos",
+      registro_funcional_responsavel: "7654321",
+      data_acao: "07/12/2026 10:45",
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [primeiroCadastro, ultimaAlteracao] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    const alteracao = within(modal).getByRole("button", {
+      name: /Última alteração/,
+    });
+
+    await waitFor(() => {
+      expect(cadastro).toHaveAttribute("aria-pressed", "true");
+    });
+    expect(
+      within(modal).getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/Maria da Silva/)).toBeInTheDocument();
+    expect(within(modal).getByText("1234567")).toBeInTheDocument();
+
+    fireEvent.click(alteracao);
+
+    expect(alteracao).toHaveAttribute("aria-pressed", "true");
+    expect(cadastro).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(modal).getByRole("heading", { name: "Última alteração" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/João Santos/)).toBeInTheDocument();
+    expect(within(modal).getByText("7654321")).toBeInTheDocument();
+    expect(within(modal).queryByText(/Maria da Silva/)).not.toBeInTheDocument();
+
+    fireEvent.click(cadastro);
+
+    expect(cadastro).toHaveAttribute("aria-pressed", "true");
+    expect(alteracao).toHaveAttribute("aria-pressed", "false");
+    expect(
+      within(modal).getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(within(modal).getByText(/Maria da Silva/)).toBeInTheDocument();
+    expect(within(modal).queryByText(/João Santos/)).not.toBeInTheDocument();
+    expect(
+      within(modal).getAllByRole("button", {
+        name: /Primeiro cadastro|Última alteração/,
+      }),
+    ).toEqual([cadastro, alteracao]);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+  });
+
+  it("exibe os dados do responsável no histórico", async () => {
+    const registro = criarRegistroHistorico();
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const acoes = within(
+      within(modal).getByRole("heading", { name: "Ações" }).closest("section"),
+    );
+    const responsavel = await acoes.findByText(registro.nome_responsavel);
+    const rf = acoes.getByText(registro.registro_funcional_responsavel);
+    expect(acoes.getByText(registro.nome_escola)).toBeInTheDocument();
+    expect(acoes.getByText(registro.perfil_responsavel)).toBeInTheDocument();
+    expect(
+      acoes.getByRole("heading", { name: "Primeiro cadastro" }),
+    ).toBeInTheDocument();
+    expect(responsavel.compareDocumentPosition(rf)).toBe(
+      Node.DOCUMENT_POSITION_FOLLOWING,
+    );
+
+    const cabecalho = within(
+      acoes.getByText(registro.nome_escola).closest("header"),
+    );
+    expect(cabecalho.getByText("07/12/2026")).toBeInTheDocument();
+    expect(cabecalho.getByText("09:30")).toBeInTheDocument();
+    expect(acoes.getByText("Data:").closest("p")).toHaveTextContent(
+      "Data: 07/12/2026",
+    );
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("informa os dados ausentes no histórico antigo", async () => {
+    const registro = criarRegistroHistorico({
+      nome_responsavel: "",
+      perfil_responsavel: "",
+      registro_funcional_responsavel: "",
+      data_acao: null,
+    });
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    const cadastro = within(modal).getByRole("button", {
+      name: /Primeiro cadastro/,
+    });
+    expect(cadastro).toHaveTextContent(registro.nome_escola);
+    expect(cadastro).toHaveTextContent("Não informada");
+    const acoes = within(
+      within(modal).getByRole("heading", { name: "Ações" }).closest("section"),
+    );
+    await waitFor(() => {
+      expect(acoes.getByText("Responsável:").closest("p")).toHaveTextContent(
+        "Responsável: Não informado",
+      );
+    });
+    expect(acoes.getByText("RF:").closest("p")).toHaveTextContent(
+      "RF: Não informado",
+    );
+    expect(acoes.getByText("Perfil:").closest("p")).toHaveTextContent(
+      "Perfil: Não informado",
+    );
+    expect(acoes.getByText("Data:").closest("p")).toHaveTextContent(
+      "Data: Não informada",
+    );
+    expect(acoes.getByText(registro.nome_escola)).toBeInTheDocument();
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("informa quando o histórico está vazio", async () => {
+    obterHistoricoHorariosAlimentacao.mockResolvedValue({
+      status: 200,
+      data: { results: [] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+
+    fireEvent.click(screen.getByRole("button", { name: "Histórico" }));
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(within(modal).getByRole("status")).toHaveTextContent(
+      "Não há informações de histórico disponíveis para estes horários.",
+    );
+    expect(
+      within(modal).queryByRole("button", { name: /Primeiro cadastro/ }),
+    ).not.toBeInTheDocument();
+    expect(
+      within(modal).queryByRole("button", { name: /Última alteração/ }),
+    ).not.toBeInTheDocument();
+    expect(within(modal).getByRole("button", { name: "Fechar" })).toBeEnabled();
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+    expect(toastError).not.toHaveBeenCalled();
+    expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
+  });
+
+  it("permite tentar novamente quando a consulta do histórico falha", async () => {
+    const registro = criarRegistroHistorico();
+    obterHistoricoHorariosAlimentacao.mockRejectedValueOnce(
+      new Error("Erro de conexão"),
+    );
+    obterHistoricoHorariosAlimentacao.mockResolvedValueOnce({
+      status: 200,
+      data: { results: [registro] },
+    });
+    renderizarComVinculos([
+      criarVinculo([criarHorario({ uuid: UUID_HORARIO })]),
+    ]);
+    const historico = screen.getByRole("button", { name: "Histórico" });
+
+    fireEvent.click(historico);
+
+    await waitFor(() => {
+      expect(toastError).toHaveBeenCalledWith(
+        "Não foi possível carregar o histórico. Tente novamente.",
+      );
+      expect(historico).toBeEnabled();
+    });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(1);
+
+    fireEvent.click(historico);
+
+    const modal = await screen.findByRole("dialog", { name: "Histórico" });
+    expect(
+      within(modal).getByRole("button", { name: /Primeiro cadastro/ }),
+    ).toHaveTextContent(registro.nome_escola);
+    expect(obterHistoricoHorariosAlimentacao).toHaveBeenCalledTimes(2);
+    expect(toastError).toHaveBeenCalledTimes(1);
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
@@ -428,9 +704,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Salvar" })).toBeEnabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeDisabled();
-    expect(
-      screen.queryByRole("button", { name: "Histórico" }),
-    ).not.toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(salvarHorariosAlimentacao).not.toHaveBeenCalled();
   });
 
@@ -470,7 +744,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
       expect(horaInicial).toBeDisabled();
       expect(horaFinal).toBeDisabled();
       expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
       expect(
         screen.queryByRole("button", { name: "Salvar" }),
       ).not.toBeInTheDocument();
@@ -530,7 +804,7 @@ describe("CadastroHorarioComboAlimentacao", () => {
     expect(horaInicial).toBeDisabled();
     expect(horaFinal).toBeDisabled();
     expect(screen.getByRole("button", { name: "Editar" })).toBeEnabled();
-    expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+    expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
     expect(
       screen.queryByRole("button", { name: "Salvar" }),
     ).not.toBeInTheDocument();
@@ -756,7 +1030,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
       {
@@ -803,7 +1080,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     await confirmarSalvamento();
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(salvarHorariosAlimentacao).toHaveBeenCalledWith([
       {
@@ -905,7 +1185,10 @@ describe("CadastroHorarioComboAlimentacao", () => {
     });
 
     await waitFor(() => {
-      expect(screen.getByRole("button", { name: "Histórico" })).toBeDisabled();
+      expect(screen.getByRole("button", { name: "Histórico" })).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Salvar" }),
+      ).not.toBeInTheDocument();
     });
     expect(screen.getByRole("button", { name: "Hora Inicial" })).toBeDisabled();
     expect(screen.getByRole("button", { name: "Hora Término" })).toBeDisabled();
