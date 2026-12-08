@@ -149,6 +149,30 @@ describe("BlocoOcorrencias", () => {
     expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
   });
 
+  it("mostra Visualizar/ Registrar Ocorrências quando há registros", async () => {
+    buscarOcorrenciasDiretorMock.mockResolvedValue({
+      status: 200,
+      data: { count: 1 },
+    });
+    renderizar("true");
+
+    const botao = await screen.findByRole("button", {
+      name: "Visualizar/ Registrar Ocorrências",
+    });
+
+    expect(botao).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Registrar Ocorrências" }),
+    ).not.toBeInTheDocument();
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledWith({
+      solicitacao_medicao_inicial: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      page: 1,
+      page_size: 1,
+    });
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
   it("altera diretamente quando não há ocorrências registradas", async () => {
     const { setComOcorrencias } = renderizar("true");
 
