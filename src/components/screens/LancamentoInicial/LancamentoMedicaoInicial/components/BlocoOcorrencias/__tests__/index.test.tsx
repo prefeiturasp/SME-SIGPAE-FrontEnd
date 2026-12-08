@@ -173,6 +173,68 @@ describe("BlocoOcorrencias", () => {
     expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
   });
 
+  it("atualiza o texto ao trocar de medição", async () => {
+    const primeiraMedicao = "5ec9304b-544e-4c71-8cd2-2558b479a905";
+    const segundaMedicao = "f154a6ad-37e9-49b5-82cf-b51af1135e06";
+    buscarOcorrenciasDiretorMock.mockResolvedValueOnce({
+      status: 200,
+      data: { count: 1 },
+    });
+    const propriedades = {
+      comOcorrencias: "true",
+      setComOcorrencias: jest.fn(),
+      errosAoSalvar: [],
+      setErrosAoSalvar: jest.fn(),
+      ano: "2026",
+      escolaSimples,
+    };
+    const { rerender } = render(
+      <MemoryRouter>
+        <BlocoOcorrencias
+          {...propriedades}
+          mes="09"
+          solicitacaoMedicaoInicialUuid={primeiraMedicao}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Visualizar/ Registrar Ocorrências",
+      }),
+    ).toBeEnabled();
+
+    rerender(
+      <MemoryRouter>
+        <BlocoOcorrencias
+          {...propriedades}
+          mes="10"
+          solicitacaoMedicaoInicialUuid={segundaMedicao}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Registrar Ocorrências" }),
+    ).toBeEnabled();
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(2);
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenNthCalledWith(1, {
+      solicitacao_medicao_inicial: primeiraMedicao,
+      page: 1,
+      page_size: 1,
+    });
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenNthCalledWith(2, {
+      solicitacao_medicao_inicial: segundaMedicao,
+      page: 1,
+      page_size: 1,
+    });
+    expect(
+      screen.queryByRole("button", {
+        name: "Visualizar/ Registrar Ocorrências",
+      }),
+    ).not.toBeInTheDocument();
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
   it("altera diretamente quando não há ocorrências registradas", async () => {
     const { setComOcorrencias } = renderizar("true");
 
