@@ -1,8 +1,12 @@
 import {
+  criarLote,
+  criarOcorrencia,
   ehCategoriaSemLote,
   indicesLotesDuplicados,
   loteEstaCompleto,
   montarPayload,
+  ocorrenciaAbaixoDoMinimo,
+  ocorrenciaEstaCompleta,
   padronizarTextoMaiusculoSemAcento,
   quantidadeValida,
 } from "../helpers";
@@ -44,46 +48,95 @@ describe("helpers do Memorando de Ocorrências", () => {
     expect(loteEstaCompleto()).toBe(false);
   });
 
-  it("monta o payload com os campos da ocorrência, anexos e textos sem espaços", () => {
+  it("cria ocorrência inicial com um lote vazio", () => {
+    expect(criarOcorrencia()).toEqual({ lotes: [criarLote()] });
+  });
+
+  it("monta o payload com múltiplas ocorrências, lotes, anexos e textos sem espaços", () => {
     const payload = montarPayload(
       {
-        categoria: "NAO_PERECIVEIS",
-        produto: "  ARROZ  ",
-        unidade_medida: "uuid-kg",
-        tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
-        motivo: "OUTROS",
-        descricao_detalhada: "  detalhe  ",
-        lotes: [
+        ocorrencias: [
           {
-            lote: "  L1 ",
-            marca: " MARCA A ",
-            data_fabricacao: "01/01/2026",
-            data_validade: "01/01/2027",
-            quantidade_problema_devolucao: "1.234,50",
+            categoria: "NAO_PERECIVEIS",
+            produto: "  ARROZ  ",
+            unidade_medida: "uuid-kg",
+            tipo_ocorrencia: "RETIRADA_ALIMENTO_IMPROPRIO",
+            motivo: "OUTROS",
+            descricao_detalhada: "  detalhe  ",
+            lotes: [
+              {
+                lote: "  L1 ",
+                marca: " MARCA A ",
+                data_fabricacao: "01/01/2026",
+                data_validade: "01/01/2027",
+                quantidade_problema_devolucao: "1.234,50",
+              },
+            ],
+          },
+          {
+            categoria: "FLV",
+            produto: "  BANANA NANICA  ",
+            unidade_medida: "uuid-kg",
+            tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+            motivo: "CARACTERISTICAS_ALTERADAS",
+            descricao_detalhada: "  Frutas amassadas  ",
+            lotes: [
+              {
+                lote: "LOTE-RESIDUO",
+                marca: "MARCA RESIDUO",
+                data_fabricacao: "01/01/2026",
+                data_validade: "01/01/2027",
+                quantidade_problema_devolucao: "12,50",
+              },
+            ],
           },
         ],
       },
-      [{ nome: "foto.jpg", arquivo: "base64", base64: "base64" }],
+      [
+        [{ nome: "foto.jpg", arquivo: "base64-1", base64: "base64-1" }],
+        [{ nome: "foto2.png", arquivo: "base64-2" }],
+      ],
+      ["FLV"],
     );
 
     expect(payload).toEqual({
-      categoria: "NAO_PERECIVEIS",
-      produto: "ARROZ",
-      unidade_medida: "uuid-kg",
-      tipo_ocorrencia: "RETIRADA_IMPROPRIO_CONSUMO",
-      motivo: "OUTROS",
-      descricao_detalhada: "detalhe",
-      lotes: [
+      ocorrencias: [
         {
-          lote: "L1",
-          marca: "MARCA A",
-          data_fabricacao: "01/01/2026",
-          data_validade: "01/01/2027",
-          quantidade_problema_devolucao: "1234.50",
+          categoria: "NAO_PERECIVEIS",
+          produto: "ARROZ",
+          unidade_medida: "uuid-kg",
+          tipo_ocorrencia: "RETIRADA_ALIMENTO_IMPROPRIO",
+          motivo: "OUTROS",
+          descricao_detalhada: "detalhe",
+          lotes: [
+            {
+              lote: "L1",
+              marca: "MARCA A",
+              data_fabricacao: "01/01/2026",
+              data_validade: "01/01/2027",
+              quantidade_problema_devolucao: "1234.50",
+            },
+          ],
+          anexos: [{ nome: "foto.jpg", arquivo: "base64-1" }],
+        },
+        {
+          categoria: "FLV",
+          produto: "BANANA NANICA",
+          unidade_medida: "uuid-kg",
+          tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+          motivo: "CARACTERISTICAS_ALTERADAS",
+          descricao_detalhada: "Frutas amassadas",
+          lotes: [{ quantidade_problema_devolucao: "12.50" }],
+          anexos: [{ nome: "foto2.png", arquivo: "base64-2" }],
         },
       ],
-      anexos: [{ nome: "foto.jpg", arquivo: "base64" }],
     });
+    expect(payload.ocorrencias[1].lotes[0]).not.toHaveProperty("lote");
+    expect(payload.ocorrencias[1].lotes[0]).not.toHaveProperty("marca");
+    expect(payload.ocorrencias[1].lotes[0]).not.toHaveProperty(
+      "data_fabricacao",
+    );
+    expect(payload.ocorrencias[1].lotes[0]).not.toHaveProperty("data_validade");
   });
 
   describe("valida a padronização dos textos de produto e marca", () => {
@@ -99,7 +152,7 @@ describe("helpers do Memorando de Ocorrências", () => {
     });
   });
 
-  describe("verifica o helper ehCategoriaSemLote e montarPayload para FLV", () => {
+  describe("verifica o helper ehCategoriaSemLote", () => {
     it("identifica categoria sem lote pela lista da API ou fallback FLV", () => {
       expect(ehCategoriaSemLote("FLV", ["FLV"])).toBe(true);
       expect(ehCategoriaSemLote("NAO_PERECIVEIS", ["FLV"])).toBe(false);
@@ -107,44 +160,129 @@ describe("helpers do Memorando de Ocorrências", () => {
       expect(ehCategoriaSemLote("NAO_PERECIVEIS", [])).toBe(false);
       expect(ehCategoriaSemLote("", ["FLV"])).toBe(false);
     });
+  });
 
-    it("monta payload para FLV com único item de quantidade e sem campos de lote", () => {
-      const payload = montarPayload(
+  describe("verifica ocorrenciaEstaCompleta e ocorrenciaAbaixoDoMinimo", () => {
+    const opcoes = {
+      motivos_que_exigem_descricao: ["OUTROS", "CARACTERISTICAS_ALTERADAS"],
+      categorias_sem_lote: ["FLV"],
+      tipos_que_exigem_quantidade_minima: ["RETIRADA_ALIMENTO_IMPROPRIO"],
+      quantidade_minima_retirada_kg: 10,
+    };
+    const anexosValidos = [{ nome: "foto.png", arquivo: "base64" }];
+    const ocorrenciaPadrao = {
+      categoria: "NAO_PERECIVEIS",
+      produto: "ARROZ",
+      unidade_medida: "uuid-kg",
+      tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
+      motivo: "PRESENCA_BOLOR",
+      lotes: [
         {
-          categoria: "FLV",
-          produto: "  BANANA NANICA  ",
-          unidade_medida: "uuid-kg",
-          tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
-          motivo: "CARACTERISTICAS_ALTERADAS",
-          descricao_detalhada: "  Frutas amassadas  ",
-          lotes: [
-            {
-              lote: "L1",
-              marca: "MARCA A",
-              data_fabricacao: "01/01/2026",
-              data_validade: "01/01/2027",
-              quantidade_problema_devolucao: "12,50",
-            },
-          ],
+          lote: "L1",
+          marca: "MARCA A",
+          data_fabricacao: "01/01/2026",
+          data_validade: "01/01/2027",
+          quantidade_problema_devolucao: "5",
         },
-        [{ nome: "foto.png", arquivo: "base64" }],
-        true,
-      );
+      ],
+    };
 
-      expect(payload).toEqual({
+    it("exige todos os campos obrigatórios e anexos para ocorrência padrão", () => {
+      expect(
+        ocorrenciaEstaCompleta(ocorrenciaPadrao, anexosValidos, opcoes),
+      ).toBe(true);
+      expect(ocorrenciaEstaCompleta(ocorrenciaPadrao, [], opcoes)).toBe(false);
+      expect(
+        ocorrenciaEstaCompleta(
+          { ...ocorrenciaPadrao, produto: "   " },
+          anexosValidos,
+          opcoes,
+        ),
+      ).toBe(false);
+      expect(
+        ocorrenciaEstaCompleta(
+          {
+            ...ocorrenciaPadrao,
+            lotes: [{ ...ocorrenciaPadrao.lotes[0], marca: "" }],
+          },
+          anexosValidos,
+          opcoes,
+        ),
+      ).toBe(false);
+    });
+
+    it("exige descrição detalhada apenas quando o motivo requer", () => {
+      expect(
+        ocorrenciaEstaCompleta(
+          { ...ocorrenciaPadrao, motivo: "OUTROS", descricao_detalhada: "" },
+          anexosValidos,
+          opcoes,
+        ),
+      ).toBe(false);
+      expect(
+        ocorrenciaEstaCompleta(
+          {
+            ...ocorrenciaPadrao,
+            motivo: "OUTROS",
+            descricao_detalhada: "Motivo detalhado",
+          },
+          anexosValidos,
+          opcoes,
+        ),
+      ).toBe(true);
+    });
+
+    it("valida completude de FLV sem exigir campos de lote", () => {
+      const ocorrenciaFlv = {
         categoria: "FLV",
-        produto: "BANANA NANICA",
+        produto: "TOMATE",
         unidade_medida: "uuid-kg",
         tipo_ocorrencia: "RECLAMACAO_QUALIDADE",
         motivo: "CARACTERISTICAS_ALTERADAS",
-        descricao_detalhada: "Frutas amassadas",
-        lotes: [{ quantidade_problema_devolucao: "12.50" }],
-        anexos: [{ nome: "foto.png", arquivo: "base64" }],
-      });
-      expect(payload.lotes[0]).not.toHaveProperty("lote");
-      expect(payload.lotes[0]).not.toHaveProperty("marca");
-      expect(payload.lotes[0]).not.toHaveProperty("data_fabricacao");
-      expect(payload.lotes[0]).not.toHaveProperty("data_validade");
+        descricao_detalhada: "Tomates amassados",
+        lotes: [{ quantidade_problema_devolucao: "8" }],
+      };
+
+      expect(ocorrenciaEstaCompleta(ocorrenciaFlv, anexosValidos, opcoes)).toBe(
+        true,
+      );
+      expect(
+        ocorrenciaEstaCompleta(
+          { ...ocorrenciaFlv, lotes: [{ quantidade_problema_devolucao: "" }] },
+          anexosValidos,
+          opcoes,
+        ),
+      ).toBe(false);
+    });
+
+    it("calcula mínimo de 10 kg apenas para a própria ocorrência", () => {
+      const unidades = [{ uuid: "uuid-kg", nome: "kg" }];
+      expect(
+        ocorrenciaAbaixoDoMinimo(
+          {
+            ...ocorrenciaPadrao,
+            tipo_ocorrencia: "RETIRADA_ALIMENTO_IMPROPRIO",
+          },
+          unidades,
+          opcoes,
+        ),
+      ).toBe(true);
+      expect(
+        ocorrenciaAbaixoDoMinimo(
+          {
+            ...ocorrenciaPadrao,
+            tipo_ocorrencia: "RETIRADA_ALIMENTO_IMPROPRIO",
+            lotes: [
+              {
+                ...ocorrenciaPadrao.lotes[0],
+                quantidade_problema_devolucao: "10",
+              },
+            ],
+          },
+          unidades,
+          opcoes,
+        ),
+      ).toBe(false);
     });
   });
 

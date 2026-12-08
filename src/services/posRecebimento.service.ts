@@ -183,7 +183,7 @@ export const imprimirTermoRecebimentoProvisorio = async (uuid: string) => {
   }
 };
 
-export interface LoteMemorandoOcorrenciaPayload {
+export interface LoteOcorrenciaMemorandoPayload {
   lote?: string;
   marca?: string;
   data_fabricacao?: string;
@@ -191,20 +191,24 @@ export interface LoteMemorandoOcorrenciaPayload {
   quantidade_problema_devolucao: string;
 }
 
-export interface AnexoMemorandoOcorrenciaPayload {
+export interface AnexoOcorrenciaMemorandoPayload {
   nome: string;
   arquivo: string;
 }
 
-export interface MemorandoOcorrenciaPayload {
+export interface OcorrenciaMemorandoPayload {
   categoria: string;
   produto: string;
   unidade_medida: string;
   tipo_ocorrencia: string;
   motivo: string;
   descricao_detalhada?: string;
-  lotes: LoteMemorandoOcorrenciaPayload[];
-  anexos: AnexoMemorandoOcorrenciaPayload[];
+  lotes: LoteOcorrenciaMemorandoPayload[];
+  anexos: AnexoOcorrenciaMemorandoPayload[];
+}
+
+export interface MemorandoOcorrenciaPayload {
+  ocorrencias: OcorrenciaMemorandoPayload[];
 }
 
 export const cadastraMemorandoOcorrencia = async (
