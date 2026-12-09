@@ -560,6 +560,7 @@ export const usuarioComAcessoAoRelatorioCronogramasSemanais = () => {
     PERFIL.DILOG_CRONOGRAMA,
     PERFIL.COORDENADOR_CODAE_DILOG_LOGISTICA,
     PERFIL.DILOG_ABASTECIMENTO,
+    PERFIL.DILOG_VISUALIZACAO,
   ].includes(localStorage.getItem("perfil"));
 };
 
