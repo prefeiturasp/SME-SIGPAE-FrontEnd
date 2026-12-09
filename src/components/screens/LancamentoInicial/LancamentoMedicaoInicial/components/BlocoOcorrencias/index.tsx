@@ -153,7 +153,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             : ""
         }`}
       >
-        <div className="col-8 my-auto">
+        <div className="col-12 col-xl-8 my-auto">
           <span className="me-3">Avaliação do Serviço: </span>
           <input
             name="com_ocorrencias"
@@ -184,47 +184,41 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             Com ocorrências
           </label>
         </div>
-        <div className="col-4">
-          <div className="row">
-            <div className="col-4">
-              {errosAoSalvar &&
-                errosAoSalvar
-                  .filter((obj) => obj.periodo_escolar === "OCORRENCIAS")
-                  .map((obj, idxErros) => {
-                    return (
-                      <span className="mt-auto mensagem-erro" key={idxErros}>
-                        {obj.erro}
-                      </span>
-                    );
-                  })}
-            </div>
-            <div className="col-8 text-end">
-              <Botao
-                texto={
-                  EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS &&
-                  temOcorrenciasRegistradas
-                    ? "Visualizar/ Registrar Ocorrências"
-                    : "Registrar Ocorrências"
-                }
-                onClick={() =>
-                  navigate({
-                    pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
-                    search: createSearchParams({
-                      ano,
-                      mes,
-                      editalUuid: escolaSimples.lote.contratos_do_lote.find(
-                        (contrato) => !contrato.encerrado,
-                      ).edital,
-                      solicitacaoMedicaoInicialUuid,
-                    }).toString(),
-                  })
-                }
-                disabled={comOcorrencias !== "true"}
-                type={BUTTON_TYPE.BUTTON}
-                style={BUTTON_STYLE.RED_OUTLINE}
-              />
-            </div>
-          </div>
+        <div className="col-12 col-xl-4 mt-3 mt-xl-0 text-end">
+          {errosAoSalvar &&
+            errosAoSalvar
+              .filter((obj) => obj.periodo_escolar === "OCORRENCIAS")
+              .map((obj, idxErros) => {
+                return (
+                  <span className="mt-auto mensagem-erro" key={idxErros}>
+                    {obj.erro}
+                  </span>
+                );
+              })}
+          <Botao
+            className="botao-ocorrencias"
+            texto={
+              EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS && temOcorrenciasRegistradas
+                ? "Visualizar/ Registrar Ocorrências"
+                : "Registrar Ocorrências"
+            }
+            onClick={() =>
+              navigate({
+                pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
+                search: createSearchParams({
+                  ano,
+                  mes,
+                  editalUuid: escolaSimples.lote.contratos_do_lote.find(
+                    (contrato) => !contrato.encerrado,
+                  ).edital,
+                  solicitacaoMedicaoInicialUuid,
+                }).toString(),
+              })
+            }
+            disabled={comOcorrencias !== "true"}
+            type={BUTTON_TYPE.BUTTON}
+            style={BUTTON_STYLE.RED_OUTLINE}
+          />
         </div>
       </div>
       <ModalPadraoSimNao
