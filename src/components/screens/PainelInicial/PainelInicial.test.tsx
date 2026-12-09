@@ -624,6 +624,48 @@ describe("PainelInicial - Atalho de Supervisão Terceirizadas", () => {
     jest.restoreAllMocks();
   });
 
+  it("mantém os demais atalhos da DRE disponíveis e funcionando", () => {
+    renderizarPainel(PERFIL.COGESTOR_DRE, TIPO_PERFIL.DIRETORIA_REGIONAL);
+
+    expect(
+      screen.queryByRole("button", { name: "Supervisão Terceirizadas" }),
+    ).not.toBeInTheDocument();
+
+    const atalhos = [
+      {
+        titulo: "Gestão de Alimentação",
+        rota: "/painel-gestao-alimentacao",
+      },
+      {
+        titulo: "Dieta Especial",
+        rota: "/painel-dieta-especial",
+      },
+      {
+        titulo: "Gestão de Produto",
+        rota: "/painel-gestao-produto",
+      },
+      {
+        titulo: "Medição Inicial",
+        rota: `/medicao-inicial/${ACOMPANHAMENTO_DE_LANCAMENTOS}`,
+      },
+      {
+        titulo: "Abastecimento",
+        rota: "/logistica/entregas-dre",
+      },
+    ];
+
+    atalhos.forEach(({ titulo, rota }, indice) => {
+      const atalho = screen.getByRole("button", { name: titulo });
+
+      expect(atalho).toBeInTheDocument();
+      fireEvent.click(atalho);
+
+      expect(mockNavigate).toHaveBeenNthCalledWith(indice + 1, rota);
+    });
+
+    expect(mockNavigate).toHaveBeenCalledTimes(atalhos.length);
+  });
+
   it.each(perfisPermitidos)(
     "exibe o atalho e navega para o painel de fiscalização para $nome",
     ({ perfil, tipoPerfil }) => {
