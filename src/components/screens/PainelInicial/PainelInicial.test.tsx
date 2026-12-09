@@ -596,11 +596,6 @@ describe("PainelInicial - Atalho de Supervisão Terceirizadas", () => {
       perfil: PERFIL.DINUTRE_DIRETORIA,
       tipoPerfil: TIPO_PERFIL.DINUTRE,
     },
-    {
-      nome: "DRE",
-      perfil: PERFIL.COGESTOR_DRE,
-      tipoPerfil: TIPO_PERFIL.DIRETORIA_REGIONAL,
-    },
   ];
 
   const renderizarPainel = (perfil: string, tipoPerfil: string) => {
@@ -667,6 +662,11 @@ describe("PainelInicial - Atalho de Supervisão Terceirizadas", () => {
   );
 
   it.each([
+    {
+      nome: "DRE",
+      perfil: PERFIL.COGESTOR_DRE,
+      tipoPerfil: TIPO_PERFIL.DIRETORIA_REGIONAL,
+    },
     {
       nome: "Diretor de escola",
       perfil: PERFIL.DIRETOR_UE,
