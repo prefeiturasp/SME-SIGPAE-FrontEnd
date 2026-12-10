@@ -76,3 +76,13 @@ export const avisoContratoMedicaoDividida = (solicitacao) => {
     ? `${prefixo} foi iniciado dia ${solicitacao.data_inicio_apontamento}.`
     : `${prefixo} foi encerrado dia ${solicitacao.data_fim_apontamento}.`;
 };
+
+export const editalMedicaoDividida = (solicitacao) => {
+  if (!ehMedicaoDividida(solicitacao)) return null;
+  return solicitacao?.terceirizada_responsavel?.edital_uuid || null;
+};
+
+export const ehIMRDaMedicao = (solicitacao, ehIMRLote) => {
+  if (!editalMedicaoDividida(solicitacao)) return ehIMRLote;
+  return solicitacao.terceirizada_responsavel.eh_imr === true;
+};

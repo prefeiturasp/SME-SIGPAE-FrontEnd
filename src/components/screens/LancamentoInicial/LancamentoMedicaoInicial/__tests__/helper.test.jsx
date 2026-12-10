@@ -1,6 +1,8 @@
 import {
   avisoContratoMedicaoDividida,
   diaDentroDoPeriodoApontamento,
+  editalMedicaoDividida,
+  ehIMRDaMedicao,
   ehMedicaoDividida,
   filtrarPorPeriodoApontamento,
   ordenarPorInicioApontamento,
@@ -132,5 +134,43 @@ describe("helpers de Medição Inicial dividida", () => {
       "Contrato com a empresa EMPRESA Y foi iniciado dia 11/10/2026.",
     );
     expect(avisoContratoMedicaoDividida(medicaoNormal)).toBeNull();
+  });
+});
+
+describe("edital e IMR da medição dividida", () => {
+  const medicaoDividida = (terceirizada) => ({
+    eh_medicao_dividida: true,
+    terceirizada_responsavel: {
+      uuid: "t-1",
+      nome_fantasia: "EMPRESA X",
+      numero_contrato: "001/2026",
+      ...terceirizada,
+    },
+  });
+
+  it("usa o edital da empresa da medição dividida quando preenchido", () => {
+    const medicao = medicaoDividida({ edital_uuid: "edital-x", eh_imr: true });
+
+    expect(editalMedicaoDividida(medicao)).toBe("edital-x");
+    expect(ehIMRDaMedicao(medicao, false)).toBe(true);
+    expect(
+      ehIMRDaMedicao(
+        medicaoDividida({ edital_uuid: "edital-x", eh_imr: false }),
+        true,
+      ),
+    ).toBe(false);
+  });
+
+  it("mantém a regra do lote sem edital_uuid ou em medição não dividida", () => {
+    const semEdital = medicaoDividida({ edital_uuid: null, eh_imr: false });
+    const naoDividida = {
+      eh_medicao_dividida: false,
+      terceirizada_responsavel: { edital_uuid: "edital-x", eh_imr: false },
+    };
+
+    expect(editalMedicaoDividida(semEdital)).toBeNull();
+    expect(editalMedicaoDividida(naoDividida)).toBeNull();
+    expect(ehIMRDaMedicao(semEdital, true)).toBe(true);
+    expect(ehIMRDaMedicao(naoDividida, true)).toBe(true);
   });
 });
