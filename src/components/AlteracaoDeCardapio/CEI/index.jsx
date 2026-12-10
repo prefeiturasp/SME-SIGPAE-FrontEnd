@@ -202,12 +202,11 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
           solicitacao_,
         );
 
-        solicitacao_.substituicoes[indiceSubstituicao] &&
-          solicitacao_.substituicoes[indiceSubstituicao].faixas_etarias.forEach(
-            (faixa) => {
-              faixasQuantidades[faixa.faixa_etaria.uuid] = faixa.quantidade;
-            },
-          );
+        solicitacao_.substituicoes[indiceSubstituicao]?.faixas_etarias.forEach(
+          (faixa) => {
+            faixasQuantidades[faixa.faixa_etaria.uuid] = faixa.quantidade;
+          },
+        );
         await form.change(`substituicoes[${index}].faixas`, faixasQuantidades);
         await form.change(`substituicoes[${index}].loading_faixas`, false);
         setSolicitacao(null);
