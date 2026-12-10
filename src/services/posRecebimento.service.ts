@@ -231,6 +231,7 @@ export interface OpcoesMemorandoOcorrencia {
   categorias: OpcaoMemorandoOcorrencia[];
   tipos_ocorrencia: OpcaoMemorandoOcorrencia[];
   motivos: OpcaoMemorandoOcorrencia[];
+  status?: OpcaoMemorandoOcorrencia[];
   tipos_por_categoria: Record<string, string[]>;
   motivos_por_categoria_e_tipo: Record<string, Record<string, string[]>>;
   motivos_que_exigem_descricao: string[];
@@ -239,8 +240,38 @@ export interface OpcoesMemorandoOcorrencia {
   categorias_sem_lote?: string[];
 }
 
+export interface MemorandoOcorrenciaListagem {
+  uuid: string;
+  numero: string;
+  categorias: string[];
+  produtos: string[];
+  tipos_ocorrencia: string[];
+  data_registro: string;
+  status: string;
+  status_display: string;
+}
+
+export interface FiltrosMemorandoOcorrencia {
+  categoria?: string[];
+  produto?: string;
+  tipo_ocorrencia?: string[];
+  data_inicial?: string;
+  data_final?: string;
+  status?: string[];
+}
+
 export const getOpcoesMemorandoOcorrencia = async () => {
   return await axios.get<OpcoesMemorandoOcorrencia>(
     "/pos-recebimento/memorandos-ocorrencia/opcoes/",
   );
+};
+
+export const listarMemorandosOcorrencia = async (params?: URLSearchParams) => {
+  try {
+    return await axios.get("/pos-recebimento/memorandos-ocorrencia/", {
+      params,
+    });
+  } catch (error) {
+    toastError(getMensagemDeErro(error.response?.status));
+  }
 };

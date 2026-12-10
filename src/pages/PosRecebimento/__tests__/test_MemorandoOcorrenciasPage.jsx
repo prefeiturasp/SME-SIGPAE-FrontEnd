@@ -67,11 +67,26 @@ describe("MemorandoOcorrenciasPage", () => {
       data: mockGetQtdNaoLidas,
       status: 200,
     });
+
+    mock.onGet("/pos-recebimento/memorandos-ocorrencia/opcoes/").reply(200, {
+      categorias: [],
+      tipos_ocorrencia: [],
+      motivos: [],
+      status: [],
+      tipos_por_categoria: {},
+      motivos_por_categoria_e_tipo: {},
+      motivos_que_exigem_descricao: [],
+      tipos_que_exigem_quantidade_minima: [],
+      quantidade_minima_retirada_kg: 10,
+    });
+    mock
+      .onGet("/pos-recebimento/memorandos-ocorrencia/")
+      .reply(200, { count: 0, results: [] });
   });
 
   afterEach(() => localStorage.clear());
 
-  it("exibe título, breadcrumb e o botão de registrar ocorrência", async () => {
+  it("exibe título, breadcrumb, seção de filtros e o botão de registrar ocorrência", async () => {
     await setup();
 
     expect(
@@ -79,6 +94,8 @@ describe("MemorandoOcorrenciasPage", () => {
     ).toBeGreaterThan(0);
     expect(screen.getAllByText("Pós-Recebimento").length).toBeGreaterThan(0);
     expect(screen.getAllByText("Início").length).toBeGreaterThan(0);
+    expect(screen.getByText("Filtrar Ocorrências")).toBeInTheDocument();
+    expect(screen.getByText("Ocorrências Registradas")).toBeInTheDocument();
     expect(screen.getByText("Registrar Ocorrência")).toBeInTheDocument();
   });
 
