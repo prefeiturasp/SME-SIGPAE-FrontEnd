@@ -1313,7 +1313,11 @@ export default () => {
           <InformacoesMedicaoInicialCEI
             periodoSelecionado={periodoSelecionado}
             escolaInstituicao={escolaInstituicao}
-            nomeTerceirizada={nomeTerceirizada}
+            nomeTerceirizada={
+              (ehMedicaoDividida(solicitacaoMedicaoInicial) &&
+                nomeEmpresaMedicao(solicitacaoMedicaoInicial)) ||
+              nomeTerceirizada
+            }
             solicitacaoMedicaoInicial={solicitacaoMedicaoInicial}
             onClickInfoBasicas={onClickInfoBasicas}
             objectoPeriodos={objectoPeriodos}
