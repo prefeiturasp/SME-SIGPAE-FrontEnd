@@ -101,8 +101,7 @@ export const CardPendenteAcao = ({
             </thead>
             <tbody>
               {pedidosFiltrados.map((pedido, key) => {
-                const dataMaisProxima =
-                  pedido.inclusoes && pedido.inclusoes[0].data;
+                const dataMaisProxima = pedido.inclusoes?.[0].data;
                 return (
                   <Link
                     key={key}
