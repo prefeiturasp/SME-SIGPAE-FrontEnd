@@ -788,6 +788,11 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
         response_log_dietas_autorizadas_cei,
         ehGrupoSolicitacoesAlimentacao,
         response_log_dietas_autorizadas_emei_da_cemei.data,
+        ehProgramasEProjetosLocation && response_inclusoes_autorizadas?.length
+          ? getTiposAlimentacaoInclusoesContinuas(
+              response_inclusoes_autorizadas,
+            )
+          : undefined,
       );
       setCategoriasDeMedicao(response_categorias_medicao);
 

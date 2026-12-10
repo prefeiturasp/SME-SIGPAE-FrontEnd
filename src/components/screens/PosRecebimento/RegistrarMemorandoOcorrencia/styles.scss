@@ -1,4 +1,12 @@
 .card-registrar-memorando-ocorrencia {
+  .ocorrencia-memorando {
+    & + .ocorrencia-memorando {
+      margin-top: 32px;
+      padding-top: 24px;
+      border-top: 2px solid #d0d0d0;
+    }
+  }
+
   .lote-memorando {
     padding-top: 8px;
 

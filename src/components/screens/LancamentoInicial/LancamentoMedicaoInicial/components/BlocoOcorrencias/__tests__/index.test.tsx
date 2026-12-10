@@ -1,26 +1,48 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import React from "react";
 import { BlocoOcorrencias } from "..";
+import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
+import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+
+jest.mock("src/constants/config", () => ({
+  ...jest.requireActual("src/constants/config"),
+  ENVIRONMENT: "development",
+}));
+
+jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
+  buscarOcorrenciasDiretor: jest.fn(),
+}));
+
+jest.mock(
+  "src/services/medicaoInicial/solicitacaoMedicaoInicial.service",
+  () => ({
+    excluirOcorrenciasSolicitacaoMedicaoInicial: jest.fn(),
+  }),
+);
+
+const buscarOcorrenciasDiretorMock = buscarOcorrenciasDiretor as jest.Mock;
+const excluirOcorrenciasMock =
+  excluirOcorrenciasSolicitacaoMedicaoInicial as jest.Mock;
 
 const escolaSimples = {
-  uuid: "escola-uuid",
+  uuid: "53d62b6b-3844-42f1-b72d-564eaa089a01",
   nome: "EMEF Teste",
   codigo_eol: "000546",
   lote: {
-    uuid: "lote-uuid",
+    uuid: "1ad35cc6-24b4-4c8d-9eaf-67323bb7c902",
     nome: "Lote 1",
     contratos_do_lote: [
       {
-        uuid: "contrato-uuid",
+        uuid: "a4f681c2-8a12-49a5-9556-16186c807903",
         encerrado: false,
-        edital: "edital-uuid",
+        edital: "5376ef75-75ba-4f99-9fd6-3450fe3eb904",
       },
     ],
   },
 } as any;
 
-const renderizar = (comOcorrencias: string, desabilitarAvaliacao = false) => {
+const renderizar = (comOcorrencias: string) => {
   const setComOcorrencias = jest.fn();
   const setErrosAoSalvar = jest.fn();
 
@@ -29,13 +51,12 @@ const renderizar = (comOcorrencias: string, desabilitarAvaliacao = false) => {
       <BlocoOcorrencias
         comOcorrencias={comOcorrencias}
         setComOcorrencias={setComOcorrencias}
-        desabilitarAvaliacao={desabilitarAvaliacao}
         errosAoSalvar={[]}
         setErrosAoSalvar={setErrosAoSalvar}
         ano="2026"
         mes="09"
         escolaSimples={escolaSimples}
-        solicitacaoMedicaoInicialUuid="solicitacao-uuid"
+        solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
       />
     </MemoryRouter>,
   );
@@ -43,7 +64,24 @@ const renderizar = (comOcorrencias: string, desabilitarAvaliacao = false) => {
   return { setComOcorrencias, setErrosAoSalvar };
 };
 
+const clicarSemOcorrencias = () => {
+  fireEvent.click(
+    screen.getByRole("radio", {
+      name: "Serviço prestado sem ocorrências",
+    }),
+  );
+};
+
 describe("BlocoOcorrencias", () => {
+  beforeEach(() => {
+    jest.clearAllMocks();
+    buscarOcorrenciasDiretorMock.mockResolvedValue({
+      status: 200,
+      data: { count: 0 },
+    });
+    excluirOcorrenciasMock.mockResolvedValue({ status: 204 });
+  });
+
   it("seleciona 'Com ocorrências' quando com_ocorrencias é true", () => {
     renderizar("true");
 
@@ -70,28 +108,191 @@ describe("BlocoOcorrencias", () => {
     ).not.toBeChecked();
   });
 
-  it("atualiza a seleção ao escolher uma das opções", () => {
+  it("atualiza a seleção ao escolher 'Serviço prestado sem ocorrências'", async () => {
     const { setComOcorrencias } = renderizar("");
 
-    fireEvent.click(
-      screen.getByRole("radio", {
-        name: "Serviço prestado sem ocorrências",
-      }),
-    );
+    await waitFor(() => {
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledWith({
+        solicitacao_medicao_inicial: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+        page: 1,
+        page_size: 1,
+      });
+    });
+
+    clicarSemOcorrencias();
 
     expect(setComOcorrencias).toHaveBeenCalledWith("false");
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
   });
 
-  it("desabilita os radios quando a avaliação já veio com ocorrências do backend", () => {
-    renderizar("true", true);
+  it("mostra Registrar Ocorrências quando não há registros", async () => {
+    renderizar("true");
+
+    await waitFor(() => {
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledWith({
+        solicitacao_medicao_inicial: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+        page: 1,
+        page_size: 1,
+      });
+    });
 
     expect(
-      screen.getByRole("radio", { name: "Com ocorrências" }),
-    ).toBeDisabled();
+      screen.getByRole("button", { name: "Registrar Ocorrências" }),
+    ).toBeEnabled();
     expect(
-      screen.getByRole("radio", {
-        name: "Serviço prestado sem ocorrências",
+      screen.queryByRole("button", {
+        name: "Visualizar/ Registrar Ocorrências",
       }),
-    ).toBeDisabled();
+    ).not.toBeInTheDocument();
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
+  it("mostra Visualizar/ Registrar Ocorrências quando há registros", async () => {
+    buscarOcorrenciasDiretorMock.mockResolvedValue({
+      status: 200,
+      data: { count: 1 },
+    });
+    renderizar("true");
+
+    const botao = await screen.findByRole("button", {
+      name: "Visualizar/ Registrar Ocorrências",
+    });
+
+    expect(botao).toBeEnabled();
+    expect(
+      screen.queryByRole("button", { name: "Registrar Ocorrências" }),
+    ).not.toBeInTheDocument();
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledWith({
+      solicitacao_medicao_inicial: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      page: 1,
+      page_size: 1,
+    });
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
+  it("atualiza o texto ao trocar de medição", async () => {
+    const primeiraMedicao = "5ec9304b-544e-4c71-8cd2-2558b479a905";
+    const segundaMedicao = "f154a6ad-37e9-49b5-82cf-b51af1135e06";
+    buscarOcorrenciasDiretorMock.mockResolvedValueOnce({
+      status: 200,
+      data: { count: 1 },
+    });
+    const propriedades = {
+      comOcorrencias: "true",
+      setComOcorrencias: jest.fn(),
+      errosAoSalvar: [],
+      setErrosAoSalvar: jest.fn(),
+      ano: "2026",
+      escolaSimples,
+    };
+    const { rerender } = render(
+      <MemoryRouter>
+        <BlocoOcorrencias
+          {...propriedades}
+          mes="09"
+          solicitacaoMedicaoInicialUuid={primeiraMedicao}
+        />
+      </MemoryRouter>,
+    );
+    expect(
+      await screen.findByRole("button", {
+        name: "Visualizar/ Registrar Ocorrências",
+      }),
+    ).toBeEnabled();
+
+    rerender(
+      <MemoryRouter>
+        <BlocoOcorrencias
+          {...propriedades}
+          mes="10"
+          solicitacaoMedicaoInicialUuid={segundaMedicao}
+        />
+      </MemoryRouter>,
+    );
+
+    expect(
+      await screen.findByRole("button", { name: "Registrar Ocorrências" }),
+    ).toBeEnabled();
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(2);
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenNthCalledWith(1, {
+      solicitacao_medicao_inicial: primeiraMedicao,
+      page: 1,
+      page_size: 1,
+    });
+    expect(buscarOcorrenciasDiretorMock).toHaveBeenNthCalledWith(2, {
+      solicitacao_medicao_inicial: segundaMedicao,
+      page: 1,
+      page_size: 1,
+    });
+    expect(
+      screen.queryByRole("button", {
+        name: "Visualizar/ Registrar Ocorrências",
+      }),
+    ).not.toBeInTheDocument();
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
+  it("altera diretamente quando não há ocorrências registradas", async () => {
+    const { setComOcorrencias } = renderizar("true");
+
+    clicarSemOcorrencias();
+
+    await waitFor(() => {
+      expect(setComOcorrencias).toHaveBeenCalledWith("false");
+    });
+    expect(
+      screen.queryByText("Alterar Avaliação do Serviço"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("abre o modal e só altera após confirmar quando há ocorrências", async () => {
+    buscarOcorrenciasDiretorMock.mockResolvedValue({
+      status: 200,
+      data: { count: 1 },
+    });
+    const { setComOcorrencias } = renderizar("true");
+
+    clicarSemOcorrencias();
+
+    expect(
+      await screen.findByText("Alterar Avaliação do Serviço"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText(/Deseja alterar a avaliação do serviço/),
+    ).toBeInTheDocument();
+    expect(setComOcorrencias).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole("button", { name: "Sim" }));
+
+    await waitFor(() => {
+      expect(excluirOcorrenciasMock).toHaveBeenCalledWith(
+        "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      );
+      expect(setComOcorrencias).toHaveBeenCalledWith("false");
+    });
+  });
+
+  it("fecha o modal sem alterar ao clicar em 'Não'", async () => {
+    buscarOcorrenciasDiretorMock.mockResolvedValue({
+      status: 200,
+      data: { count: 1 },
+    });
+    const { setComOcorrencias } = renderizar("true");
+
+    clicarSemOcorrencias();
+    await screen.findByText("Alterar Avaliação do Serviço");
+
+    fireEvent.click(screen.getByRole("button", { name: "Não" }));
+
+    await waitFor(() => {
+      expect(
+        screen.queryByText("Alterar Avaliação do Serviço"),
+      ).not.toBeInTheDocument();
+    });
+    expect(setComOcorrencias).not.toHaveBeenCalled();
+    expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
   });
 });

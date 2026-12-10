@@ -63,8 +63,10 @@ export const ehSolicitacaoDeCancelamento = (status) => {
 export const formataJustificativa = (dietaEspecial) => {
   let justificativa = null;
   if (dietaEspecial.status_solicitacao === "ESCOLA_CANCELOU") {
-    const log = dietaEspecial.logs.find(
-      (l) => l.status_evento_explicacao === "Escola cancelou",
+    const log = dietaEspecial.logs.find((l) =>
+      ["Escola cancelou", "CODAE autorizou o cancelamento"].includes(
+        l.status_evento_explicacao,
+      ),
     );
     if (log) {
       justificativa = log.justificativa;
