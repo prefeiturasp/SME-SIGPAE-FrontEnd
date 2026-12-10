@@ -167,7 +167,7 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
   };
 
   const getPeriodo = (values, indice) => {
-    return values && values.substituicoes[indice];
+    return values?.substituicoes[indice];
   };
 
   const encontrarIndiceSubstituicao = (periodoEscolarUuid, solicitacao_) => {
