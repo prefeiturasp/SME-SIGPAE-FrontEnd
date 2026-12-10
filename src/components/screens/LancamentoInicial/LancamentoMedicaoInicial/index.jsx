@@ -51,6 +51,7 @@ import {
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import { listarRecreioNasFerias } from "src/services/recreioFerias.service";
 import {
+  ehIMRDaMedicao,
   ehMedicaoDividida,
   nomeEmpresaMedicao,
   ordenarPorInicioApontamento,
@@ -127,6 +128,7 @@ export default () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { escolaSimples, setEscolaSimples } = useContext(EscolaSimplesContext);
+  const ehIMRMedicao = ehIMRDaMedicao(solicitacaoMedicaoInicial, ehIMR);
 
   const PROXIMOS_DOZE_MESES = 12;
   const DEZEMBRO = "12";
@@ -1205,7 +1207,7 @@ export default () => {
     );
     data.append(
       "com_ocorrencias",
-      ehIMR ? String(comOcorrencias) : String(!opcaoSelecionada),
+      ehIMRMedicao ? String(comOcorrencias) : String(!opcaoSelecionada),
     );
 
     if (justificativaSemLancamentos) {
@@ -1415,7 +1417,7 @@ export default () => {
               <LancamentoPorPeriodoCEI
                 mes={mes}
                 ano={ano}
-                ehIMR={ehIMR}
+                ehIMR={ehIMRMedicao}
                 periodoSelecionado={periodoSelecionado}
                 escolaInstituicao={escolaInstituicao}
                 periodosEscolaSimples={periodosEscolaSimples}
@@ -1457,7 +1459,7 @@ export default () => {
               <LancamentoPorPeriodo
                 mes={mes}
                 ano={ano}
-                ehIMR={ehIMR}
+                ehIMR={ehIMRMedicao}
                 periodoSelecionado={periodoSelecionado}
                 escolaInstituicao={escolaInstituicao}
                 periodosEscolaSimples={periodosEscolaSimples}

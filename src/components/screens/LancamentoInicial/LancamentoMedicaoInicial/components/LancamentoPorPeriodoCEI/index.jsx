@@ -36,7 +36,11 @@ import {
   getSolicitacaoMedicaoInicial,
   retrieveSolicitacaoMedicaoInicial,
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
-import { ehMedicaoDividida, filtrarPorPeriodoApontamento } from "../../helper";
+import {
+  editalMedicaoDividida,
+  ehMedicaoDividida,
+  filtrarPorPeriodoApontamento,
+} from "../../helper";
 import { relatorioMedicaoInicialPDF } from "src/services/relatorios";
 import { BlocoOcorrencias } from "../BlocoOcorrencias";
 import {
@@ -603,6 +607,9 @@ export const LancamentoPorPeriodoCEI = ({
                 ano={ano}
                 escolaSimples={escolaSimples}
                 solicitacaoMedicaoInicialUuid={solicitacaoMedicaoInicial.uuid}
+                editalMedicaoUuid={editalMedicaoDividida(
+                  solicitacaoMedicaoInicial,
+                )}
               />
             )}
             <div className="row pb-2">
