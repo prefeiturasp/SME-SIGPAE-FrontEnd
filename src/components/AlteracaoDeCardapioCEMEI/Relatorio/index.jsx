@@ -1,4 +1,5 @@
 import { Spin } from "antd";
+import PropTypes from "prop-types";
 import {
   exibeBotaoAprovar,
   exibeBotaoNaoAprovar,
@@ -285,4 +286,27 @@ export const Relatorio = ({ ...props }) => {
       )}
     </Spin>
   );
+};
+
+Relatorio.propTypes = {
+  endpointAprovaSolicitacao: PropTypes.func,
+  endpointNaoAprovaSolicitacao: PropTypes.func,
+  endpointQuestionamento: PropTypes.func,
+  motivosDREnaoValida: PropTypes.arrayOf(
+    PropTypes.shape({
+      uuid: PropTypes.string,
+      nome: PropTypes.string,
+    }),
+  ),
+  ModalNaoAprova: PropTypes.elementType,
+  ModalQuestionamento: PropTypes.elementType,
+  textoBotaoAprova: PropTypes.string,
+  textoBotaoNaoAprova: PropTypes.string,
+  tipoSolicitacao: PropTypes.string.isRequired,
+  toastAprovaMensagem: PropTypes.string,
+  toastAprovaMensagemErro: PropTypes.string,
+  toastNaoAprovaMensagem: PropTypes.string,
+  toastNaoAprovaMensagemErro: PropTypes.string,
+  ModalCODAEAutoriza: PropTypes.elementType,
+  visao: PropTypes.string.isRequired,
 };
