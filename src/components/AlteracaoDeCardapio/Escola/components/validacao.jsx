@@ -27,5 +27,5 @@ export const validateSubmit = (values) => {
   if (!values["alterar_dia"] && diferencaDeDias <= 0)
     return "Data inicial deve ser anterior à data final.";
 
-  return false;
+  return "";
 };
