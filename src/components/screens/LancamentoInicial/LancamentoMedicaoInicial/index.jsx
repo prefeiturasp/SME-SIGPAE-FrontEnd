@@ -85,7 +85,7 @@ export default () => {
   const [solicitacaoUuidSelecionada, setSolicitacaoUuidSelecionada] =
     useState(null);
   const [escolaInstituicao, setEscolaInstituicao] = useState(null);
-  const [ehIMR, setEhIMR] = useState(false);
+  const [ehIMRLote, setEhIMRLote] = useState(false);
   const [loteEscolaSimples, setLoteEscolaSimples] = useState(null);
   const [periodosEscolaSimples, setPeriodosEscolaSimples] = useState(null);
   const [
@@ -128,7 +128,7 @@ export default () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { escolaSimples, setEscolaSimples } = useContext(EscolaSimplesContext);
-  const ehIMRMedicao = ehIMRDaMedicao(solicitacaoMedicaoInicial, ehIMR);
+  const ehIMR = ehIMRDaMedicao(solicitacaoMedicaoInicial, ehIMRLote);
 
   const PROXIMOS_DOZE_MESES = 12;
   const DEZEMBRO = "12";
@@ -681,7 +681,7 @@ export default () => {
 
       setEscolaInstituicao(escola);
       setLoteEscolaSimples(respostaEscolaSimples.data.lote.nome);
-      setEhIMR(
+      setEhIMRLote(
         !!respostaEscolaSimples.data.lote.contratos_do_lote.find(
           (contrato) => !contrato.encerrado && contrato.eh_imr,
         ),
@@ -1207,7 +1207,7 @@ export default () => {
     );
     data.append(
       "com_ocorrencias",
-      ehIMRMedicao ? String(comOcorrencias) : String(!opcaoSelecionada),
+      ehIMR ? String(comOcorrencias) : String(!opcaoSelecionada),
     );
 
     if (justificativaSemLancamentos) {
@@ -1417,7 +1417,7 @@ export default () => {
               <LancamentoPorPeriodoCEI
                 mes={mes}
                 ano={ano}
-                ehIMR={ehIMRMedicao}
+                ehIMR={ehIMR}
                 periodoSelecionado={periodoSelecionado}
                 escolaInstituicao={escolaInstituicao}
                 periodosEscolaSimples={periodosEscolaSimples}
@@ -1459,7 +1459,7 @@ export default () => {
               <LancamentoPorPeriodo
                 mes={mes}
                 ano={ano}
-                ehIMR={ehIMRMedicao}
+                ehIMR={ehIMR}
                 periodoSelecionado={periodoSelecionado}
                 escolaInstituicao={escolaInstituicao}
                 periodosEscolaSimples={periodosEscolaSimples}

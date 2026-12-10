@@ -5,6 +5,12 @@ import { BlocoOcorrencias } from "..";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 
+const mockNavigate = jest.fn();
+jest.mock("react-router-dom", () => ({
+  ...jest.requireActual("react-router-dom"),
+  useNavigate: () => mockNavigate,
+}));
+
 jest.mock("src/constants/config", () => ({
   ...jest.requireActual("src/constants/config"),
   ENVIRONMENT: "development",
@@ -294,5 +300,54 @@ describe("BlocoOcorrencias", () => {
     });
     expect(setComOcorrencias).not.toHaveBeenCalled();
     expect(excluirOcorrenciasMock).not.toHaveBeenCalled();
+  });
+
+  describe("editalUuid ao registrar ocorrências", () => {
+    const EDITAL_LOTE = "5376ef75-75ba-4f99-9fd6-3450fe3eb904";
+    const EDITAL_EMPRESA_ANTERIOR = "0d8c6f6e-4c1a-4b4f-9a35-7b1f1c2d3e4f";
+
+    const renderizarComEdital = (editalMedicaoUuid?: string | null) =>
+      render(
+        <MemoryRouter>
+          <BlocoOcorrencias
+            comOcorrencias="true"
+            setComOcorrencias={jest.fn()}
+            errosAoSalvar={[]}
+            setErrosAoSalvar={jest.fn()}
+            ano="2026"
+            mes="10"
+            escolaSimples={escolaSimples}
+            solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+            editalMedicaoUuid={editalMedicaoUuid}
+          />
+        </MemoryRouter>,
+      );
+
+    const editalEnviado = () =>
+      new URLSearchParams(mockNavigate.mock.calls[0][0].search).get(
+        "editalUuid",
+      );
+
+    const clicarRegistrar = async () => {
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Registrar Ocorrências" }),
+      );
+    };
+
+    it("usa o edital da empresa da medição dividida (e não o do lote)", async () => {
+      renderizarComEdital(EDITAL_EMPRESA_ANTERIOR);
+
+      await clicarRegistrar();
+
+      expect(editalEnviado()).toBe(EDITAL_EMPRESA_ANTERIOR);
+    });
+
+    it("mantém o edital do contrato não encerrado do lote quando não informado", async () => {
+      renderizarComEdital(undefined);
+
+      await clicarRegistrar();
+
+      expect(editalEnviado()).toBe(EDITAL_LOTE);
+    });
   });
 });
