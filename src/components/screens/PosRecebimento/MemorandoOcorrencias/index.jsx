@@ -21,9 +21,9 @@ const OPCOES_INICIAIS = {
 };
 
 const MENSAGEM_SEM_OCORRENCIAS =
-  "Ainda não existe nenhuma ocorrência registrada.";
+  "Ainda não existe nenhum memorando de ocorrência registrado.";
 const MENSAGEM_SEM_RESULTADO_FILTRO =
-  "Nenhuma ocorrência encontrada para os filtros informados.";
+  "Nenhum memorando de ocorrência encontrado para os filtros informados.";
 
 const MemorandoOcorrencias = () => {
   const [opcoesMemorando, setOpcoesMemorando] = useState(OPCOES_INICIAIS);
