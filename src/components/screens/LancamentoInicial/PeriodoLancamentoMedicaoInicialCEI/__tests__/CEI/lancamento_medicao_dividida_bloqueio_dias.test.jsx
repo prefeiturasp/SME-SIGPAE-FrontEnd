@@ -1,5 +1,5 @@
 import "@testing-library/jest-dom";
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
 import { MODULO_GESTAO, PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { MeusDadosContext } from "src/context/MeusDadosContext";
@@ -151,5 +151,32 @@ describe("Lançamento CEI - Medição dividida por transferência de lote - bloq
     expect(inputFrequencia("02")).toBeEnabled();
     expect(inputFrequencia("03")).toBeDisabled();
     expect(inputFrequencia("03", CATEGORIA_DIETA_A)).toBeDisabled();
+  });
+
+  it("Empresa Y: não envia valores dos dias fora do período ao salvar", async () => {
+    let payloadEnviado = null;
+    mock.onPost("/medicao-inicial/medicao/").reply((config) => {
+      payloadEnviado = JSON.parse(config.data);
+      return [201, { valores_medicao: [] }];
+    });
+
+    await renderizar(
+      montarStateMedicaoDividida("EMPRESA Y", "03/12/2025", "31/12/2025"),
+    );
+
+    fireEvent.change(inputFrequencia("03"), { target: { value: "1" } });
+
+    const botaoSalvar = screen
+      .getByText("Salvar Lançamentos")
+      .closest("button");
+    await act(async () => {
+      fireEvent.click(botaoSalvar);
+    });
+
+    expect(payloadEnviado).not.toBeNull();
+    const dias = payloadEnviado.valores_medicao.map((valor) => valor.dia);
+    expect(dias).toContain("03");
+    expect(dias).not.toContain("01");
+    expect(dias).not.toContain("02");
   });
 });
