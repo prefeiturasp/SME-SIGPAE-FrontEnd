@@ -176,7 +176,7 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("mensagem-vazia")).toHaveTextContent(
-        "Ainda não existe nenhuma ocorrência registrada.",
+        "Ainda não existe nenhum memorando de ocorrência registrado.",
       );
     });
 
@@ -208,7 +208,7 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("mensagem-vazia")).toHaveTextContent(
-        "Nenhuma ocorrência encontrada para os filtros informados.",
+        "Nenhum memorando de ocorrência encontrado para os filtros informados.",
       );
     });
 
