@@ -29,6 +29,7 @@ import {
   toastWarn,
 } from "src/components/Shareable/Toast/dialogs";
 import { removeObjetosDuplicados } from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/components/LancamentoPorPeriodo/helpers";
+import { diaDentroDoPeriodoApontamento } from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/helper";
 import {
   defaultValue,
   desabilitarBotaoObservacoesConferenciaLancamentos,
@@ -667,6 +668,12 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
 
     return diasSuspensaoAtividades.some((d) => d.data === dataFormatada);
   };
+
+  const diaForaDoPeriodoApontamento = (dia) =>
+    !diaDentroDoPeriodoApontamento(solicitacao, dia);
+
+  const colunaDesabilitada = (dia) =>
+    validacaoSemana(dia, semanaSelecionada) || diaForaDoPeriodoApontamento(dia);
 
   const ehDiaNaoLetivoOuFeriado = (column, categoria) => {
     return (
@@ -2069,6 +2076,7 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
                         {weekColumns.map((column) => {
                           const idBase = `ckbox_dias_semana__dia_${column.dia}__categoria_${categoria.id}__uuid_medicao_periodo_grupo_${periodoGrupo.uuid_medicao_periodo_grupo.slice(0, 5)}`;
                           return modoCorrecao &&
+                            !diaForaDoPeriodoApontamento(column.dia) &&
                             exibirCheckBox(column, semanaSelecionada, {
                               inicio:
                                 solicitacao?.recreio_nas_ferias?.data_inicio,
@@ -2201,10 +2209,7 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
                                   className={`
                                       ${linhaCeiFrequencia(row.name)}
                                       ${
-                                        validacaoSemana(
-                                          column.dia,
-                                          semanaSelecionada,
-                                        )
+                                        colunaDesabilitada(column.dia)
                                           ? `input-desabilitado ${linhaCeiMatriculados(row.name)}`
                                           : row.name === "observacoes"
                                             ? "input-habilitado-observacoes"
@@ -2218,10 +2223,7 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
                                       }`}
                                 >
                                   {row.name === "observacoes" ? (
-                                    !validacaoSemana(
-                                      column.dia,
-                                      semanaSelecionada,
-                                    ) && (
+                                    !colunaDesabilitada(column.dia) && (
                                       <Botao
                                         texto={"Visualizar"}
                                         type={BUTTON_TYPE.BUTTON}

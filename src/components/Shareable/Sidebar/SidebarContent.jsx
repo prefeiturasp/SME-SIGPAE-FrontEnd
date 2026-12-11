@@ -196,7 +196,6 @@ const podeExibirMenuSupervisao = () =>
     usuarioEhCODAENutriManifestacao() ||
     usuarioEhCODAEGabinete() ||
     usuarioEhDinutreDiretoria() ||
-    usuarioEhDRE() ||
     usuarioEhEmpresaTerceirizada()) &&
   !ENVIRONMENT.includes("production");
 

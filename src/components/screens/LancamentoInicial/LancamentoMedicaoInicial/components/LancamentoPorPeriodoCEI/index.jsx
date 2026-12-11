@@ -34,7 +34,13 @@ import {
   escolaEnviaCorrecaoMedicaoInicialDRE,
   getQuantidadeAlimentacoesLancadasPeriodoGrupo,
   getSolicitacaoMedicaoInicial,
+  retrieveSolicitacaoMedicaoInicial,
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import {
+  editalMedicaoDividida,
+  ehMedicaoDividida,
+  filtrarPorPeriodoApontamento,
+} from "../../helper";
 import { relatorioMedicaoInicialPDF } from "src/services/relatorios";
 import { BlocoOcorrencias } from "../BlocoOcorrencias";
 import {
@@ -124,6 +130,7 @@ export const LancamentoPorPeriodoCEI = ({
   setArquivo,
   comOcorrencias,
   setComOcorrencias,
+  escolaSimples,
   setJustificativaSemLancamentos,
 }) => {
   const [periodosComAlunos, setPeriodosComAlunos] = useState([]);
@@ -256,6 +263,16 @@ export const LancamentoPorPeriodoCEI = ({
   };
 
   const getSolicitacaoMedicaoInicialAsync = async () => {
+    if (ehMedicaoDividida(solicitacaoMedicaoInicial)) {
+      const response = await retrieveSolicitacaoMedicaoInicial(
+        solicitacaoMedicaoInicial.uuid,
+      );
+      if (response?.status === HTTP_STATUS.OK) {
+        setSolicitacaoMedicaoInicial(response.data);
+      }
+      return;
+    }
+
     const recreioNasFeriasUuid =
       typeof solicitacaoMedicaoInicial?.recreio_nas_ferias === "string"
         ? solicitacaoMedicaoInicial.recreio_nas_ferias
@@ -325,7 +342,14 @@ export const LancamentoPorPeriodoCEI = ({
         recreio_nas_ferias: recreioNasFeriasUuid,
       });
       if (response.status === HTTP_STATUS.OK) {
-        setSolicitacoesKitLanchesAutorizadas(response.data.results);
+        setSolicitacoesKitLanchesAutorizadas(
+          filtrarPorPeriodoApontamento(
+            response.data.results,
+            solicitacaoMedicaoInicial,
+            mes,
+            ano,
+          ),
+        );
       } else {
         setErroAPI(
           "Erro ao carregar Kit Lanches CEMEI Autorizadas. Tente novamente mais tarde.",
@@ -355,7 +379,12 @@ export const LancamentoPorPeriodoCEI = ({
           await getSolicitacoesAlteracoesAlimentacaoAutorizadasEscola(params);
         if (response.status === HTTP_STATUS.OK) {
           setSolicitacoesAlteracaoLancheEmergencialAutorizadas(
-            response.data.results,
+            filtrarPorPeriodoApontamento(
+              response.data.results,
+              solicitacaoMedicaoInicial,
+              mes,
+              ano,
+            ),
           );
         } else {
           setErroAPI(
@@ -572,13 +601,15 @@ export const LancamentoPorPeriodoCEI = ({
               <BlocoOcorrencias
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
-                desabilitarAvaliacao={Boolean(
-                  solicitacaoMedicaoInicial?.com_ocorrencias,
-                )}
                 errosAoSalvar={errosAoSalvar}
                 setErrosAoSalvar={setErrosAoSalvar}
                 mes={mes}
                 ano={ano}
+                escolaSimples={escolaSimples}
+                solicitacaoMedicaoInicialUuid={solicitacaoMedicaoInicial.uuid}
+                editalMedicaoUuid={editalMedicaoDividida(
+                  solicitacaoMedicaoInicial,
+                )}
               />
             )}
             <div className="row pb-2">

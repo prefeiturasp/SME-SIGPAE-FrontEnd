@@ -183,28 +183,32 @@ export const imprimirTermoRecebimentoProvisorio = async (uuid: string) => {
   }
 };
 
-export interface LoteMemorandoOcorrenciaPayload {
-  lote: string;
-  marca: string;
-  data_fabricacao: string;
-  data_validade: string;
+export interface LoteOcorrenciaMemorandoPayload {
+  lote?: string;
+  marca?: string;
+  data_fabricacao?: string;
+  data_validade?: string;
   quantidade_problema_devolucao: string;
 }
 
-export interface AnexoMemorandoOcorrenciaPayload {
+export interface AnexoOcorrenciaMemorandoPayload {
   nome: string;
   arquivo: string;
 }
 
-export interface MemorandoOcorrenciaPayload {
+export interface OcorrenciaMemorandoPayload {
   categoria: string;
   produto: string;
   unidade_medida: string;
   tipo_ocorrencia: string;
   motivo: string;
   descricao_detalhada?: string;
-  lotes: LoteMemorandoOcorrenciaPayload[];
-  anexos: AnexoMemorandoOcorrenciaPayload[];
+  lotes: LoteOcorrenciaMemorandoPayload[];
+  anexos: AnexoOcorrenciaMemorandoPayload[];
+}
+
+export interface MemorandoOcorrenciaPayload {
+  ocorrencias: OcorrenciaMemorandoPayload[];
 }
 
 export const cadastraMemorandoOcorrencia = async (
@@ -227,15 +231,47 @@ export interface OpcoesMemorandoOcorrencia {
   categorias: OpcaoMemorandoOcorrencia[];
   tipos_ocorrencia: OpcaoMemorandoOcorrencia[];
   motivos: OpcaoMemorandoOcorrencia[];
+  status?: OpcaoMemorandoOcorrencia[];
   tipos_por_categoria: Record<string, string[]>;
   motivos_por_categoria_e_tipo: Record<string, Record<string, string[]>>;
   motivos_que_exigem_descricao: string[];
   tipos_que_exigem_quantidade_minima: string[];
   quantidade_minima_retirada_kg: number;
+  categorias_sem_lote?: string[];
+}
+
+export interface MemorandoOcorrenciaListagem {
+  uuid: string;
+  numero: string;
+  categorias: string[];
+  produtos: string[];
+  tipos_ocorrencia: string[];
+  data_registro: string;
+  status: string;
+  status_display: string;
+}
+
+export interface FiltrosMemorandoOcorrencia {
+  categoria?: string[];
+  produto?: string;
+  tipo_ocorrencia?: string[];
+  data_inicial?: string;
+  data_final?: string;
+  status?: string[];
 }
 
 export const getOpcoesMemorandoOcorrencia = async () => {
   return await axios.get<OpcoesMemorandoOcorrencia>(
     "/pos-recebimento/memorandos-ocorrencia/opcoes/",
   );
+};
+
+export const listarMemorandosOcorrencia = async (params?: URLSearchParams) => {
+  try {
+    return await axios.get("/pos-recebimento/memorandos-ocorrencia/", {
+      params,
+    });
+  } catch (error) {
+    toastError(getMensagemDeErro(error.response?.status));
+  }
 };
