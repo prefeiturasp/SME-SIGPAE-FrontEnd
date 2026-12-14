@@ -40,6 +40,7 @@ type BlocoOcorrenciasType = {
   mes: string;
   escolaSimples: EscolaSimplesInterface;
   solicitacaoMedicaoInicialUuid: string;
+  editalMedicaoUuid?: string | null;
 };
 
 export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
@@ -52,7 +53,13 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     mes,
     escolaSimples,
     solicitacaoMedicaoInicialUuid,
+    editalMedicaoUuid,
   } = props;
+
+  const obterEditalUuid = (): string =>
+    editalMedicaoUuid ||
+    escolaSimples.lote.contratos_do_lote.find((contrato) => !contrato.encerrado)
+      .edital;
 
   const [temOcorrenciasRegistradas, setTemOcorrenciasRegistradas] =
     useState(false);
@@ -208,9 +215,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
                 search: createSearchParams({
                   ano,
                   mes,
-                  editalUuid: escolaSimples.lote.contratos_do_lote.find(
-                    (contrato) => !contrato.encerrado,
-                  ).edital,
+                  editalUuid: obterEditalUuid(),
                   solicitacaoMedicaoInicialUuid,
                 }).toString(),
               })
