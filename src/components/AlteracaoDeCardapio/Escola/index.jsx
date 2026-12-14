@@ -1,4 +1,5 @@
 import { Spin } from "antd";
+import PropTypes from "prop-types";
 import { Botao } from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -358,4 +359,35 @@ export const AlteracaoCardapio = ({ ...props }) => {
       )}
     </>
   );
+};
+
+AlteracaoCardapio.propTypes = {
+  meusDados: PropTypes.shape({
+    vinculo_atual: PropTypes.shape({
+      instituicao: PropTypes.shape({
+        uuid: PropTypes.string.isRequired,
+      }).isRequired,
+    }).isRequired,
+  }).isRequired,
+  motivos: PropTypes.arrayOf(
+    PropTypes.shape({
+      uuid: PropTypes.string.isRequired,
+      nome: PropTypes.string.isRequired,
+    }),
+  ).isRequired,
+  periodos: PropTypes.arrayOf(
+    PropTypes.shape({
+      uuid: PropTypes.string.isRequired,
+      nome: PropTypes.string.isRequired,
+      maximo_alunos: PropTypes.number,
+      tipos_alimentacao: PropTypes.arrayOf(
+        PropTypes.shape({
+          uuid: PropTypes.string.isRequired,
+          nome: PropTypes.string.isRequired,
+        }),
+      ),
+    }),
+  ).isRequired,
+  proximosCincoDiasUteis: PropTypes.instanceOf(Date).isRequired,
+  proximosDoisDiasUteis: PropTypes.instanceOf(Date).isRequired,
 };

@@ -185,7 +185,7 @@ describe("Listagem de relatórios de fiscalização", () => {
       screen.getByText("DIRETORIA REGIONAL DE EDUCACAO CAMPO LIMPO"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("000054 - ALUISIO DE ALMEIDA, EMEI"),
+      screen.getByText("000054 - EMEI ALUISIO DE ALMEIDA"),
     ).toBeInTheDocument();
     expect(screen.getByText("02/09/2026")).toBeInTheDocument();
     expect(screen.getByText("Enviado pela Supervisão")).toBeInTheDocument();
@@ -230,7 +230,7 @@ describe("Listagem de relatórios de fiscalização", () => {
     });
 
     const identificacoes = screen.getAllByText(
-      "000054 - ALUISIO DE ALMEIDA, EMEI",
+      "000054 - EMEI ALUISIO DE ALMEIDA",
     );
     expect(identificacoes).toHaveLength(3);
 
@@ -248,29 +248,29 @@ describe("Listagem de relatórios de fiscalização", () => {
 
   it.each([
     {
-      cenario: "remove o tipo quando ele é prefixo seguido de espaço",
+      cenario: "exibe o nome completo retornado pelo backend",
       nome: "EMEI ALUISIO DE ALMEIDA",
-      texto: "000054 - ALUISIO DE ALMEIDA, EMEI",
+      texto: "000054 - EMEI ALUISIO DE ALMEIDA",
     },
     {
-      cenario: "preserva o nome quando não possui o prefixo",
+      cenario: "preserva o nome sem prefixo de tipo",
       nome: "ALUISIO DE ALMEIDA",
-      texto: "000054 - ALUISIO DE ALMEIDA, EMEI",
+      texto: "000054 - ALUISIO DE ALMEIDA",
     },
     {
       cenario: "preserva o tipo quando aparece no meio do nome",
       nome: "ESCOLA EMEI ALUISIO DE ALMEIDA",
-      texto: "000054 - ESCOLA EMEI ALUISIO DE ALMEIDA, EMEI",
+      texto: "000054 - ESCOLA EMEI ALUISIO DE ALMEIDA",
     },
     {
       cenario: "preserva o tipo no início quando não é seguido de espaço",
       nome: "EMEI-ALUISIO DE ALMEIDA",
-      texto: "000054 - EMEI-ALUISIO DE ALMEIDA, EMEI",
+      texto: "000054 - EMEI-ALUISIO DE ALMEIDA",
     },
     {
-      cenario: "remove somente o prefixo e preserva outra ocorrência do tipo",
+      cenario: "preserva todas as ocorrências do tipo",
       nome: "EMEI ESCOLA EMEI ALUISIO DE ALMEIDA",
-      texto: "000054 - ESCOLA EMEI ALUISIO DE ALMEIDA, EMEI",
+      texto: "000054 - EMEI ESCOLA EMEI ALUISIO DE ALMEIDA",
     },
   ])("$cenario na identificação da unidade", ({ nome, texto }) => {
     renderizarListagem({
@@ -281,7 +281,7 @@ describe("Listagem de relatórios de fiscalização", () => {
     expect(screen.getByText(texto)).toBeInTheDocument();
   });
 
-  it("trunca o nome depois de remover o prefixo e mantém a identificação completa no tooltip", () => {
+  it("trunca o nome e mantém a identificação completa no tooltip", () => {
     renderizarListagem({
       objetos: [
         {
@@ -295,13 +295,13 @@ describe("Listagem de relatórios de fiscalização", () => {
     });
 
     const identificacao = screen.getByText(
-      "000054 - PROFESSORA MARIA DE LOURDES DA SILVA SAN..., EMEF",
+      "000054 - EMEF PROFESSORA MARIA DE LOURDES DA SILV...",
     );
 
     expect(identificacao).toBeInTheDocument();
     expect(identificacao).toHaveAttribute(
       "aria-label",
-      "000054 - PROFESSORA MARIA DE LOURDES DA SILVA SANTOS E ALMEIDA, EMEF",
+      "000054 - EMEF PROFESSORA MARIA DE LOURDES DA SILVA SANTOS E ALMEIDA",
     );
   });
 
@@ -310,7 +310,7 @@ describe("Listagem de relatórios de fiscalização", () => {
       cenario: "ativa",
       exibirNovoPainel: true,
       titulo: "Relatórios das Visitas às Unidades Cadastrados",
-      identificacao: "000054 - ALUISIO DE ALMEIDA, EMEI",
+      identificacao: "000054 - EMEI ALUISIO DE ALMEIDA",
       identificacaoOculta: "EMEI ALUISIO DE ALMEIDA",
     },
     {
@@ -318,14 +318,14 @@ describe("Listagem de relatórios de fiscalização", () => {
       exibirNovoPainel: false,
       titulo: "Relatórios das Visitas as Unidades Cadastrados",
       identificacao: "EMEI ALUISIO DE ALMEIDA",
-      identificacaoOculta: "000054 - ALUISIO DE ALMEIDA, EMEI",
+      identificacaoOculta: "000054 - EMEI ALUISIO DE ALMEIDA",
     },
     {
       cenario: "não informada",
       exibirNovoPainel: undefined,
       titulo: "Relatórios das Visitas as Unidades Cadastrados",
       identificacao: "EMEI ALUISIO DE ALMEIDA",
-      identificacaoOculta: "000054 - ALUISIO DE ALMEIDA, EMEI",
+      identificacaoOculta: "000054 - EMEI ALUISIO DE ALMEIDA",
     },
   ])(
     "exibe a apresentação correspondente à feature flag $cenario",

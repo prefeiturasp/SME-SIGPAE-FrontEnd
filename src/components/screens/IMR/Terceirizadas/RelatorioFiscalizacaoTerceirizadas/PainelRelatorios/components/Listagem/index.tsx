@@ -91,17 +91,6 @@ export const Listagem: React.FC<Props> = ({
     }
   };
 
-  const formatarNomeUnidadeEducacional = (
-    nomeUnidade: string = "",
-    tipoUnidade: string = "",
-  ): string => {
-    const prefixo = `${tipoUnidade} `;
-    if (tipoUnidade && nomeUnidade.startsWith(prefixo)) {
-      return nomeUnidade.slice(prefixo.length).trim();
-    }
-    return nomeUnidade;
-  };
-
   const renderizarAcoes = (
     objeto: RelatorioVisitaItemListagem,
   ): ReactElement => {
@@ -201,14 +190,9 @@ export const Listagem: React.FC<Props> = ({
         </div>
 
         {objetos.map((objeto) => {
-          const nomeUnidade = exibirNovoPainel
-            ? formatarNomeUnidadeEducacional(
-                objeto.unidade_educacional,
-                objeto.tipo_unidade,
-              )
-            : objeto.unidade_educacional;
+          const nomeUnidade = objeto.unidade_educacional;
           const identificacaoUnidade = exibirNovoPainel
-            ? `${objeto.codigo_eol} - ${nomeUnidade}, ${objeto.tipo_unidade}`
+            ? `${objeto.codigo_eol} - ${nomeUnidade}`
             : nomeUnidade;
 
           return (
@@ -221,8 +205,7 @@ export const Listagem: React.FC<Props> = ({
                       {exibirNovoPainel ? (
                         <>
                           {objeto.codigo_eol} -{" "}
-                          {truncarString(nomeUnidade, TAMANHO_MAXIMO)},{" "}
-                          {objeto.tipo_unidade}
+                          {truncarString(nomeUnidade, TAMANHO_MAXIMO)}
                         </>
                       ) : (
                         truncarString(nomeUnidade, TAMANHO_MAXIMO)

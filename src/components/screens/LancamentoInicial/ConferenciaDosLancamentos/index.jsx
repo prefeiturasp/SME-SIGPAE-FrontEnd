@@ -66,7 +66,10 @@ import { ModalPedirCorrecaoSemLancamentos } from "./components/ModalPedirCorreca
 import { carregarDiasCalendario } from "src/components/screens/LancamentoInicial/PeriodoLancamentoMedicaoInicial/validacoes.jsx";
 import { listDiasLetivosCalendario } from "src/services/diasLetivos";
 import { getListaDiasSuspensaoAtividades } from "src/services/cadastroDiasSuspensaoAtividades.service";
-import { rotuloComEmpresa } from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/helper";
+import {
+  avisoContratoMedicaoDividida,
+  rotuloComEmpresa,
+} from "src/components/screens/LancamentoInicial/LancamentoMedicaoInicial/helper";
 
 const GRUPO_SOLICITACOES_ALIMENTACAO_EXTRAORDINARIAS =
   "Solicitações de Alimentação Extraordinárias";
@@ -868,6 +871,8 @@ export const ConferenciaDosLancamentos = () => {
       logs: [],
     };
 
+  const avisoContrato = avisoContratoMedicaoDividida(solicitacao);
+
   return (
     <div className="conferencia-dos-lancamentos">
       {solicitacao && solicitacao.ocorrencia && (
@@ -913,6 +918,15 @@ export const ConferenciaDosLancamentos = () => {
                         />
                       </div>
                     </div>
+                    {avisoContrato && (
+                      <div
+                        className="aviso-contrato-medicao-dividida"
+                        data-testid="aviso-contrato-medicao-dividida"
+                      >
+                        <i className="fas fa-exclamation-triangle me-2" />
+                        {avisoContrato}
+                      </div>
+                    )}
                     <hr />
                     {solicitacao.sem_lancamentos && (
                       <>

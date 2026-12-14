@@ -275,3 +275,13 @@ export const getTiposUnidadeEscolarTiposAlimentacao = async (params = null) => {
     return data;
   }
 };
+
+export const obterHistoricoHorariosAlimentacao = async () => {
+  const url =
+    "/horario-do-combo-tipo-de-alimentacao-por-unidade-escolar/historico/";
+  try {
+    return await axios.get(url);
+  } catch (err) {
+    return ErrorHandlerFunction(err);
+  }
+};

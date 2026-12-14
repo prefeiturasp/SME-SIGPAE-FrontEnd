@@ -304,4 +304,19 @@ describe("Step2 do cadastro de produto", () => {
       ).toBe(false);
     });
   });
+
+  it("dispara o handler de expandir/colapsar com a chave do grupo ao clicar no toggle", async () => {
+    const spy = jest.spyOn(Step2.prototype, "activateInformacao");
+    renderizarComponente();
+    await aguardarInformacoes();
+
+    const botoesToggle = screen.getAllByRole("button", {
+      name: "Alternar informação nutricional",
+    });
+
+    fireEvent.click(botoesToggle[1]);
+
+    expect(spy).toHaveBeenCalledWith(1);
+    spy.mockRestore();
+  });
 });

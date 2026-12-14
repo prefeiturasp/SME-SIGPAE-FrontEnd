@@ -37,7 +37,7 @@ const getAnexo = (log, ehExcel = false) => {
   if (tipoSolicitacao === "Solicitação de medição inicial") {
     return (
       log.anexos.find((anexo) =>
-        anexo.nome.includes(ehExcel ? "xls" : "pdf"),
+        anexo.nome.toLowerCase().includes(ehExcel ? "xls" : "pdf"),
       ) || ""
     );
   }

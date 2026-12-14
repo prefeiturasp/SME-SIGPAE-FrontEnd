@@ -89,7 +89,10 @@ const escolaSelecionada = {
 };
 
 const renderizarFormulario = ({
+  comentarios = [],
+  exibirComentarios = false,
   form = { change: jest.fn() },
+  onComentar = jest.fn(),
   push = jest.fn(),
   respostasOcorrenciaNaoSeAplica = [],
   respostasOcorrencias = [],
@@ -99,8 +102,11 @@ const renderizarFormulario = ({
 } = {}) => {
   render(
     <Formulario
+      comentarios={comentarios}
       escolaSelecionada={escolaSelecionada}
+      exibirComentarios={exibirComentarios}
       form={form}
+      onComentar={onComentar}
       push={push}
       respostasOcorrenciaNaoSeAplica={respostasOcorrenciaNaoSeAplica}
       respostasOcorrencias={respostasOcorrencias}
@@ -110,7 +116,7 @@ const renderizarFormulario = ({
     />,
   );
 
-  return { form, push };
+  return { onComentar, form, push };
 };
 
 describe("Formulario", () => {
@@ -242,5 +248,28 @@ describe("Formulario", () => {
         `Ocorrência grupos_${UUID_OCORRENCIA}[0] - índice 0 - somente leitura`,
       ),
     ).toBeInTheDocument();
+  });
+
+  describe("Comentários dos itens", () => {
+    it("não exibe o botão de comentário quando a exibição está desabilitada", () => {
+      renderizarFormulario();
+
+      expect(
+        screen.queryByRole("button", { name: "Comentar" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("não exibe o botão de comentário no item com resposta Sim", () => {
+      renderizarFormulario({
+        exibirComentarios: true,
+        values: {
+          [`ocorrencia_${UUID_OCORRENCIA}`]: "sim",
+        },
+      });
+
+      expect(
+        screen.queryByRole("button", { name: "Comentar" }),
+      ).not.toBeInTheDocument();
+    });
   });
 });

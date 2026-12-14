@@ -104,6 +104,25 @@ describe("RelatorioCronogramaSemanalPage", () => {
     localStorage.clear();
   });
 
+  it("permite acesso à rota do relatório semanal para DILOG_VISUALIZACAO", () => {
+    localStorage.setItem("perfil", PERFIL.DILOG_VISUALIZACAO);
+    localStorage.setItem("tipo_perfil", TIPO_PERFIL.PRE_RECEBIMENTO);
+
+    jest.isolateModules(() => {
+      const {
+        rotasPreRecebimento,
+      } = require("src/configs/rotas/preRecebimento");
+      const rotaRelatorio = rotasPreRecebimento.find(
+        (rota: { path: string }) =>
+          rota.path === "/pre-recebimento/relatorio-cronograma-semanal",
+      );
+
+      expect(rotaRelatorio).toEqual(
+        expect.objectContaining({ tipoUsuario: true }),
+      );
+    });
+  });
+
   describe("Filtros", () => {
     it("apresenta os campos de filtro com labels e placeholders corretos", async () => {
       await setup();

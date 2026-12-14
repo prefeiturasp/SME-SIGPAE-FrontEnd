@@ -51,6 +51,7 @@ import {
 } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import { listarRecreioNasFerias } from "src/services/recreioFerias.service";
 import {
+  ehIMRDaMedicao,
   ehMedicaoDividida,
   nomeEmpresaMedicao,
   ordenarPorInicioApontamento,
@@ -84,7 +85,7 @@ export default () => {
   const [solicitacaoUuidSelecionada, setSolicitacaoUuidSelecionada] =
     useState(null);
   const [escolaInstituicao, setEscolaInstituicao] = useState(null);
-  const [ehIMR, setEhIMR] = useState(false);
+  const [ehIMRLote, setEhIMRLote] = useState(false);
   const [loteEscolaSimples, setLoteEscolaSimples] = useState(null);
   const [periodosEscolaSimples, setPeriodosEscolaSimples] = useState(null);
   const [
@@ -127,6 +128,7 @@ export default () => {
   const navigate = useNavigate();
   const location = useLocation();
   const { escolaSimples, setEscolaSimples } = useContext(EscolaSimplesContext);
+  const ehIMR = ehIMRDaMedicao(solicitacaoMedicaoInicial, ehIMRLote);
 
   const PROXIMOS_DOZE_MESES = 12;
   const DEZEMBRO = "12";
@@ -679,7 +681,7 @@ export default () => {
 
       setEscolaInstituicao(escola);
       setLoteEscolaSimples(respostaEscolaSimples.data.lote.nome);
-      setEhIMR(
+      setEhIMRLote(
         !!respostaEscolaSimples.data.lote.contratos_do_lote.find(
           (contrato) => !contrato.encerrado && contrato.eh_imr,
         ),
@@ -1313,7 +1315,11 @@ export default () => {
           <InformacoesMedicaoInicialCEI
             periodoSelecionado={periodoSelecionado}
             escolaInstituicao={escolaInstituicao}
-            nomeTerceirizada={nomeTerceirizada}
+            nomeTerceirizada={
+              (ehMedicaoDividida(solicitacaoMedicaoInicial) &&
+                nomeEmpresaMedicao(solicitacaoMedicaoInicial)) ||
+              nomeTerceirizada
+            }
             solicitacaoMedicaoInicial={solicitacaoMedicaoInicial}
             onClickInfoBasicas={onClickInfoBasicas}
             objectoPeriodos={objectoPeriodos}
@@ -1446,6 +1452,7 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />
             ) : (

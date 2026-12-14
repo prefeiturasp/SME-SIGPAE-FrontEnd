@@ -4,9 +4,9 @@ import RenderComponentByParametrizacao from "../Ocorrencia/RenderComponentByPara
 import { Ocorrencia } from "../Ocorrencia";
 
 jest.mock("src/components/Shareable/Botao", () =>
-  jest.fn(({ onClick, titulo }) => (
+  jest.fn(({ onClick, texto, titulo }) => (
     <button onClick={onClick} type="button">
-      {titulo}
+      {texto || titulo}
     </button>
   )),
 );
@@ -64,8 +64,11 @@ const criarFormulario = () => ({
 });
 
 const renderizarOcorrencia = ({
+  comentarios = [],
+  exibirComentarios = false,
   form = criarFormulario(),
   indexFieldArray = 0,
+  onComentar = jest.fn(),
   respostasOcorrencias = [],
   somenteLeitura = false,
   tipoOcorrencia = criarTipoOcorrencia(),
@@ -74,10 +77,13 @@ const renderizarOcorrencia = ({
     <table>
       <tbody>
         <Ocorrencia
+          comentarios={comentarios}
           escolaSelecionada={escolaSelecionada}
+          exibirComentarios={exibirComentarios}
           form={form}
           indexFieldArray={indexFieldArray}
           name_grupos={`grupos_${UUID_OCORRENCIA}[${indexFieldArray}]`}
+          onComentar={onComentar}
           respostasOcorrencias={respostasOcorrencias}
           somenteLeitura={somenteLeitura}
           tipoOcorrencia={tipoOcorrencia}
@@ -86,7 +92,7 @@ const renderizarOcorrencia = ({
     </table>,
   );
 
-  return { form };
+  return { form, onComentar };
 };
 
 describe("Ocorrencia", () => {
@@ -185,5 +191,49 @@ describe("Ocorrencia", () => {
     expect(
       screen.queryByRole("button", { name: "Excluir" }),
     ).not.toBeInTheDocument();
+  });
+
+  it("não exibe o botão de comentário por padrão", () => {
+    renderizarOcorrencia();
+
+    expect(
+      screen.queryByRole("button", { name: "Comentar" }),
+    ).not.toBeInTheDocument();
+  });
+
+  it("exibe Comentar para o grupo avaliado e chama onComentar", () => {
+    const { onComentar } = renderizarOcorrencia({
+      exibirComentarios: true,
+      indexFieldArray: 1,
+    });
+
+    fireEvent.click(screen.getByRole("button", { name: "Comentar" }));
+
+    expect(onComentar).toHaveBeenCalledWith(UUID_OCORRENCIA, 2);
+  });
+
+  it("exibe Comentários quando o grupo já possui comentário", () => {
+    renderizarOcorrencia({
+      comentarios: [
+        {
+          uuid: "b9a7bd68-2b9a-4ee8-89f3-9f42c3f2f3a1",
+          tipo_ocorrencia: UUID_OCORRENCIA,
+          grupo: 2,
+          comentario: "Ajustar o item.",
+          usuario: {
+            uuid: "c2b1a3a2-1b2c-4d3e-9f80-1a2b3c4d5e6f",
+            nome: "Maria Aparecida",
+            perfil: "COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA",
+          },
+          criado_em: "03/02/2023 08:10",
+        },
+      ],
+      exibirComentarios: true,
+      indexFieldArray: 1,
+    });
+
+    expect(
+      screen.getByRole("button", { name: "Comentários" }),
+    ).toBeInTheDocument();
   });
 });

@@ -45,18 +45,6 @@ jest.mock(
 
 jest.mock("..", () => ({
   __esModule: true,
-  default: function TelaAntiga({ vinculosDeHorarios }) {
-    return (
-      <div
-        data-testid="tela-antiga"
-        data-carregada={vinculosDeHorarios !== null}
-      />
-    );
-  },
-}));
-
-jest.mock("../index_development", () => ({
-  __esModule: true,
   default: function TelaNova({ vinculosDeHorarios }) {
     return (
       <div
@@ -73,7 +61,7 @@ const UUID_ALIMENTACAO = "5436c645-1f7e-42f5-a543-31cb006f6137";
 const UUID_VINCULO = "abfc1df0-cb49-41f2-a015-644f33dbb181";
 const UUID_QUANTIDADE = "6930dbba-eb54-40c4-a6e2-13a7b9313550";
 
-describe("Container de horários de alimentação - feature flag", () => {
+describe("Container de horários de alimentação", () => {
   beforeEach(() => {
     jest.clearAllMocks();
     jest.mocked(meusDados).mockResolvedValue({
@@ -132,32 +120,8 @@ describe("Container de horários de alimentação - feature flag", () => {
     jest.restoreAllMocks();
   });
 
-  it("mantém a tela antiga em produção sem consultar permissões especiais", async () => {
-    jest.replaceProperty(configuracao, "ENVIRONMENT", "production");
-
-    render(<Container />);
-
-    await waitFor(() => {
-      expect(screen.getByTestId("tela-antiga")).toHaveAttribute(
-        "data-carregada",
-        "true",
-      );
-    });
-
-    expect(screen.queryByTestId("tela-nova")).not.toBeInTheDocument();
-    expect(getHorariosCombosPorEscola).toHaveBeenCalledWith(UUID_ESCOLA, false);
-    expect(getAlimentacoesLancamentosEspeciais).not.toHaveBeenCalled();
-    expect(getVinculosTipoAlimentacaoPorEscola).toHaveBeenCalledWith(
-      UUID_ESCOLA,
-      null,
-    );
-    expect(
-      getPermissoesLancamentosEspeciaisMesAnoPorPeriodo,
-    ).not.toHaveBeenCalled();
-  });
-
-  it.each(["development", "homolog", "test"])(
-    "habilita a tela nova e as consultas de períodos atuais e permissões em %s",
+  it.each(["development", "homolog", "test", "production"])(
+    "carrega horários e permissões em %s",
     async (ambiente) => {
       jest.replaceProperty(configuracao, "ENVIRONMENT", ambiente);
 
@@ -170,7 +134,6 @@ describe("Container de horários de alimentação - feature flag", () => {
         );
       });
 
-      expect(screen.queryByTestId("tela-antiga")).not.toBeInTheDocument();
       expect(getHorariosCombosPorEscola).toHaveBeenCalledWith(
         UUID_ESCOLA,
         true,

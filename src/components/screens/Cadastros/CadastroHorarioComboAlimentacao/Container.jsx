@@ -5,22 +5,15 @@ import {
   getHorariosCombosPorEscola,
   getVinculosTipoAlimentacaoPorEscola,
 } from "../../../../services/cadastroTipoAlimentacao.service";
-import {
-  montaVinculosDeHorariosInicial,
-  montarVinculosDeHorariosPorPeriodo,
-} from "./helpers/helper";
+import { montarVinculosDeHorariosPorPeriodo } from "./helpers/helper";
 
-import CadastroHorarioComboAlimentacaoAntigo from ".";
-import CadastroHorarioComboAlimentacaoNovo from "./index_development";
-import { ENVIRONMENT } from "src/constants/config";
+import CadastroHorarioComboAlimentacao from ".";
 import { getQuantidaDeAlunosPorPeriodoEEscola } from "../../../../services/escola.service";
 import { getPermissoesLancamentosEspeciaisMesAnoPorPeriodo } from "src/services/medicaoInicial/permissaoLancamentosEspeciais.service";
 import { montarHorariosEspeciais } from "./helpers/alimentacoesEspeciais";
 import { getAlimentacoesLancamentosEspeciais } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
 
 class Container extends Component {
-  usarNovoFluxo = !ENVIRONMENT.includes("production");
-
   constructor(props) {
     super(props);
     this.state = {
@@ -75,10 +68,7 @@ class Container extends Component {
         uuidEscola &&
         periodosEQuantidadeAlunos
       ) {
-        const montarVinculos = this.usarNovoFluxo
-          ? montarVinculosDeHorariosPorPeriodo
-          : montaVinculosDeHorariosInicial;
-        vinculosDeHorarios = montarVinculos(
+        vinculosDeHorarios = montarVinculosDeHorariosPorPeriodo(
           vinculosPeriodoEscolarUnidadeEscolar,
           horarioDosAlimentos,
           uuidEscola,
@@ -101,15 +91,12 @@ class Container extends Component {
   buscaVinculosTipoAlimentacaoPorUnidadeEscolar = (uuidEscola) => {
     let vinculosPeriodoEscolarUnidadeEscolar =
       this.state.vinculosPeriodoEscolarUnidadeEscolar;
-    const parametros = this.usarNovoFluxo ? { pega_atualmente: true } : null;
+    const parametros = { pega_atualmente: true };
     getVinculosTipoAlimentacaoPorEscola(uuidEscola, parametros).then(
       async (response) => {
         vinculosPeriodoEscolarUnidadeEscolar = response.data.results;
         const instituicao = this.state.meusDados.vinculo_atual.instituicao;
-        if (
-          !this.usarNovoFluxo ||
-          instituicao.tipo_unidade_escolar_iniciais !== "EMEF"
-        ) {
+        if (instituicao.tipo_unidade_escolar_iniciais !== "EMEF") {
           this.setState({ vinculosPeriodoEscolarUnidadeEscolar });
           return;
         }
@@ -160,23 +147,13 @@ class Container extends Component {
   };
 
   buscaHorariosDosCombos = (escolaUuid) => {
-    getHorariosCombosPorEscola(escolaUuid, this.usarNovoFluxo).then(
-      (resposta) => {
-        this.setState({ horarioDosAlimentos: resposta.results });
-      },
-    );
-  };
-
-  SelecionaATela = () => {
-    const Componente = this.usarNovoFluxo
-      ? CadastroHorarioComboAlimentacaoNovo
-      : CadastroHorarioComboAlimentacaoAntigo;
-
-    return <Componente {...this.state} usarNovoFluxo={this.usarNovoFluxo} />;
+    getHorariosCombosPorEscola(escolaUuid, true).then((resposta) => {
+      this.setState({ horarioDosAlimentos: resposta.results });
+    });
   };
 
   render() {
-    return this.SelecionaATela();
+    return <CadastroHorarioComboAlimentacao {...this.state} />;
   }
 }
 

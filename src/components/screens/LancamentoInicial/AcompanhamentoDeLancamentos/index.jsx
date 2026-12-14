@@ -104,13 +104,21 @@ export const AcompanhamentoDeLancamentos = () => {
     });
   };
 
-  const formatarValorMesReferencia = (mesAnoValue, recreioNasFeriasUuid) => {
+  const formatarValorMesReferencia = (
+    mesAnoValue,
+    recreioNasFeriasUuid,
+    terceirizadaMedicaoDivididaUuid,
+  ) => {
     if (!mesAnoValue) {
       return undefined;
     }
 
-    return recreioNasFeriasUuid
-      ? `${mesAnoValue}|${recreioNasFeriasUuid}`
+    if (recreioNasFeriasUuid) {
+      return `${mesAnoValue}|${recreioNasFeriasUuid}`;
+    }
+
+    return terceirizadaMedicaoDivididaUuid
+      ? `${mesAnoValue}#${terceirizadaMedicaoDivididaUuid}`
       : mesAnoValue;
   };
 
@@ -119,20 +127,27 @@ export const AcompanhamentoDeLancamentos = () => {
       return {
         mesAno: null,
         recreioNasFerias: null,
+        terceirizadaMedicaoDividida: null,
       };
     }
 
-    const [mesAnoSelecionado, recreioNasFeriasUuid] =
+    const [mesAnoComTerceirizada, recreioNasFeriasUuid] =
       valorMesReferencia.split("|");
+    const [mesAnoSelecionado, terceirizadaMedicaoDivididaUuid] =
+      mesAnoComTerceirizada.split("#");
 
     return {
       mesAno: mesAnoSelecionado || null,
       recreioNasFerias: recreioNasFeriasUuid || null,
+      terceirizadaMedicaoDividida: terceirizadaMedicaoDivididaUuid || null,
     };
   };
 
   const mesAnoInicial = searchParams.get("mes_ano");
   const recreioNasFeriasInicial = searchParams.get("recreio_nas_ferias");
+  const terceirizadaMedicaoDivididaInicial = searchParams.get(
+    "terceirizada_medicao_dividida",
+  );
 
   const { meusDados } = useContext(MeusDadosContext);
   const DEFAULT_STATE = usuarioEhEscolaTerceirizadaQualquerPerfil() ? [] : null;
@@ -164,6 +179,8 @@ export const AcompanhamentoDeLancamentos = () => {
   const [recreioNasFerias, setRecreioNasFerias] = useState(
     recreioNasFeriasInicial,
   );
+  const [terceirizadaMedicaoDividida, setTerceirizadaMedicaoDividida] =
+    useState(terceirizadaMedicaoDivididaInicial);
   const [mudancaDre, setMudancaDre] = useState(false);
   const [mudancaMesAno, setMudancaMesAno] = useState(false);
 
@@ -180,7 +197,11 @@ export const AcompanhamentoDeLancamentos = () => {
 
   const [initialValues, setInitialValues] = useState({
     diretoria_regional: diretoriaRegional,
-    mes_ano: formatarValorMesReferencia(mesAnoInicial, recreioNasFeriasInicial),
+    mes_ano: formatarValorMesReferencia(
+      mesAnoInicial,
+      recreioNasFeriasInicial,
+      terceirizadaMedicaoDivididaInicial,
+    ),
     recreio_nas_ferias: recreioNasFeriasInicial,
     lotes_selecionados: searchParams.get("lotes")
       ? searchParams.get("lotes").split(",")
@@ -199,7 +220,10 @@ export const AcompanhamentoDeLancamentos = () => {
       return mesAnoObj.recreio_nas_ferias.titulo;
     }
 
-    return `${MESES[parseInt(mesAnoObj.mes, 10) - 1]} - ${mesAnoObj.ano}`;
+    const nomeMes = `${MESES[parseInt(mesAnoObj.mes, 10) - 1]} - ${mesAnoObj.ano}`;
+    return mesAnoObj.terceirizada
+      ? `${nomeMes} (${mesAnoObj.terceirizada.nome_fantasia})`
+      : nomeMes;
   };
 
   const getTotalUnidadesDREAsync = async (
@@ -239,6 +263,7 @@ export const AcompanhamentoDeLancamentos = () => {
     params,
     mesAnoFiltro,
     recreioNasFeriasFiltro,
+    terceirizadaMedicaoDivididaFiltro,
   ) => {
     let paramsComFiltros = params;
     if (diretoriaRegional && mesAnoFiltro)
@@ -261,6 +286,15 @@ export const AcompanhamentoDeLancamentos = () => {
       };
     } else {
       delete paramsComFiltros.recreio_nas_ferias;
+    }
+
+    if (terceirizadaMedicaoDivididaFiltro) {
+      paramsComFiltros = {
+        ...paramsComFiltros,
+        terceirizada_medicao_dividida: terceirizadaMedicaoDivididaFiltro,
+      };
+    } else {
+      delete paramsComFiltros.terceirizada_medicao_dividida;
     }
 
     if (!["true", "false"].includes(paramsComFiltros.ocorrencias))
@@ -325,6 +359,7 @@ export const AcompanhamentoDeLancamentos = () => {
   const carregaDadosDashboard = async (
     mesAnoFiltro,
     recreioNasFeriasFiltro,
+    terceirizadaMedicaoDivididaFiltro,
   ) => {
     if (!deveCarregarDashboard()) return;
 
@@ -340,6 +375,11 @@ export const AcompanhamentoDeLancamentos = () => {
       filtrosDashboard.recreio_nas_ferias = recreioNasFeriasFiltro;
     }
 
+    if (terceirizadaMedicaoDivididaFiltro) {
+      filtrosDashboard.terceirizada_medicao_dividida =
+        terceirizadaMedicaoDivididaFiltro;
+    }
+
     await getTotalUnidadesDREAsync(mesAnoFiltro, recreioNasFeriasFiltro);
 
     const responseDre =
@@ -352,20 +392,31 @@ export const AcompanhamentoDeLancamentos = () => {
       params = initialValues;
     }
 
-    const { mesAno: mesAnoSelecionado, recreioNasFerias: recreioDoValor } =
-      extrairFiltrosMesReferencia(params.mes_ano);
+    const {
+      mesAno: mesAnoSelecionado,
+      recreioNasFerias: recreioDoValor,
+      terceirizadaMedicaoDividida: terceirizadaDoValor,
+    } = extrairFiltrosMesReferencia(params.mes_ano);
     const mesAnoFiltro = mesAnoSelecionado || mesAno;
     const recreioNasFeriasFiltro =
       params.recreio_nas_ferias || recreioDoValor || recreioNasFerias;
+    const terceirizadaMedicaoDivididaFiltro = params.mes_ano
+      ? terceirizadaDoValor
+      : terceirizadaMedicaoDividida;
 
     setLoadingComFiltros(true);
     params = montaParamsComFiltros(
       params,
       mesAnoFiltro,
       recreioNasFeriasFiltro,
+      terceirizadaMedicaoDivididaFiltro,
     );
 
-    await carregaDadosDashboard(mesAnoFiltro, recreioNasFeriasFiltro);
+    await carregaDadosDashboard(
+      mesAnoFiltro,
+      recreioNasFeriasFiltro,
+      terceirizadaMedicaoDivididaFiltro,
+    );
 
     const response = await getDashboardMedicaoInicialResultados(params);
     if (response.status === HTTP_STATUS.OK) {
@@ -418,6 +469,7 @@ export const AcompanhamentoDeLancamentos = () => {
   const getMesesAnosSolicitacoesMedicaoinicialAsync = async (dreUUID) => {
     const response = await getMesesAnosSolicitacoesMedicaoinicial({
       dre: dreUUID ?? diretoriaRegional,
+      separar_medicoes_divididas: true,
     });
     if (response.status === HTTP_STATUS.OK) {
       setMesesAnos(response.data.results);
@@ -465,7 +517,7 @@ export const AcompanhamentoDeLancamentos = () => {
     } else if (usuarioEhDRE() && mesAno) {
       onPageChanged(1, { status: statusSelecionado, ...initialValues });
     }
-  }, [mesAno, recreioNasFerias]);
+  }, [mesAno, recreioNasFerias, terceirizadaMedicaoDividida]);
 
   useEffect(() => {
     if (mesAno || !recreioNasFerias || !mesesAnos.length) {
@@ -537,7 +589,13 @@ export const AcompanhamentoDeLancamentos = () => {
         ...initialValues,
       });
     }
-  }, [meusDados, diretoriaRegional, mesAno, recreioNasFerias]);
+  }, [
+    meusDados,
+    diretoriaRegional,
+    mesAno,
+    recreioNasFerias,
+    terceirizadaMedicaoDividida,
+  ]);
 
   useEffect(() => {
     if (
@@ -609,8 +667,11 @@ export const AcompanhamentoDeLancamentos = () => {
     let diretoria_regional =
       form.getFieldState("diretoria_regional") || undefined;
     let mes_ano = form.getFieldState("mes_ano") || undefined;
-    const { mesAno: mesAnoSelecionado, recreioNasFerias: recreioSelecionado } =
-      extrairFiltrosMesReferencia(mes_ano?.value);
+    const {
+      mesAno: mesAnoSelecionado,
+      recreioNasFerias: recreioSelecionado,
+      terceirizadaMedicaoDividida: terceirizadaSelecionada,
+    } = extrairFiltrosMesReferencia(mes_ano?.value);
     form.reset();
     resetURL(["lotes", "tipo_unidade", "escola", "ocorrencias"]);
     setInitialValues({
@@ -621,6 +682,7 @@ export const AcompanhamentoDeLancamentos = () => {
     });
     setMesAno(mesAnoSelecionado);
     setRecreioNasFerias(recreioSelecionado);
+    setTerceirizadaMedicaoDividida(terceirizadaSelecionada);
     setResultados(undefined);
     diretoria_regional &&
       form.change("diretoria_regional", diretoria_regional.value);
@@ -631,6 +693,7 @@ export const AcompanhamentoDeLancamentos = () => {
     const {
       mesAno: mesAnoSelecionado,
       recreioNasFerias: recreioSelecionadoDoValor,
+      terceirizadaMedicaoDividida: terceirizadaSelecionadaDoValor,
     } = extrairFiltrosMesReferencia(values.mes_ano);
 
     const diretoriaRegionalSelecionada =
@@ -640,6 +703,9 @@ export const AcompanhamentoDeLancamentos = () => {
       values.recreio_nas_ferias ||
       recreioSelecionadoDoValor ||
       recreioNasFerias;
+    const terceirizadaMedicaoDivididaSelecionada = values.mes_ano
+      ? terceirizadaSelecionadaDoValor
+      : terceirizadaMedicaoDividida;
 
     if (diretoriaRegionalSelecionada) {
       params.set("diretoria_regional", diretoriaRegionalSelecionada);
@@ -651,6 +717,13 @@ export const AcompanhamentoDeLancamentos = () => {
 
     if (recreioNasFeriasSelecionado) {
       params.set("recreio_nas_ferias", recreioNasFeriasSelecionado);
+    }
+
+    if (terceirizadaMedicaoDivididaSelecionada) {
+      params.set(
+        "terceirizada_medicao_dividida",
+        terceirizadaMedicaoDivididaSelecionada,
+      );
     }
 
     if (statusSelecionado) {
@@ -912,7 +985,12 @@ export const AcompanhamentoDeLancamentos = () => {
                             form.change("recreio_nas_ferias", undefined);
                             setMesAno(null);
                             setRecreioNasFerias(null);
-                            resetURL(["mes_ano", "recreio_nas_ferias"]);
+                            setTerceirizadaMedicaoDividida(null);
+                            resetURL([
+                              "mes_ano",
+                              "recreio_nas_ferias",
+                              "terceirizada_medicao_dividida",
+                            ]);
 
                             setInitialValues((prev) => ({
                               ...prev,
@@ -962,6 +1040,7 @@ export const AcompanhamentoDeLancamentos = () => {
                               uuid: formatarValorMesReferencia(
                                 `${mesAnoObj.mes}_${mesAnoObj.ano}`,
                                 mesAnoObj.recreio_nas_ferias?.uuid,
+                                mesAnoObj.terceirizada?.uuid,
                               ),
                             })),
                           )}
@@ -974,6 +1053,8 @@ export const AcompanhamentoDeLancamentos = () => {
                             const {
                               mesAno: mesAnoValue,
                               recreioNasFerias: recreioSelecionado,
+                              terceirizadaMedicaoDividida:
+                                terceirizadaSelecionada,
                             } = extrairFiltrosMesReferencia(valorMesReferencia);
 
                             form.change(
@@ -982,6 +1063,9 @@ export const AcompanhamentoDeLancamentos = () => {
                             );
                             setMesAno(mesAnoValue);
                             setRecreioNasFerias(recreioSelecionado);
+                            setTerceirizadaMedicaoDividida(
+                              terceirizadaSelecionada,
+                            );
                             setTotalUnidadesDRE(null);
                             setMudancaDre(false);
                             setStatusSelecionado(null);
@@ -991,6 +1075,8 @@ export const AcompanhamentoDeLancamentos = () => {
                             atualizarFiltrosNaURL({
                               mes_ano: mesAnoValue,
                               recreio_nas_ferias: recreioSelecionado,
+                              terceirizada_medicao_dividida:
+                                terceirizadaSelecionada,
                             });
                             setInitialValues((prev) => ({
                               ...prev,

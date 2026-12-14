@@ -11,6 +11,16 @@ export const padronizarTextoMaiusculoSemAcento = (valor) => {
     .replace(/[^A-Z0-9 ]/g, "");
 };
 
+export const CATEGORIA_FLV = "FLV";
+
+export const ehCategoriaSemLote = (categoria, categoriasSemLote) => {
+  if (!categoria) return false;
+  if (Array.isArray(categoriasSemLote) && categoriasSemLote.length > 0) {
+    return categoriasSemLote.includes(categoria);
+  }
+  return categoria === CATEGORIA_FLV;
+};
+
 export const PLACEHOLDER_CATEGORIA = {
   uuid: "",
   nome: "Selecione a Categoria",
@@ -85,6 +95,16 @@ export const criarLote = () => ({
   quantidade_problema_devolucao: "0",
 });
 
+export const criarOcorrencia = () => ({
+  lotes: [criarLote()],
+});
+
+export const quantidadePreenchida = (valor) =>
+  valor !== "" &&
+  valor !== null &&
+  valor !== undefined &&
+  String(valor).trim() !== "";
+
 export const loteEstaCompleto = (lote) =>
   Boolean(
     lote &&
@@ -92,10 +112,73 @@ export const loteEstaCompleto = (lote) =>
       lote.marca?.trim() &&
       lote.data_fabricacao &&
       lote.data_validade &&
-      lote.quantidade_problema_devolucao !== "" &&
-      lote.quantidade_problema_devolucao !== null &&
-      lote.quantidade_problema_devolucao !== undefined,
+      quantidadePreenchida(lote.quantidade_problema_devolucao),
   );
+
+export const ocorrenciaEstaCompleta = (
+  ocorrencia,
+  anexos = [],
+  opcoesMemorando = {},
+) => {
+  if (!ocorrencia) return false;
+
+  const camposBasicosPreenchidos = Boolean(
+    ocorrencia.categoria &&
+      ocorrencia.produto?.trim() &&
+      ocorrencia.unidade_medida &&
+      ocorrencia.tipo_ocorrencia &&
+      ocorrencia.motivo,
+  );
+  if (!camposBasicosPreenchidos) return false;
+
+  const exigeDescricao = opcoesMemorando.motivos_que_exigem_descricao?.includes(
+    ocorrencia.motivo,
+  );
+  if (exigeDescricao && !ocorrencia.descricao_detalhada?.trim()) {
+    return false;
+  }
+
+  const semLote = ehCategoriaSemLote(
+    ocorrencia.categoria,
+    opcoesMemorando.categorias_sem_lote,
+  );
+  const lotesPreenchidos = semLote
+    ? quantidadePreenchida(ocorrencia.lotes?.[0]?.quantidade_problema_devolucao)
+    : Array.isArray(ocorrencia.lotes) &&
+      ocorrencia.lotes.length > 0 &&
+      ocorrencia.lotes.every(loteEstaCompleto);
+
+  if (!lotesPreenchidos) return false;
+
+  return Array.isArray(anexos) && anexos.length > 0;
+};
+
+export const ocorrenciaAbaixoDoMinimo = (
+  ocorrencia,
+  opcoesUnidadeMedida = [],
+  opcoesMemorando = {},
+) => {
+  if (!ocorrencia) return false;
+  const semLote = ehCategoriaSemLote(
+    ocorrencia.categoria,
+    opcoesMemorando.categorias_sem_lote,
+  );
+  if (semLote) return false;
+
+  const abreviacaoUnidade =
+    opcoesUnidadeMedida.find(
+      (opcao) => opcao.uuid === ocorrencia.unidade_medida,
+    )?.nome || "";
+  const exigeQuantidadeMinima =
+    opcoesMemorando.tipos_que_exigem_quantidade_minima?.includes(
+      ocorrencia.tipo_ocorrencia,
+    ) && abreviacaoUnidade.toLowerCase() === "kg";
+
+  if (!exigeQuantidadeMinima) return false;
+
+  const quantidadeTotal = calcularQuantidadeTotal(ocorrencia.lotes);
+  return quantidadeTotal < opcoesMemorando.quantidade_minima_retirada_kg;
+};
 
 const REGEX_QUANTIDADE = /^-?(?:\d{1,3}(?:\.\d{3})+|\d+)(?:,\d{1,2})?$/;
 
@@ -121,24 +204,58 @@ export const quantidadeValida = (valor) => {
   return undefined;
 };
 
-export const montarPayload = (values, anexos = []) => ({
-  categoria: values.categoria,
-  produto: values.produto?.trim(),
-  unidade_medida: values.unidade_medida,
-  tipo_ocorrencia: values.tipo_ocorrencia,
-  motivo: values.motivo,
-  descricao_detalhada: values.descricao_detalhada?.trim(),
-  lotes: (values.lotes || []).map((lote) => ({
-    lote: lote.lote?.trim(),
-    marca: lote.marca?.trim(),
-    data_fabricacao: lote.data_fabricacao,
-    data_validade: lote.data_validade,
-    quantidade_problema_devolucao: converterValorParaDecimal(
-      lote.quantidade_problema_devolucao,
+export const montarPayloadOcorrencia = (
+  ocorrencia,
+  anexos = [],
+  categoriasSemLote = [],
+) => {
+  const categoriaSemLote = ehCategoriaSemLote(
+    ocorrencia.categoria,
+    categoriasSemLote,
+  );
+  const lotes = categoriaSemLote
+    ? [
+        {
+          quantidade_problema_devolucao: converterValorParaDecimal(
+            ocorrencia.lotes?.[0]?.quantidade_problema_devolucao,
+          ),
+        },
+      ]
+    : (ocorrencia.lotes || []).map((lote) => ({
+        lote: lote.lote?.trim(),
+        marca: lote.marca?.trim(),
+        data_fabricacao: lote.data_fabricacao,
+        data_validade: lote.data_validade,
+        quantidade_problema_devolucao: converterValorParaDecimal(
+          lote.quantidade_problema_devolucao,
+        ),
+      }));
+
+  return {
+    categoria: ocorrencia.categoria,
+    produto: ocorrencia.produto?.trim(),
+    unidade_medida: ocorrencia.unidade_medida,
+    tipo_ocorrencia: ocorrencia.tipo_ocorrencia,
+    motivo: ocorrencia.motivo,
+    descricao_detalhada: ocorrencia.descricao_detalhada?.trim(),
+    lotes,
+    anexos: anexos.map((anexo) => ({
+      nome: anexo.nome,
+      arquivo: anexo.arquivo,
+    })),
+  };
+};
+
+export const montarPayload = (
+  values,
+  anexosPorOcorrencia = [],
+  categoriasSemLote = [],
+) => ({
+  ocorrencias: (values.ocorrencias || []).map((ocorrencia, index) =>
+    montarPayloadOcorrencia(
+      ocorrencia,
+      anexosPorOcorrencia[index] || [],
+      categoriasSemLote,
     ),
-  })),
-  anexos: anexos.map((anexo) => ({
-    nome: anexo.nome,
-    arquivo: anexo.arquivo,
-  })),
+  ),
 });

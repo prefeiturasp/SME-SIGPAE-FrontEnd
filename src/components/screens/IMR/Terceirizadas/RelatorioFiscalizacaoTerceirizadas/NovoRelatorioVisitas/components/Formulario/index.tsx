@@ -1,6 +1,7 @@
 import { FormApi } from "final-form";
 import { required } from "src/helpers/fieldValidators";
 import {
+  ComentarioRelatorioFiscalizacaoInterface,
   EscolaLabelInterface,
   NovoRelatorioVisitasFormInterface,
   RespostaOcorrenciaInterface,
@@ -23,6 +24,10 @@ type FormularioType = {
   respostasOcorrenciaNaoSeAplica: Array<RespostaOcorrenciaNaoSeAplicaInterface>;
   push: (_string) => {};
   somenteLeitura?: boolean;
+  exibirComentarios?: boolean;
+  podeAdicionarComentario?: boolean;
+  comentarios?: Array<ComentarioRelatorioFiscalizacaoInterface>;
+  onComentar?: (_tipoOcorrencia: string, _grupo: number) => void;
 };
 
 export const Formulario = ({ ...props }: FormularioType) => {
@@ -35,6 +40,10 @@ export const Formulario = ({ ...props }: FormularioType) => {
     respostasOcorrenciaNaoSeAplica,
     push,
     somenteLeitura,
+    exibirComentarios = false,
+    podeAdicionarComentario = true,
+    comentarios = [],
+    onComentar = () => undefined,
   } = props;
 
   const exibeBotaoAdicionar = (tipoOcorrencia: TipoOcorrenciaInterface) => {
@@ -303,6 +312,10 @@ export const Formulario = ({ ...props }: FormularioType) => {
                     <OcorrenciaNaoSeAplica
                       tipoOcorrencia={tipoOcorrencia}
                       somenteLeitura={somenteLeitura}
+                      exibirComentarios={exibirComentarios}
+                      podeAdicionarComentario={podeAdicionarComentario}
+                      comentarios={comentarios}
+                      onComentar={onComentar}
                     />
                   )}
 
@@ -321,6 +334,12 @@ export const Formulario = ({ ...props }: FormularioType) => {
                                 indexFieldArray={indexFieldArray}
                                 respostasOcorrencias={respostasOcorrencias}
                                 somenteLeitura={somenteLeitura}
+                                exibirComentarios={exibirComentarios}
+                                podeAdicionarComentario={
+                                  podeAdicionarComentario
+                                }
+                                comentarios={comentarios}
+                                onComentar={onComentar}
                               />
                             </React.Fragment>
                           ))

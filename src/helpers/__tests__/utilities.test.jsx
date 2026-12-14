@@ -120,6 +120,12 @@ describe("usuarioComAcessoAoRelatorioCronogramasSemanais", () => {
     localStorage.removeItem("perfil");
   });
 
+  test("permite acesso ao relatório semanal para DILOG_VISUALIZACAO", () => {
+    localStorage.setItem("perfil", PERFIL.DILOG_VISUALIZACAO);
+
+    expect(usuarioComAcessoAoRelatorioCronogramasSemanais()).toBe(true);
+  });
+
   test("permite acesso ao relatório semanal para DILOG_ABASTECIMENTO", () => {
     localStorage.setItem("perfil", PERFIL.DILOG_ABASTECIMENTO);
 

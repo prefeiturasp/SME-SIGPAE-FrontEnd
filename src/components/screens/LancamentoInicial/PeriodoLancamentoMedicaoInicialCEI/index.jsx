@@ -16,7 +16,7 @@ import {
 import { ptBR } from "date-fns/locale/pt-BR";
 import arrayMutators from "final-form-arrays";
 import HTTP_STATUS from "http-status-codes";
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useEffect, useMemo, useRef, useState } from "react";
 import { Field, Form, FormSpy } from "react-final-form";
 import { useLocation, useNavigate } from "react-router-dom";
 import Botao from "src/components/Shareable/Botao";
@@ -129,6 +129,11 @@ import {
   valorZeroFrequenciaCEI,
   verificaDietasPorFaixa,
 } from "./helper";
+import {
+  diaDentroDoPeriodoApontamento,
+  ehMedicaoDividida,
+  rotuloComEmpresa,
+} from "../LancamentoMedicaoInicial/helper";
 import "./styles.scss";
 import {
   alimentacoesFrequenciaZeroESemObservacaoCEI,
@@ -193,6 +198,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
 
   const [dadosIniciais, setDadosIniciais] = useState(null);
   const [semanaSelecionada, setSemanaSelecionada] = useState(1);
+  const formComValidacaoPausadaRef = useRef(null);
   const [mesAnoConsiderado, setMesAnoConsiderado] = useState(null);
   const [mesAnoFormatadoState, setMesAnoFormatadoState] = useState(null);
   const [weekColumns, setWeekColumns] = useState(initialStateWeekColumns);
@@ -1291,7 +1297,10 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
         location.state.solicitacaoMedicaoInicial.recreio_nas_ferias.titulo;
     }
     const dadosMesPeriodo = {
-      mes_lancamento: mesAnoFormatado,
+      mes_lancamento: rotuloComEmpresa(
+        mesAnoFormatado,
+        location.state?.solicitacaoMedicaoInicial,
+      ),
       periodo_escolar: formataPeriodoSolAlimentacoesInfantil(periodoEscolar),
       justificativa_periodo: justificativaPeriodo,
     };
@@ -1910,6 +1919,13 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       ehGrupoColaboradores(),
       location.state.grupo,
     );
+
+    if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+      payload.valores_medicao = payload.valores_medicao.filter(
+        (valor) => !diaForaDoPeriodoApontamento(valor.dia),
+      );
+    }
+
     if (payload.valores_medicao.length === 0)
       return (
         !ehSalvamentoAutomatico && toastWarn("Não há valores para serem salvos")
@@ -1939,6 +1955,13 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
           location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias?.uuid;
         if (recreioNasFeriasUuid) {
           searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
+        }
+
+        if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+          searchParams.set(
+            "solicitacao",
+            location.state.solicitacaoMedicaoInicial.uuid,
+          );
         }
 
         navigate(
@@ -2002,10 +2025,18 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     setDisableBotaoSalvarLancamentos(true);
   };
 
-  const onChangeSemana = async (values, key) => {
+  const onChangeSemana = async (values, key, form = null) => {
     if (exibirTooltip || temDiaZeradoNaSemana) {
       setShowModalErro(true);
     } else {
+      if (
+        form &&
+        !formComValidacaoPausadaRef.current &&
+        ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)
+      ) {
+        form.pauseValidation();
+        formComValidacaoPausadaRef.current = form;
+      }
       setSemanaSelecionada(key);
       !ehFluxoCorrecao &&
         onSubmit(
@@ -2019,9 +2050,27 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     }
   };
 
+  useEffect(() => {
+    const formPausado = formComValidacaoPausadaRef.current;
+    if (formPausado) {
+      formComValidacaoPausadaRef.current = null;
+      formPausado.resumeValidation();
+    }
+  }, [weekColumns]);
+
   const defaultValue = (column) => {
     return verificarMesAnteriorOuPosterior(column, mesAnoConsiderado);
   };
+
+  const diaForaDoPeriodoApontamento = (dia) =>
+    !diaDentroDoPeriodoApontamento(
+      location.state?.solicitacaoMedicaoInicial,
+      dia,
+    );
+
+  const desabilitarFieldNoPeriodo = (dia, ...demaisParametros) =>
+    diaForaDoPeriodoApontamento(dia) ||
+    desabilitarField(dia, ...demaisParametros);
 
   const validacaoSemana = (dia) => {
     if (ehRecreioNasFerias()) return false;
@@ -2034,7 +2083,8 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
   const colunaDesabilitada = (column) => {
     return (
       validacaoSemana(column.dia) ||
-      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado))
+      Boolean(verificarMesAnteriorOuPosterior(column, mesAnoConsiderado)) ||
+      diaForaDoPeriodoApontamento(column.dia)
     );
   };
 
@@ -2404,6 +2454,10 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
   const fieldValidationsTabelasCEI =
     (rowName, dia, categoria, nomeCategoria, uuidFaixaEtaria) =>
     (value, allValues) => {
+      if (diaForaDoPeriodoApontamento(dia)) {
+        return undefined;
+      }
+
       if (
         [
           "MEDICAO_CORRECAO_SOLICITADA",
@@ -2515,6 +2569,10 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
 
   const fieldValidationsTabelasEmeidaCemei =
     (rowName, dia, idCategoria, nomeCategoria) => (value, allValues) => {
+      if (diaForaDoPeriodoApontamento(dia)) {
+        return undefined;
+      }
+
       if (
         [
           "MEDICAO_CORRECAO_SOLICITADA",
@@ -3159,7 +3217,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
   const isInputDisabled = (row, column, categoria) => {
     const uuidFaixa = deveUsarFaixaNoNomeDoInput() ? row.uuid : null;
 
-    return desabilitarField(
+    return desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -3268,6 +3326,10 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       return undefined;
     }
 
+    if (diaForaDoPeriodoApontamento(column.dia)) {
+      return undefined;
+    }
+
     const rows = getRowsToNavigate(categoria);
 
     return (
@@ -3277,7 +3339,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
   };
 
   const renderizarColunaLancamento = (column, row, categoria, index, form) => {
-    const campoDesabilitado = desabilitarField(
+    const campoDesabilitado = desabilitarFieldNoPeriodo(
       column.dia,
       row.name,
       categoria.id,
@@ -3721,7 +3783,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
                   )}
                   apenasNumeros
                   name={getInputName(row, column, categoria)}
-                  disabled={desabilitarField(
+                  disabled={desabilitarFieldNoPeriodo(
                     column.dia,
                     row.name,
                     categoria.id,
@@ -3952,7 +4014,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
                         onChange={(key) => {
                           calendarioMesConsiderado &&
                             feriadosNoMes &&
-                            onChangeSemana(formValuesAtualizados, key);
+                            onChangeSemana(formValuesAtualizados, key, form);
                         }}
                         type="card"
                         className={`${

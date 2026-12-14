@@ -15,6 +15,7 @@ import * as constants from "../../constants";
 import { RotaInterface } from "../interfaces";
 import { DetalharRelatorioFiscalizacaoPage } from "src/pages/IMR/Terceirizadas/RelatorioFiscalizacaoTerceirizadas/DetalharRelatorioFiscalizacaoPage";
 import { EditarRelatorioFiscalizacaoPage } from "src/pages/IMR/Terceirizadas/RelatorioFiscalizacaoTerceirizadas/EditarRelatorioFiscalizacaoPage";
+import { ENVIRONMENT } from "src/constants/config";
 
 export const rotasSupervisao: Array<RotaInterface> = [
   {
@@ -26,7 +27,7 @@ export const rotasSupervisao: Array<RotaInterface> = [
       usuarioEhCODAENutriManifestacao() ||
       usuarioEhCODAEGabinete() ||
       usuarioEhDinutreDiretoria() ||
-      usuarioEhDRE() ||
+      (usuarioEhDRE() && ENVIRONMENT.includes("production")) ||
       usuarioEhEmpresaTerceirizada() ||
       usuarioEhMedicao(),
   },
@@ -54,7 +55,7 @@ export const rotasSupervisao: Array<RotaInterface> = [
       usuarioEhCODAENutriManifestacao() ||
       usuarioEhCODAEGabinete() ||
       usuarioEhDinutreDiretoria() ||
-      usuarioEhDRE() ||
+      (usuarioEhDRE() && ENVIRONMENT.includes("production")) ||
       usuarioEhEmpresaTerceirizada() ||
       usuarioEhMedicao(),
   },

@@ -36,9 +36,104 @@ jest.mock("src/components/Shareable/CKEditorField", () => ({
   ),
 }));
 
+const renderizaConferencia = async (solicitacao) => {
+  const escolaUuid = solicitacao.escola_uuid;
+  const solicitacaoUuid = solicitacao.uuid;
+
+  process.env.IS_TEST = true;
+
+  mock.onGet("/usuarios/meus-dados/").reply(200, mockMeusDadosCogestor);
+  mock.onGet("/dias-suspensao-atividades/lista-dias/").reply(200, []);
+  mock.onGet("/dias-letivos/calendario/").reply(200, []);
+  mock
+    .onGet(
+      "/medicao-inicial/solicitacao-medicao-inicial/periodos-grupos-medicao/",
+    )
+    .reply(200, mockPeriodosGruposMedicaoCMCTSetembro2025);
+  mock
+    .onGet(`/medicao-inicial/solicitacao-medicao-inicial/${solicitacaoUuid}/`)
+    .reply(200, solicitacao);
+  mock.onGet("/medicao-inicial/medicao/feriados-no-mes-com-nome/").reply(200, {
+    results: [{ dia: "07", feriado: "Dia da Independência do Brasil" }],
+  });
+  mock
+    .onGet("/dias-calendario/")
+    .reply(200, mockDiasCalendarioSetembro2025CMCT);
+  mock
+    .onGet("/medicao-inicial/dias-sobremesa-doce/lista-dias/")
+    .reply(200, ["2025-09-02"]);
+  mock
+    .onGet(
+      `/vinculos-tipo-alimentacao-u-e-periodo-escolar/escola/${escolaUuid}/`,
+    )
+    .reply(200, mockGetVinculosTipoAlimentacaoPorEscolaCMCT);
+  mock
+    .onGet(
+      "/vinculos-tipo-alimentacao-u-e-periodo-escolar/vinculos-inclusoes-evento-especifico-autorizadas/",
+    )
+    .reply(200, []);
+
+  mock
+    .onGet("/medicao-inicial/categorias-medicao/")
+    .reply(200, mockCategoriasMedicao);
+
+  Object.defineProperty(global, "localStorage", { value: localStorageMock });
+  localStorage.setItem("tipo_perfil", TIPO_PERFIL.DIRETORIA_REGIONAL);
+  localStorage.setItem("perfil", PERFIL.COGESTOR_DRE);
+
+  const search = `?uuid=${solicitacaoUuid}`;
+  window.history.pushState({}, "", search);
+
+  await act(async () => {
+    render(
+      <MemoryRouter
+        initialEntries={[
+          {
+            pathname: "/",
+            state: {
+              ano: "2025",
+              escolaUuid: "f206b315-fa30-4768-9fa6-07b952800284",
+              mes: "09",
+            },
+          },
+        ]}
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true,
+        }}
+      >
+        <ToastContainer />
+        <ConferenciaDosLancamentosPage />
+      </MemoryRouter>,
+    );
+  });
+};
+
+const carregaMedicaoProgramasProjetos = (
+  alimentacoes = "lanche_4h, lanche, sobremesa",
+) => {
+  mock
+    .onGet("/medicao-inicial/valores-medicao/")
+    .reply(200, mockValoresMedicaoCMCTProgramasProjetosSetembro2025);
+  mock.onGet("/tipos-alimentacao/").reply(200, mockGetTipoAlimentacao);
+  mock.onGet("/escola-solicitacoes/inclusoes-autorizadas/").reply(200, {
+    results: [
+      {
+        dia: "02",
+        periodo: "MANHA",
+        alimentacoes,
+        numero_alunos: 100,
+        dias_semana: [],
+        inclusao_id_externo: "E1351",
+      },
+    ],
+  });
+  mock.onGet("/periodos-escolares/inclusao-continua-por-mes/").reply(200, {
+    periodos: { TARDE: "20bd9ca9-d499-456a-bd86-fb8f297947d6" },
+  });
+};
+
 describe("Teste Conferência de Lançamentos - Usuário DRE - Solicitação CMCT (Escola sem alunos regulares)", () => {
-  const escolaUuid = mockSolicitacaoMedicaoInicialCMCTSetembro2025.escola_uuid;
-  const solicitacaoUuid = mockSolicitacaoMedicaoInicialCMCTSetembro2025.uuid;
   const MANHAuuid = mockPeriodosGruposMedicaoCMCTSetembro2025.results.find(
     (periodo) => periodo.nome_periodo_grupo === "MANHA",
   ).uuid_medicao_periodo_grupo;
@@ -48,75 +143,7 @@ describe("Teste Conferência de Lançamentos - Usuário DRE - Solicitação CMCT
     ).uuid_medicao_periodo_grupo;
 
   beforeEach(async () => {
-    process.env.IS_TEST = true;
-
-    mock.onGet("/usuarios/meus-dados/").reply(200, mockMeusDadosCogestor);
-    mock.onGet("/dias-suspensao-atividades/lista-dias/").reply(200, []);
-    mock.onGet("/dias-letivos/calendario/").reply(200, []);
-    mock
-      .onGet(
-        "/medicao-inicial/solicitacao-medicao-inicial/periodos-grupos-medicao/",
-      )
-      .reply(200, mockPeriodosGruposMedicaoCMCTSetembro2025);
-    mock
-      .onGet(`/medicao-inicial/solicitacao-medicao-inicial/${solicitacaoUuid}/`)
-      .reply(200, mockSolicitacaoMedicaoInicialCMCTSetembro2025);
-    mock
-      .onGet("/medicao-inicial/medicao/feriados-no-mes-com-nome/")
-      .reply(200, {
-        results: [{ dia: "07", feriado: "Dia da Independência do Brasil" }],
-      });
-    mock
-      .onGet("/dias-calendario/")
-      .reply(200, mockDiasCalendarioSetembro2025CMCT);
-    mock
-      .onGet("/medicao-inicial/dias-sobremesa-doce/lista-dias/")
-      .reply(200, ["2025-09-02"]);
-    mock
-      .onGet(
-        `/vinculos-tipo-alimentacao-u-e-periodo-escolar/escola/${escolaUuid}/`,
-      )
-      .reply(200, mockGetVinculosTipoAlimentacaoPorEscolaCMCT);
-    mock
-      .onGet(
-        "/vinculos-tipo-alimentacao-u-e-periodo-escolar/vinculos-inclusoes-evento-especifico-autorizadas/",
-      )
-      .reply(200, []);
-
-    mock
-      .onGet("/medicao-inicial/categorias-medicao/")
-      .reply(200, mockCategoriasMedicao);
-
-    Object.defineProperty(global, "localStorage", { value: localStorageMock });
-    localStorage.setItem("tipo_perfil", TIPO_PERFIL.DIRETORIA_REGIONAL);
-    localStorage.setItem("perfil", PERFIL.COGESTOR_DRE);
-
-    const search = `?uuid=${solicitacaoUuid}`;
-    window.history.pushState({}, "", search);
-
-    await act(async () => {
-      render(
-        <MemoryRouter
-          initialEntries={[
-            {
-              pathname: "/",
-              state: {
-                ano: "2025",
-                escolaUuid: "f206b315-fa30-4768-9fa6-07b952800284",
-                mes: "09",
-              },
-            },
-          ]}
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true,
-          }}
-        >
-          <ToastContainer />
-          <ConferenciaDosLancamentosPage />
-        </MemoryRouter>,
-      );
-    });
+    await renderizaConferencia(mockSolicitacaoMedicaoInicialCMCTSetembro2025);
   });
 
   const carregaMedicaoManha = () => {
@@ -146,30 +173,6 @@ describe("Teste Conferência de Lançamentos - Usuário DRE - Solicitação CMCT
     mock
       .onGet("/escolas-solicitacoes/suspensoes-autorizadas/")
       .reply(200, { results: [] });
-  };
-
-  const carregaMedicaoProgramasProjetos = (
-    alimentacoes = "lanche_4h, lanche, sobremesa",
-  ) => {
-    mock
-      .onGet("/medicao-inicial/valores-medicao/")
-      .reply(200, mockValoresMedicaoCMCTProgramasProjetosSetembro2025);
-    mock.onGet("/tipos-alimentacao/").reply(200, mockGetTipoAlimentacao);
-    mock.onGet("/escola-solicitacoes/inclusoes-autorizadas/").reply(200, {
-      results: [
-        {
-          dia: "02",
-          periodo: "MANHA",
-          alimentacoes,
-          numero_alunos: 100,
-          dias_semana: [],
-          inclusao_id_externo: "E1351",
-        },
-      ],
-    });
-    mock.onGet("/periodos-escolares/inclusao-continua-por-mes/").reply(200, {
-      periodos: { TARDE: "20bd9ca9-d499-456a-bd86-fb8f297947d6" },
-    });
   };
 
   it("Renderiza título da página `Conferência dos Lançamentos`", () => {
@@ -373,5 +376,55 @@ describe("Teste Conferência de Lançamentos - Usuário DRE - Solicitação CMCT
 
     expect(screen.getByText("ALIMENTAÇÃO")).toBeInTheDocument();
     expect(screen.queryAllByText(/DIETA ESPECIAL/).length).toBeGreaterThan(0);
+  });
+});
+
+describe("Teste Conferência de Lançamentos - Usuário DRE - Correção na medição dividida", () => {
+  const ckboxDia = (dia) =>
+    `ckbox_dias_semana__dia_${dia}__categoria_1__uuid_medicao_periodo_grupo_9aba3`;
+
+  const abreCorrecaoProgramasProjetos = async (inicio, fim) => {
+    await renderizaConferencia({
+      ...mockSolicitacaoMedicaoInicialCMCTSetembro2025,
+      eh_medicao_dividida: true,
+      terceirizada_responsavel: {
+        uuid: "t-y",
+        nome_fantasia: "EMPRESA Y",
+        numero_contrato: "ABCD1234/2025",
+      },
+      data_inicio_apontamento: inicio,
+      data_fim_apontamento: fim,
+    });
+    carregaMedicaoProgramasProjetos();
+
+    await act(async () => {
+      fireEvent.click(
+        screen.getByTestId("visualizar-lancamento-Programas e Projetos"),
+      );
+    });
+    fireEvent.click(
+      screen.queryAllByText("Solicitar Correção")[0].closest("button"),
+    );
+    await waitFor(() => {
+      expect(
+        screen.getByText("Salvar Solicitação de Correção para UE"),
+      ).toBeInTheDocument();
+    });
+  };
+
+  it("não permite solicitar correção antes da empresa assumir o lote", async () => {
+    await abreCorrecaoProgramasProjetos("03/09/2025", "30/09/2025");
+
+    expect(screen.queryByTestId(ckboxDia("01"))).not.toBeInTheDocument();
+    expect(screen.queryByTestId(ckboxDia("02"))).not.toBeInTheDocument();
+    expect(screen.getByTestId(ckboxDia("03"))).toBeInTheDocument();
+  });
+
+  it("não permite solicitar correção depois da empresa encerrar o contrato", async () => {
+    await abreCorrecaoProgramasProjetos("01/09/2025", "02/09/2025");
+
+    expect(screen.getByTestId(ckboxDia("01"))).toBeInTheDocument();
+    expect(screen.getByTestId(ckboxDia("02"))).toBeInTheDocument();
+    expect(screen.queryByTestId(ckboxDia("03"))).not.toBeInTheDocument();
   });
 });

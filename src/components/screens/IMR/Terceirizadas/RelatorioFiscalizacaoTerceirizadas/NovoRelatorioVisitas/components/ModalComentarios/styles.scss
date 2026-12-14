@@ -1,0 +1,90 @@
+.cor-titulo-modal {
+  color: #4d4d4d;
+  font-weight: 500;
+}
+
+.cor-texo-detalhes {
+  color: #4d4d4d;
+}
+
+.cards-usuario {
+  background-color: #f3f3f3;
+  border-radius: 5px;
+  border: 1px solid #f3f3f3;
+  color: #4d4d4d;
+}
+
+.cards-usuario:hover {
+  background-color: #4d4d4d;
+  border-radius: 5px;
+  border: 1px solid #4d4d4d;
+  color: #f3f3f3 !important;
+}
+
+.historico-ativo {
+  background-color: #4d4d4d;
+  border-radius: 5px;
+  border: 1px solid #4d4d4d;
+  color: #f3f3f3 !important;
+}
+
+.iniciais-usuario {
+  background-color: #0c6b45;
+  color: #fff;
+  padding: 5px;
+  width: 50px;
+  font-size: 25px;
+  border-radius: 50px;
+  border: 1px solid #0c6b45;
+}
+
+.detalhes-historico {
+  border: 1px solid #0c6b45;
+  border-radius: 5px;
+  height: 450px;
+  overflow: auto;
+}
+
+.usuario-logado {
+  cursor: pointer;
+}
+
+.usuario-logado:hover {
+  background-color: #f3f3f3;
+  border: 1px solid #f3f3f3;
+  color: #4d4d4d !important;
+}
+
+.usuario-logado.historico-ativo,
+.usuario-logado.historico-ativo:hover {
+  background-color: #4d4d4d;
+  border: 1px solid #4d4d4d;
+  color: #f3f3f3 !important;
+}
+
+.comentario-form,
+.comentario-visualizacao {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+  margin-top: 1rem;
+  padding: 0 1rem 1rem;
+
+  .textarea {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    min-height: 0;
+
+    textarea {
+      flex: 1;
+      min-height: 150px;
+    }
+  }
+}
+
+.usuario-escrevendo {
+  display: flex;
+  align-items: center;
+}

@@ -1,6 +1,11 @@
 import { PERFIL, TIPO_PERFIL, TIPO_SERVICO } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
 
+jest.mock("src/constants/config", () => ({
+  ...jest.requireActual("src/constants/config"),
+  ENVIRONMENT: "development",
+}));
+
 const perfisComAcessoAosRelatorios = [
   {
     nome: "Administrador de Supervisão",
@@ -39,13 +44,6 @@ const perfisComAcessoAosRelatorios = [
     dados: { tipo_perfil: TIPO_PERFIL.NUTRICAO_MANIFESTACAO },
   },
   {
-    nome: "COGESTOR DRE",
-    dados: {
-      perfil: PERFIL.COGESTOR_DRE,
-      tipo_perfil: TIPO_PERFIL.DIRETORIA_REGIONAL,
-    },
-  },
-  {
     nome: "Terceirizada",
     dados: {
       perfil: PERFIL.ADMINISTRADOR_EMPRESA,
@@ -67,6 +65,22 @@ describe("Rotas de Supervisão", () => {
   beforeEach(() => {
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.clear();
+  });
+
+  it("bloqueia painel e detalhamento para DRE fora de produção", () => {
+    localStorage.setItem("perfil", PERFIL.COGESTOR_DRE);
+    localStorage.setItem("tipo_perfil", TIPO_PERFIL.DIRETORIA_REGIONAL);
+
+    const rotas = carregarRotasSupervisao();
+    const rotaPainel = rotas.find((rota) =>
+      rota.path.endsWith("/painel-relatorios-fiscalizacao"),
+    );
+    const rotaDetalhamento = rotas.find((rota) =>
+      rota.path.endsWith("/detalhar-relatorio-fiscalizacao"),
+    );
+
+    expect(rotaPainel.tipoUsuario).toBe(false);
+    expect(rotaDetalhamento.tipoUsuario).toBe(false);
   });
 
   it.each(perfisComAcessoAosRelatorios)(

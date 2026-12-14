@@ -378,3 +378,69 @@ describe("Testa o método getArquivoUrl no componente <ModalHistorico>", () => {
     expect(screen.queryByText("Formulário PDF")).not.toBeInTheDocument();
   });
 });
+
+describe("case-insensitive na identificação da extensão dos anexos", () => {
+  const criarLogMedicaoInicial = ({ status, anexos }) => ({
+    ...dietaComHistorico.logs[0],
+    status_evento_explicacao: status,
+    tipo_solicitacao_explicacao: "Solicitação de medição inicial",
+    anexos,
+  });
+
+  const renderizarModal = (log) =>
+    render(
+      <MemoryRouter
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true,
+        }}
+      >
+        <ModalHistorico
+          visible={true}
+          onOk={jest.fn()}
+          onCancel={jest.fn()}
+          logs={[log]}
+          getHistorico={() => [log]}
+        />
+      </MemoryRouter>,
+    );
+
+  it("Exibe o botão de download do PDF quando o anexo tem extensão em caixa alta", () => {
+    const log = criarLogMedicaoInicial({
+      status: "Enviado pela UE",
+      anexos: [
+        {
+          nome: "ocorrencias.PDF",
+          arquivo_url: "http://exemplo.com/ocorrencias.PDF",
+        },
+      ],
+    });
+
+    renderizarModal(log);
+    fireEvent.click(document.querySelectorAll(".grid-item-log")[0]);
+
+    expect(screen.getByText("Formulário PDF")).toBeInTheDocument();
+  });
+
+  it("Exibe os botões de PDF e Excel no status 'Corrigido para DRE' mesmo com extensões em caixa alta (.PDF e .XLSM)", () => {
+    const log = criarLogMedicaoInicial({
+      status: "Corrigido para DRE",
+      anexos: [
+        {
+          nome: "corrigido.PDF",
+          arquivo_url: "http://exemplo.com/corrigido.PDF",
+        },
+        {
+          nome: "corrigido.XLSM",
+          arquivo_url: "http://exemplo.com/corrigido.XLSM",
+        },
+      ],
+    });
+
+    renderizarModal(log);
+    fireEvent.click(document.querySelectorAll(".grid-item-log")[0]);
+
+    expect(screen.getByText("Formulário PDF")).toBeInTheDocument();
+    expect(screen.getByText("Formulário Excel")).toBeInTheDocument();
+  });
+});

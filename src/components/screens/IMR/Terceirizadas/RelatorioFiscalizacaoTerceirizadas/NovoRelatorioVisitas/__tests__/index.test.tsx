@@ -21,6 +21,8 @@ import {
   getFormularioSupervisao,
   getRespostasFormularioSupervisao,
   getRespostasNaoSeAplicaFormularioSupervisao,
+  getComentariosFormularioSupervisao,
+  finalizarAnaliseFormularioSupervisao,
   createRascunhoFormularioSupervisao,
   updateRascunhoFormularioSupervisao,
   createFormularioSupervisao,
@@ -246,6 +248,9 @@ jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
   getFormularioSupervisao: jest.fn(),
   getRespostasFormularioSupervisao: jest.fn(),
   getRespostasNaoSeAplicaFormularioSupervisao: jest.fn(),
+  getComentariosFormularioSupervisao: jest.fn(),
+  finalizarAnaliseFormularioSupervisao: jest.fn(),
+  createComentarioFormularioSupervisao: jest.fn(),
   exportarPDFRelatorioNotificacao: jest.fn(),
 }));
 
@@ -499,6 +504,16 @@ const mockGetRespostasNaoSeAplica =
     typeof getRespostasNaoSeAplicaFormularioSupervisao
   >;
 
+const mockGetComentarios =
+  getComentariosFormularioSupervisao as jest.MockedFunction<
+    typeof getComentariosFormularioSupervisao
+  >;
+
+const mockFinalizarAnalise =
+  finalizarAnaliseFormularioSupervisao as jest.MockedFunction<
+    typeof finalizarAnaliseFormularioSupervisao
+  >;
+
 const mockValidarFormulariosTiposOcorrencia =
   validarFormulariosTiposOcorrencia as jest.MockedFunction<
     typeof validarFormulariosTiposOcorrencia
@@ -582,6 +597,7 @@ describe("NovoRelatorioVisitas", () => {
   beforeEach(() => {
     jest.resetAllMocks();
     window.history.pushState({}, "", "/");
+    localStorage.clear();
 
     mockFormValues = {
       ...valoresFormularioPadrao,
@@ -622,6 +638,14 @@ describe("NovoRelatorioVisitas", () => {
     mockGetRespostasNaoSeAplica.mockResolvedValue({
       status: HTTP_STATUS.OK,
       data: [{ uuid: respostaNaoSeAplicaUuid }],
+    });
+    mockGetComentarios.mockResolvedValue({
+      status: HTTP_STATUS.OK,
+      data: [],
+    });
+    mockFinalizarAnalise.mockResolvedValue({
+      status: HTTP_STATUS.OK,
+      data: {},
     });
     mockFormataPayload.mockReturnValue(payloadCriacaoPadrao);
     mockFormataPayloadUpdate.mockReturnValue({
@@ -1118,6 +1142,193 @@ describe("NovoRelatorioVisitas", () => {
       });
       expect(mockCabecalho).toHaveBeenLastCalledWith(
         expect.objectContaining({ isEditing: true, somenteLeitura: false }),
+      );
+    });
+
+    it("carrega os comentários do relatório para a CODAE no modo somente leitura", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+      const comentario = {
+        uuid: "bbbbbbbb-bbbb-4bbb-8bbb-bbbbbbbbbbbb",
+        tipo_ocorrencia: tipoOcorrenciaUuid,
+        grupo: 1,
+        comentario: "Ajustar o item.",
+        usuario: {
+          uuid: "cccccccc-cccc-4ccc-8ccc-cccccccccccc",
+          nome: "Maria Aparecida",
+          perfil: "COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA",
+        },
+        criado_em: "03/02/2023 08:10",
+      };
+      mockGetComentarios.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: [comentario],
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockGetComentarios).toHaveBeenCalledWith(formularioUuid),
+      );
+      await waitFor(() =>
+        expect(mockFormulario).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            comentarios: [comentario],
+            exibirComentarios: true,
+            podeAdicionarComentario: true,
+          }),
+        ),
+      );
+    });
+
+    it("não permite adicionar comentário fora do status permitido", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "APROVADO",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+      mockGetComentarios.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: [],
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockFormulario).toHaveBeenLastCalledWith(
+          expect.objectContaining({
+            exibirComentarios: true,
+            podeAdicionarComentario: false,
+          }),
+        ),
+      );
+      expect(
+        screen.queryByRole("button", { name: "Finalizar Análise" }),
+      ).not.toBeInTheDocument();
+    });
+
+    it("finaliza a análise da CODAE e retorna ao painel", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      const finalizarAnalise = await screen.findByRole("button", {
+        name: "Finalizar Análise",
+      });
+      fireEvent.click(finalizarAnalise);
+
+      expect(
+        screen.getByText("Deseja finalizar sua análise do relatório?"),
+      ).toBeInTheDocument();
+      expect(mockFinalizarAnalise).not.toHaveBeenCalled();
+
+      fireEvent.click(screen.getByRole("button", { name: "Sim" }));
+
+      await waitFor(() =>
+        expect(mockFinalizarAnalise).toHaveBeenCalledWith(formularioUuid),
+      );
+      expect(mockToastSuccess).toHaveBeenCalledWith(
+        "Análise finalizada com sucesso!",
+      );
+      expect(mockNavigate).toHaveBeenCalledWith(caminhoPainel);
+    });
+
+    it("fecha o modal de finalização sem chamar a requisição ao clicar em Não", async () => {
+      localStorage.setItem("tipo_perfil", '"gestao_alimentacao_terceirizada"');
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+      mockGetFormularioSupervisao.mockResolvedValueOnce({
+        status: HTTP_STATUS.OK,
+        data: {
+          ...valoresFormularioPadrao,
+          uuid: formularioUuid,
+          status: "NUTRIMANIFESTACAO_A_VALIDAR",
+          anexos: [],
+          notificacoes_assinadas: [],
+        },
+      });
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      fireEvent.click(
+        await screen.findByRole("button", { name: "Finalizar Análise" }),
+      );
+      fireEvent.click(screen.getByRole("button", { name: "Não" }));
+
+      await waitFor(() =>
+        expect(
+          screen.queryByText("Deseja finalizar sua análise do relatório?"),
+        ).not.toBeInTheDocument(),
+      );
+      expect(mockFinalizarAnalise).not.toHaveBeenCalled();
+      expect(mockNavigate).not.toHaveBeenCalled();
+    });
+
+    it("não carrega nem exibe comentários para usuários que não são da CODAE", async () => {
+      window.history.pushState({}, "", `/?uuid=${formularioUuid}`);
+
+      render(<NovoRelatorioVisitas somenteLeitura />);
+      fireEvent.click(
+        screen.getByRole("button", {
+          name: "Selecionar unidade educacional",
+        }),
+      );
+
+      await waitFor(() =>
+        expect(mockGetRespostasFormularioSupervisao).toHaveBeenCalledWith(
+          formularioUuid,
+        ),
+      );
+      expect(mockGetComentarios).not.toHaveBeenCalled();
+      expect(mockFormulario).toHaveBeenLastCalledWith(
+        expect.objectContaining({ exibirComentarios: false }),
       );
     });
 

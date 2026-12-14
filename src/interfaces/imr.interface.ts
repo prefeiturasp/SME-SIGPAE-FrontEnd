@@ -220,3 +220,23 @@ export interface OcorrenciaDiretorEdicaoInterface {
   grupo: number;
   respostas: RespostaOcorrenciaEdicaoInterface[];
 }
+
+export interface UsuarioComentarioRelatorioFiscalizacaoInterface {
+  uuid: string;
+  nome: string;
+  perfil: string | null;
+}
+
+export interface ComentarioRelatorioFiscalizacaoInterface {
+  uuid: string;
+  tipo_ocorrencia: string;
+  grupo: number;
+  comentario: string;
+  usuario: UsuarioComentarioRelatorioFiscalizacaoInterface;
+  criado_em: string;
+}
+
+export interface ItemComentarioRelatorioFiscalizacaoInterface {
+  tipoOcorrencia: string;
+  grupo: number;
+}

@@ -5,6 +5,11 @@ import { PERFIL, TIPO_PERFIL, TIPO_SERVICO } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
 import { SidebarContent } from "../SidebarContent";
 
+jest.mock("src/constants/config", () => ({
+  ...jest.requireActual("src/constants/config"),
+  ENVIRONMENT: "development",
+}));
+
 const perfisComAcessoAoPainel = [
   {
     nome: "Administrador de Supervisão",
@@ -43,13 +48,6 @@ const perfisComAcessoAoPainel = [
     dados: { tipo_perfil: TIPO_PERFIL.NUTRICAO_MANIFESTACAO },
   },
   {
-    nome: "COGESTOR DRE",
-    dados: {
-      perfil: PERFIL.COGESTOR_DRE,
-      tipo_perfil: TIPO_PERFIL.DIRETORIA_REGIONAL,
-    },
-  },
-  {
     nome: "Terceirizada",
     dados: {
       perfil: PERFIL.ADMINISTRADOR_EMPRESA,
@@ -67,6 +65,22 @@ describe("Menu lateral de Supervisão", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  it("oculta o menu de Supervisão para DRE", () => {
+    localStorage.setItem("perfil", PERFIL.COGESTOR_DRE);
+    localStorage.setItem("tipo_perfil", TIPO_PERFIL.DIRETORIA_REGIONAL);
+
+    render(
+      <MemoryRouter>
+        <SidebarContent />
+      </MemoryRouter>,
+    );
+
+    expect(screen.queryByText("Supervisão")).not.toBeInTheDocument();
+    expect(
+      screen.queryByText("Painel de Acompanhamento"),
+    ).not.toBeInTheDocument();
   });
 
   it.each(perfisComAcessoAoPainel)(

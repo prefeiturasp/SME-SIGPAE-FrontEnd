@@ -287,6 +287,36 @@ export const getInsumos = async (params: { edital_uuid: string }) => {
   }
 };
 
+export const getComentariosFormularioSupervisao = async (uuid: string) => {
+  const url = `${API_URL}/imr/formulario-supervisao/${uuid}/comentarios/`;
+  const response = await axios.get(url).catch(ErrorHandlerFunction);
+  if (response) {
+    return { data: response.data, status: response.status };
+  }
+};
+
+export const createComentarioFormularioSupervisao = async (params: {
+  uuid: string;
+  tipo_ocorrencia: string;
+  grupo: number;
+  comentario: string;
+}) => {
+  const { uuid, ...dados } = params;
+  const url = `${API_URL}/imr/formulario-supervisao/${uuid}/comentarios/`;
+  const response = await axios.post(url, dados).catch(ErrorHandlerFunction);
+  if (response) {
+    return { data: response.data, status: response.status };
+  }
+};
+
+export const finalizarAnaliseFormularioSupervisao = async (uuid: string) => {
+  const url = `${API_URL}/imr/formulario-supervisao/${uuid}/finalizar-analise/`;
+  const response = await axios.post(url).catch(ErrorHandlerFunction);
+  if (response) {
+    return { data: response.data, status: response.status };
+  }
+};
+
 export const exportarPDFRelatorioFiscalizacao = async (params: {
   uuid: string;
 }) => {
