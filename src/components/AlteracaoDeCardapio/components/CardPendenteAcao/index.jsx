@@ -1,3 +1,4 @@
+import PropTypes from "prop-types";
 import { useState } from "react";
 import { Collapse } from "react-collapse";
 import { Link } from "react-router-dom";
@@ -100,8 +101,7 @@ export const CardPendenteAcao = ({
             </thead>
             <tbody>
               {pedidosFiltrados.map((pedido, key) => {
-                const dataMaisProxima =
-                  pedido.inclusoes && pedido.inclusoes[0].data;
+                const dataMaisProxima = pedido.inclusoes?.[0].data;
                 return (
                   <Link
                     key={key}
@@ -132,4 +132,31 @@ export const CardPendenteAcao = ({
       </Collapse>
     </div>
   );
+};
+
+CardPendenteAcao.propTypes = {
+  pedidos: PropTypes.arrayOf(
+    PropTypes.shape({
+      uuid: PropTypes.string.isRequired,
+      id_externo: PropTypes.string.isRequired,
+      escola: PropTypes.shape({
+        uuid: PropTypes.string.isRequired,
+        nome: PropTypes.string.isRequired,
+        codigo_eol: PropTypes.string.isRequired,
+      }).isRequired,
+      alunos_cei_e_ou_emei: PropTypes.string,
+      data_inicial: PropTypes.string,
+      alterar_dia: PropTypes.string,
+      data: PropTypes.string,
+      inclusoes: PropTypes.arrayOf(
+        PropTypes.shape({
+          data: PropTypes.string,
+        }),
+      ),
+    }),
+  ).isRequired,
+  titulo: PropTypes.string.isRequired,
+  tipoDeCard: PropTypes.string.isRequired,
+  ultimaColunaLabel: PropTypes.string,
+  dataTestId: PropTypes.string,
 };

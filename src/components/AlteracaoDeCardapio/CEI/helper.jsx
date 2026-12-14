@@ -2,12 +2,12 @@ import { deepCopy } from "src/helpers/utilities";
 
 export const totalAlunosPorPeriodo = (values, index) => {
   let totalAlunos = 0;
-  return (
-    values.substituicoes[index].faixas_etarias &&
-    values.substituicoes[index].faixas_etarias.reduce(function (total, faixa) {
-      return total + faixa.count;
-    }, totalAlunos)
-  );
+  return values.substituicoes[index].faixas_etarias?.reduce(function (
+    total,
+    faixa,
+  ) {
+    return total + faixa.count;
+  }, totalAlunos);
 };
 
 export const totalAlunosInputPorPeriodo = (values, index) => {
