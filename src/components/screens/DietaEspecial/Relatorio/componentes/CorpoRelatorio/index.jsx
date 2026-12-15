@@ -398,6 +398,8 @@ const CorpoRelatorio = ({
       : dietaEspecial.data_termino;
     if (dietaEspecial.dieta_para_recreio_ferias)
       dietaEspecial.motivo_alteracao = "Dieta Especial - Recreio nas Férias";
+    dietaEspecial.motivo_alteracao_ue_nome =
+      dietaEspecial.motivo_alteracao_ue?.nome || "";
     return dietaEspecial;
   };
 
@@ -461,7 +463,9 @@ const CorpoRelatorio = ({
           <hr />
           {dietaEspecial.tipo_solicitacao === "ALTERACAO_UE" && (
             <>
-              <DadosEscolaDestino />
+              <DadosEscolaDestino
+                observacoes={dietaEspecial.observacoes_alteracao}
+              />
               <hr />
             </>
           )}
