@@ -305,37 +305,41 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             />
           </div>
         )}
-        {comOcorrencias === "true" && (
-          <div className="anexos-ocorrencias">
-            <InputFile
-              key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}`}
-              input={{ name: "anexosOcorrencia" }}
-              name="anexosOcorrencia"
-              className="inputfile"
-              dataTestId="input-anexar-arquivos-ocorrencias"
-              texto="Anexar arquivos"
-              accept=".pdf,.xls,.xlsx,.xlsm"
-              alignLeft={true}
-              arquivosPreCarregados={arquivosExibidos}
-              setFiles={atualizarArquivos}
-              removeFile={removerArquivo}
-              permiteExcluir={permiteEditar}
-              concatenarNovosArquivos={true}
-              ehPlanilhaMedicaoInicial={true}
-              validationFile={{ touched: false }}
-              toastSuccess="Arquivos anexados com sucesso!"
-              disabled={!permiteEditar || arquivos.length >= 2}
-            />
+        <div className="anexos-ocorrencias">
+          <InputFile
+            key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}-${comOcorrencias}`}
+            input={{ name: "anexosOcorrencia" }}
+            name="anexosOcorrencia"
+            className="inputfile"
+            dataTestId="input-anexar-arquivos-ocorrencias"
+            texto="Anexar arquivos"
+            accept=".pdf,.xls,.xlsx,.xlsm"
+            alignLeft={true}
+            arquivosPreCarregados={
+              comOcorrencias === "true" ? arquivosExibidos : []
+            }
+            setFiles={atualizarArquivos}
+            removeFile={removerArquivo}
+            permiteExcluir={permiteEditar && comOcorrencias === "true"}
+            concatenarNovosArquivos={true}
+            ehPlanilhaMedicaoInicial={true}
+            validationFile={{ touched: false }}
+            toastSuccess="Arquivos anexados com sucesso!"
+            disabled={
+              !permiteEditar ||
+              comOcorrencias !== "true" ||
+              arquivos.length >= 2
+            }
+          />
 
-            {errosAoSalvar
-              .filter((erro) => erro.periodo_escolar === "OCORRENCIAS")
-              .map((erro, indice) => (
-                <div className="mensagem-erro" key={indice}>
-                  {erro.erro}
-                </div>
-              ))}
-          </div>
-        )}
+          {errosAoSalvar
+            .filter((erro) => erro.periodo_escolar === "OCORRENCIAS")
+            .map((erro, indice) => (
+              <div className="mensagem-erro" key={indice}>
+                {erro.erro}
+              </div>
+            ))}
+        </div>
       </div>
       <ModalPadraoSimNao
         showModal={showModalAlterarAvaliacao}
