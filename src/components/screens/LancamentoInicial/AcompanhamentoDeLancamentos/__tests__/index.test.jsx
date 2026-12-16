@@ -385,6 +385,15 @@ describe("AcompanhamentoDeLancamentos", () => {
       );
     });
 
+    it("busca as DREs incluindo aquelas em que a empresa possui medições", () => {
+      const requisicoesDREs = mock.history.get.filter((request) =>
+        request.url.includes("/diretorias-regionais-simplissima/"),
+      );
+
+      expect(requisicoesDREs).toHaveLength(1);
+      expect(requisicoesDREs[0].params).toEqual({ com_medicoes: true });
+    });
+
     it("não deve encontrar o seletor caso use um Perfil não permitido", async () => {
       cleanup();
       localStorage.setItem("tipo_perfil", "PERFIL_SEM_PERMISSAO");
@@ -1020,6 +1029,25 @@ describe("AcompanhamentoDeLancamentos", () => {
         ["Junho - 2026 (EMPRESA X)", "06_2026#t-x"],
       ]);
     });
+
+    it.each([PERFIL.ADMINISTRADOR_EMPRESA, PERFIL.USUARIO_EMPRESA])(
+      "exibe somente o mês e o ano para a Terceirizada (%s)",
+      async (perfil) => {
+        cleanup();
+        setupMocks({
+          mesesAnos: { results: [mesAnoDividido("t-y", "EMPRESA Y")] },
+        });
+        localStorage.setItem("tipo_perfil", TIPO_PERFIL.TERCEIRIZADA);
+        localStorage.setItem("perfil", perfil);
+        localStorage.setItem("tipo_servico", TIPO_SERVICO.TERCEIRIZADA);
+        await renderComponent(mockMeusDadosTerceirizada);
+        await selecionarDRE();
+
+        expect(
+          screen.getByRole("option", { name: "Junho - 2026" }),
+        ).toHaveValue("06_2026#t-y");
+      },
+    );
 
     it("filtra o dashboard pela empresa da opção selecionada", async () => {
       await selecionarMesReferencia("06_2026#t-y");
