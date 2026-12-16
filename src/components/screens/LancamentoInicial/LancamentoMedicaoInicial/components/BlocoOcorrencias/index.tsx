@@ -200,14 +200,14 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
         <b className="section-title">Ocorrências</b>
       </div>
       <div
-        className={`box row ${
+        className={`box ${
           errosAoSalvar &&
           errosAoSalvar.find((erro) => erro.periodo_escolar === "OCORRENCIAS")
             ? "border-danger"
             : ""
         }`}
       >
-        <div className="col-12 col-xl-8 my-auto">
+        <div className="avaliacao-servico">
           <span className="me-3">Avaliação do Serviço: </span>
           <input
             name="com_ocorrencias"
@@ -239,7 +239,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           </label>
         </div>
         {EXIBIR_REGISTRO_OCORRENCIAS && (
-          <div className="col-12 col-xl-4 mt-3 mt-xl-0 text-end">
+          <div className="registro-ocorrencias">
             <Botao
               className="botao-ocorrencias"
               texto={
@@ -265,7 +265,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           </div>
         )}
         {comOcorrencias === "true" && (
-          <div className="col-12 mt-3">
+          <div className="anexos-ocorrencias">
             <InputFile
               input={{ name: "anexosOcorrencia" }}
               name="anexosOcorrencia"
