@@ -1215,7 +1215,11 @@ export default () => {
       data.append("com_ocorrencias", String(false));
     }
 
-    if (!opcaoSelecionada) {
+    const deveEnviarAnexos = ehIMR
+      ? comOcorrencias === "true"
+      : !opcaoSelecionada;
+
+    if (deveEnviarAnexos) {
       let payloadAnexos = [];
       arquivo.forEach((element) => {
         payloadAnexos.push({
