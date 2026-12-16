@@ -30,6 +30,10 @@ import { ArquivoFormInterface } from "src/interfaces/imr.interface";
 
 const EXIBIR_REGISTRO_OCORRENCIAS = !ENVIRONMENT.includes("production");
 
+type LogOcorrenciaType = {
+  anexos: Array<{ nome: string; arquivo_url: string }>;
+};
+
 type BlocoOcorrenciasType = {
   comOcorrencias: string;
   setComOcorrencias: (_comOcorrencias: string) => void;
@@ -41,6 +45,8 @@ type BlocoOcorrenciasType = {
   mes: string;
   escolaSimples: EscolaSimplesInterface;
   solicitacaoMedicaoInicialUuid: string;
+  statusSolicitacao: string;
+  logsOcorrencia: LogOcorrenciaType[];
   editalMedicaoUuid?: string | null;
   arquivos: ArquivoFormInterface[];
   setArquivos: (_arquivos: ArquivoFormInterface[]) => void;
@@ -56,10 +62,31 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     mes,
     escolaSimples,
     solicitacaoMedicaoInicialUuid,
+    statusSolicitacao,
+    logsOcorrencia,
     editalMedicaoUuid,
     arquivos,
     setArquivos,
   } = props;
+
+  const permiteEditar =
+    statusSolicitacao === "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE";
+
+  const ultimoLogComAnexos = logsOcorrencia
+    .slice()
+    .reverse()
+    .find((log) => log.anexos.length > 0);
+
+  const arquivosSalvos: ArquivoFormInterface[] = (
+    ultimoLogComAnexos?.anexos || []
+  ).map((anexo) => ({
+    nome: anexo.nome,
+    arquivo: anexo.arquivo_url,
+    base64: "",
+  }));
+
+  const arquivosExibidos =
+    permiteEditar || arquivosSalvos.length === 0 ? arquivos : arquivosSalvos;
 
   const obterEditalUuid = (): string =>
     editalMedicaoUuid ||
@@ -97,6 +124,10 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   const onChangeSemOcorrencias = async () => {
+    if (!permiteEditar) {
+      return;
+    }
+
     if (comOcorrencias !== "true") {
       aplicarServicoSemOcorrencias();
       return;
@@ -119,6 +150,10 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   const confirmarAlteracaoAvaliacao = async () => {
+    if (!permiteEditar) {
+      return;
+    }
+
     setExcluindoOcorrencias(true);
     const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
       solicitacaoMedicaoInicialUuid,
@@ -157,6 +192,10 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   const atualizarArquivos = (arquivos: ArquivoFormInterface[]): void => {
+    if (!permiteEditar) {
+      return;
+    }
+
     setArquivos(arquivos);
 
     const possuiPdf = arquivos.some(
@@ -211,6 +250,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           <span className="me-3">Avaliação do Serviço: </span>
           <input
             name="com_ocorrencias"
+            disabled={!permiteEditar}
             checked={comOcorrencias === "false"}
             onChange={onChangeSemOcorrencias}
             type="radio"
@@ -224,6 +264,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           <input
             name="com_ocorrencias"
             className="ms-3"
+            disabled={!permiteEditar}
             checked={comOcorrencias === "true"}
             onChange={() => {
               setComOcorrencias("true");
@@ -258,7 +299,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
                   }).toString(),
                 })
               }
-              disabled={comOcorrencias !== "true"}
+              disabled={!permiteEditar || comOcorrencias !== "true"}
               type={BUTTON_TYPE.BUTTON}
               style={BUTTON_STYLE.RED_OUTLINE}
             />
@@ -267,6 +308,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
         {comOcorrencias === "true" && (
           <div className="anexos-ocorrencias">
             <InputFile
+              key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}`}
               input={{ name: "anexosOcorrencia" }}
               name="anexosOcorrencia"
               className="inputfile"
@@ -274,14 +316,15 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
               texto="Anexar arquivos"
               accept=".pdf,.xls,.xlsx,.xlsm"
               alignLeft={true}
-              arquivosPreCarregados={arquivos}
+              arquivosPreCarregados={arquivosExibidos}
               setFiles={atualizarArquivos}
               removeFile={removerArquivo}
+              permiteExcluir={permiteEditar}
               concatenarNovosArquivos={true}
               ehPlanilhaMedicaoInicial={true}
               validationFile={{ touched: false }}
               toastSuccess="Arquivos anexados com sucesso!"
-              disabled={arquivos.length >= 2}
+              disabled={!permiteEditar || arquivos.length >= 2}
             />
 
             {errosAoSalvar
@@ -311,7 +354,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           </div>
         }
         funcaoSim={confirmarAlteracaoAvaliacao}
-        desabilitaSim={excluindoOcorrencias}
+        desabilitaSim={excluindoOcorrencias || !permiteEditar}
       />
     </div>
   );

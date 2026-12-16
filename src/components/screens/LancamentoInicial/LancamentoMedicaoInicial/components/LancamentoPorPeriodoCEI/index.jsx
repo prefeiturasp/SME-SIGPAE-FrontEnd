@@ -608,6 +608,10 @@ export const LancamentoPorPeriodoCEI = ({
                 mes={mes}
                 ano={ano}
                 escolaSimples={escolaSimples}
+                statusSolicitacao={solicitacaoMedicaoInicial.status}
+                logsOcorrencia={
+                  solicitacaoMedicaoInicial.ocorrencia?.logs || []
+                }
                 solicitacaoMedicaoInicialUuid={solicitacaoMedicaoInicial.uuid}
                 editalMedicaoUuid={editalMedicaoDividida(
                   solicitacaoMedicaoInicial,

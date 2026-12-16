@@ -117,6 +117,10 @@ const InputFile = forwardRef((props, ref) => {
   }, [props.submitted]);
 
   const deleteFile = (index) => {
+    if (props.permiteExcluir === false) {
+      return;
+    }
+
     let newFiles = [...files];
     newFiles.splice(index, 1);
     props.removeFile(index);
@@ -185,6 +189,7 @@ const InputFile = forwardRef((props, ref) => {
     className,
     customHelpTextClassName,
     disabled,
+    permiteExcluir = true,
     helpText,
     icone,
     input,
@@ -276,22 +281,24 @@ const InputFile = forwardRef((props, ref) => {
                 >
                   {truncarString(file.nome, 40)}
                 </span>
-                <i
-                  onClick={() => deleteFile(key)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      deleteFile(key);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Remover anexo ${file.nome}`}
-                  data-testid={`delete-file-${key}`}
-                  className={`fas ${
-                    ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
-                  } exclude-icon`}
-                />
+                {permiteExcluir && (
+                  <i
+                    onClick={() => deleteFile(key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        deleteFile(key);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Remover anexo ${file.nome}`}
+                    data-testid={`delete-file-${key}`}
+                    className={`fas ${
+                      ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
+                    } exclude-icon`}
+                  />
+                )}
               </div>
             </div>
           );
@@ -334,6 +341,7 @@ InputFile.propTypes = {
   customHelpTextClassName: PropTypes.string,
   concatenarNovosArquivos: PropTypes.bool,
   disabled: PropTypes.bool,
+  permiteExcluir: PropTypes.bool,
   esconderAsterisco: PropTypes.bool,
   helpText: PropTypes.string,
   input: PropTypes.object,
