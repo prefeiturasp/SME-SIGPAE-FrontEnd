@@ -25,9 +25,10 @@ import { ENVIRONMENT } from "src/constants/config";
 import { EscolaSimplesInterface } from "src/interfaces/escola.interface";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import InputFile from "src/components/Shareable/Input/InputFile";
+import { ArquivoFormInterface } from "src/interfaces/imr.interface";
 
-const EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS =
-  !ENVIRONMENT.includes("production");
+const EXIBIR_REGISTRO_OCORRENCIAS = !ENVIRONMENT.includes("production");
 
 type BlocoOcorrenciasType = {
   comOcorrencias: string;
@@ -41,6 +42,8 @@ type BlocoOcorrenciasType = {
   escolaSimples: EscolaSimplesInterface;
   solicitacaoMedicaoInicialUuid: string;
   editalMedicaoUuid?: string | null;
+  arquivos: ArquivoFormInterface[];
+  setArquivos: (_arquivos: ArquivoFormInterface[]) => void;
 };
 
 export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
@@ -54,6 +57,8 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     escolaSimples,
     solicitacaoMedicaoInicialUuid,
     editalMedicaoUuid,
+    arquivos,
+    setArquivos,
   } = props;
 
   const obterEditalUuid = (): string =>
@@ -134,7 +139,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   useEffect(() => {
-    if (!EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS) return;
+    if (!EXIBIR_REGISTRO_OCORRENCIAS) return;
 
     possuiOcorrenciasRegistradas().then((possuiOcorrencias) => {
       if (possuiOcorrencias === null) {
@@ -146,6 +151,48 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
       setTemOcorrenciasRegistradas(possuiOcorrencias);
     });
   }, [solicitacaoMedicaoInicialUuid]);
+
+  const obterExtensao = (nome: string): string => {
+    return nome.split(".").pop()?.toLowerCase() || "";
+  };
+
+  const atualizarArquivos = (arquivos: ArquivoFormInterface[]): void => {
+    setArquivos(arquivos);
+
+    const possuiPdf = arquivos.some(
+      (anexo) => obterExtensao(anexo.nome) === "pdf",
+    );
+
+    const possuiExcel = arquivos.some((anexo) =>
+      ["xls", "xlsx", "xlsm"].includes(obterExtensao(anexo.nome)),
+    );
+
+    const errosAtualizados = errosAoSalvar.filter((erro) => {
+      if (erro.periodo_escolar !== "OCORRENCIAS") {
+        return true;
+      }
+
+      if (erro.erro === "Falta anexar o arquivo em PDF" && possuiPdf) {
+        return false;
+      }
+
+      if (erro.erro === "Falta anexar o arquivo em Excel" && possuiExcel) {
+        return false;
+      }
+
+      return true;
+    });
+
+    setErrosAoSalvar(errosAtualizados);
+  };
+
+  const removerArquivo = (indice: number): void => {
+    const arquivosRestantes = arquivos.filter(
+      (_, indiceArquivo) => indiceArquivo !== indice,
+    );
+
+    atualizarArquivos(arquivosRestantes);
+  };
 
   return (
     <div className="bloco-ocorrencias mb-3">
@@ -191,40 +238,61 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             Com ocorrências
           </label>
         </div>
-        <div className="col-12 col-xl-4 mt-3 mt-xl-0 text-end">
-          {errosAoSalvar &&
-            errosAoSalvar
-              .filter((obj) => obj.periodo_escolar === "OCORRENCIAS")
-              .map((obj, idxErros) => {
-                return (
-                  <span className="mt-auto mensagem-erro" key={idxErros}>
-                    {obj.erro}
-                  </span>
-                );
-              })}
-          <Botao
-            className="botao-ocorrencias"
-            texto={
-              EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS && temOcorrenciasRegistradas
-                ? "Visualizar/ Registrar Ocorrências"
-                : "Registrar Ocorrências"
-            }
-            onClick={() =>
-              navigate({
-                pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
-                search: createSearchParams({
-                  ano,
-                  mes,
-                  editalUuid: obterEditalUuid(),
-                  solicitacaoMedicaoInicialUuid,
-                }).toString(),
-              })
-            }
-            disabled={comOcorrencias !== "true"}
-            type={BUTTON_TYPE.BUTTON}
-            style={BUTTON_STYLE.RED_OUTLINE}
-          />
-        </div>
+        {EXIBIR_REGISTRO_OCORRENCIAS && (
+          <div className="col-12 col-xl-4 mt-3 mt-xl-0 text-end">
+            <Botao
+              className="botao-ocorrencias"
+              texto={
+                temOcorrenciasRegistradas
+                  ? "Visualizar/ Registrar Ocorrências"
+                  : "Registrar Ocorrências"
+              }
+              onClick={() =>
+                navigate({
+                  pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
+                  search: createSearchParams({
+                    ano,
+                    mes,
+                    editalUuid: obterEditalUuid(),
+                    solicitacaoMedicaoInicialUuid,
+                  }).toString(),
+                })
+              }
+              disabled={comOcorrencias !== "true"}
+              type={BUTTON_TYPE.BUTTON}
+              style={BUTTON_STYLE.RED_OUTLINE}
+            />
+          </div>
+        )}
+        {comOcorrencias === "true" && (
+          <div className="col-12 mt-3">
+            <InputFile
+              input={{ name: "anexosOcorrencia" }}
+              name="anexosOcorrencia"
+              className="inputfile"
+              dataTestId="input-anexar-arquivos-ocorrencias"
+              texto="Anexar arquivos"
+              accept=".pdf,.xls,.xlsx,.xlsm"
+              alignLeft={true}
+              arquivosPreCarregados={arquivos}
+              setFiles={atualizarArquivos}
+              removeFile={removerArquivo}
+              concatenarNovosArquivos={true}
+              ehPlanilhaMedicaoInicial={true}
+              validationFile={{ touched: false }}
+              toastSuccess="Arquivos anexados com sucesso!"
+              disabled={arquivos.length >= 2}
+            />
+
+            {errosAoSalvar
+              .filter((erro) => erro.periodo_escolar === "OCORRENCIAS")
+              .map((erro, indice) => (
+                <div className="mensagem-erro" key={indice}>
+                  {erro.erro}
+                </div>
+              ))}
+          </div>
+        )}
       </div>
       <ModalPadraoSimNao
         showModal={showModalAlterarAvaliacao}

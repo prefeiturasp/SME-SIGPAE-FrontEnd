@@ -561,6 +561,8 @@ export const LancamentoPorPeriodo = ({
         <>
           {ehIMR && (
             <BlocoOcorrencias
+              arquivos={arquivo}
+              setArquivos={setArquivo}
               comOcorrencias={comOcorrencias}
               setComOcorrencias={setComOcorrencias}
               errosAoSalvar={errosAoSalvar}
