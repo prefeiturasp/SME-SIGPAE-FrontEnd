@@ -1086,6 +1086,7 @@ export default () => {
     setNaoPodeFinalizar(true);
     setErrosAoSalvar([]);
     setComOcorrencias("");
+    setArquivo([]);
     setOpen(false);
     setLoadingSolicitacaoMedicaoInicial(true);
     const opcaoMedicaoDividida = objectoPeriodos.find(
