@@ -26,6 +26,7 @@ import {
   usuarioEhDRE,
   usuarioEhMedicao,
   usuarioEhCODAENutriManifestacao,
+  usuarioEhEmpresaTerceirizada,
   acionaComEnterOuEspaco,
 } from "src/helpers/utilities";
 import { getVinculosTipoAlimentacaoPorEscola } from "src/services/cadastroTipoAlimentacao.service";
@@ -399,6 +400,7 @@ export const ConferenciaDosLancamentos = () => {
       locale: ptBR,
     }).toString();
     mesString = mesString.charAt(0).toUpperCase() + mesString.slice(1);
+    const periodo = `${mesString} / ${ano}`;
     const recreioNasFeriasTitulo =
       typeof response.data.recreio_nas_ferias === "string"
         ? response.data.recreio_nas_ferias
@@ -409,7 +411,9 @@ export const ConferenciaDosLancamentos = () => {
       dados_iniciais: {
         mes_lancamento:
           recreioNasFeriasTitulo ||
-          rotuloComEmpresa(`${mesString} / ${ano}`, response.data),
+          (usuarioEhEmpresaTerceirizada()
+            ? periodo
+            : rotuloComEmpresa(periodo, response.data)),
         unidade_educacional: response.data.escola,
       },
     };
@@ -871,7 +875,9 @@ export const ConferenciaDosLancamentos = () => {
       logs: [],
     };
 
-  const avisoContrato = avisoContratoMedicaoDividida(solicitacao);
+  const avisoContrato =
+    !usuarioEhEmpresaTerceirizada() &&
+    avisoContratoMedicaoDividida(solicitacao);
 
   return (
     <div className="conferencia-dos-lancamentos">
