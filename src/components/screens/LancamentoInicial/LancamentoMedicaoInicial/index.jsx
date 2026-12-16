@@ -1261,7 +1261,9 @@ export default () => {
         toastError("Não foi possível finalizar as alterações!");
       }
     }
-    onClickInfoBasicas();
+    if (!ehIMR || response.status === HTTP_STATUS.OK) {
+      onClickInfoBasicas();
+    }
   };
 
   return (
