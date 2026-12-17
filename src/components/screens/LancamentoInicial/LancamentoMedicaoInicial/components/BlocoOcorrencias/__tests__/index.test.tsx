@@ -5,6 +5,7 @@ import { BlocoOcorrencias } from "..";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import { ArquivoFormInterface } from "src/interfaces/imr.interface";
+import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
@@ -27,6 +28,10 @@ jest.mock(
     excluirOcorrenciasSolicitacaoMedicaoInicial: jest.fn(),
   }),
 );
+
+jest.mock("src/services/medicaoInicial/anexosOcorrencia.service", () => ({
+  baixarAnexoOcorrencia: jest.fn().mockResolvedValue(undefined),
+}));
 
 const buscarOcorrenciasDiretorMock = buscarOcorrenciasDiretor as jest.Mock;
 const excluirOcorrenciasMock =
@@ -410,6 +415,88 @@ describe("BlocoOcorrencias", () => {
       ).toBeVisible();
       expect(propriedades.setArquivos).not.toHaveBeenCalled();
     });
+  });
+
+  describe("consulta dos anexos do histórico", () => {
+    it.each([false, true])(
+      "consulta os anexos mais recentes com evento posterior vazio: %s",
+      async (possuiEventoSemAnexos) => {
+        const anexosAnteriores = [
+          {
+            nome: "anterior.pdf",
+            arquivo_url: "http://localhost:8000/media/anterior.pdf",
+          },
+          {
+            nome: "anterior.xlsx",
+            arquivo_url: "http://localhost:8000/media/anterior.xlsx",
+          },
+        ];
+        const anexosAtuais = [
+          {
+            nome: "atual.pdf",
+            arquivo_url: "http://localhost:8000/media/atual.pdf",
+          },
+          {
+            nome: "atual.xlsx",
+            arquivo_url: "http://localhost:8000/media/atual.xlsx",
+          },
+        ];
+        const logs = [{ anexos: anexosAnteriores }, { anexos: anexosAtuais }];
+
+        if (possuiEventoSemAnexos) {
+          logs.push({ anexos: [] });
+        }
+
+        render(
+          <MemoryRouter>
+            <BlocoOcorrencias
+              comOcorrencias="true"
+              setComOcorrencias={jest.fn()}
+              errosAoSalvar={[]}
+              setErrosAoSalvar={jest.fn()}
+              ano="2026"
+              mes="09"
+              escolaSimples={escolaSimples}
+              logsOcorrencia={logs}
+              arquivos={[]}
+              setArquivos={jest.fn()}
+              statusSolicitacao="MEDICAO_CORRIGIDA_PELA_UE"
+              solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+            />
+          </MemoryRouter>,
+        );
+
+        const botaoPdf = await screen.findByRole("button", {
+          name: "Abrir anexo atual.pdf",
+        });
+        const botaoExcel = screen.getByRole("button", {
+          name: "Abrir anexo atual.xlsx",
+        });
+
+        expect(botaoPdf).toBeVisible();
+        expect(botaoExcel).toBeVisible();
+        expect(screen.queryByText("anterior.pdf")).not.toBeInTheDocument();
+        expect(screen.queryByText("anterior.xlsx")).not.toBeInTheDocument();
+
+        fireEvent.click(botaoPdf);
+        fireEvent.click(botaoExcel);
+
+        await waitFor(() => {
+          expect(baixarAnexoOcorrencia).toHaveBeenCalledTimes(2);
+        });
+
+        expect(baixarAnexoOcorrencia).toHaveBeenNthCalledWith(1, {
+          nome: "atual.pdf",
+          arquivo: anexosAtuais[0].arquivo_url,
+          base64: "",
+        });
+        expect(baixarAnexoOcorrencia).toHaveBeenNthCalledWith(2, {
+          nome: "atual.xlsx",
+          arquivo: anexosAtuais[1].arquivo_url,
+          base64: "",
+        });
+      },
+    );
   });
 
   it("seleciona 'Com ocorrências' quando com_ocorrencias é true", () => {
