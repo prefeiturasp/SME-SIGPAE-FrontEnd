@@ -1,9 +1,10 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import React from "react";
+import React, { useState } from "react";
 import { BlocoOcorrencias } from "..";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import { ArquivoFormInterface } from "src/interfaces/imr.interface";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
@@ -124,6 +125,142 @@ describe("BlocoOcorrencias", () => {
       expect(
         screen.getByRole("button", { name: "Anexar arquivos" }),
       ).toBeDisabled();
+    });
+  });
+
+  describe("pendências dos anexos", () => {
+    const erroPdf = {
+      periodo_escolar: "OCORRENCIAS",
+      erro: "Falta anexar o arquivo em PDF",
+    };
+    const erroExcel = {
+      periodo_escolar: "OCORRENCIAS",
+      erro: "Falta anexar o arquivo em Excel",
+    };
+
+    const renderizarPendencias = () => {
+      const BlocoComPendencias = () => {
+        const [arquivos, setArquivos] = useState<ArquivoFormInterface[]>([]);
+        const [erros, setErros] = useState([erroPdf, erroExcel]);
+
+        return (
+          <BlocoOcorrencias
+            comOcorrencias="true"
+            setComOcorrencias={jest.fn()}
+            errosAoSalvar={erros}
+            setErrosAoSalvar={setErros}
+            ano="2026"
+            mes="09"
+            escolaSimples={escolaSimples}
+            logsOcorrencia={[]}
+            arquivos={arquivos}
+            setArquivos={setArquivos}
+            statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
+            solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+          />
+        );
+      };
+
+      return render(
+        <MemoryRouter>
+          <BlocoComPendencias />
+        </MemoryRouter>,
+      );
+    };
+
+    const anexarArquivo = (arquivo: File) => {
+      fireEvent.change(
+        screen.getByTestId("input-anexar-arquivos-ocorrencias"),
+        { target: { files: [arquivo] } },
+      );
+    };
+
+    const criarPdf = () =>
+      new File(["%PDF-1.4\n%%EOF"], "ocorrencias.pdf", {
+        type: "application/pdf",
+      });
+
+    it("exibe as duas pendências e destaca o bloco quando faltam os anexos", async () => {
+      const { container } = renderizarPendencias();
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(screen.getByText(erroPdf.erro)).toBeInTheDocument();
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+      expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+        "border-danger",
+      );
+    });
+
+    it("remove somente a pendência do PDF ao anexar um PDF", async () => {
+      const { container } = renderizarPendencias();
+
+      anexarArquivo(criarPdf());
+
+      await waitFor(() => {
+        expect(screen.queryByText(erroPdf.erro)).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+      expect(screen.getByText("ocorrencias.pdf")).toBeInTheDocument();
+      expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+        "border-danger",
+      );
+    });
+
+    it.each([
+      ["xls", "application/vnd.ms-excel"],
+      [
+        "xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ],
+      ["xlsm", "application/vnd.ms-excel.sheet.macroEnabled.12"],
+    ])(
+      "remove somente a pendência do Excel ao anexar um arquivo %s",
+      async (extensao, tipo) => {
+        const { container } = renderizarPendencias();
+        const nome = `ocorrencias.${extensao}`;
+        const arquivo = new File(["Planilha de teste"], nome, { type: tipo });
+
+        anexarArquivo(arquivo);
+
+        await waitFor(() => {
+          expect(screen.queryByText(erroExcel.erro)).not.toBeInTheDocument();
+        });
+
+        expect(screen.getByText(erroPdf.erro)).toBeInTheDocument();
+        expect(screen.getByText(nome)).toBeInTheDocument();
+        expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+          "border-danger",
+        );
+      },
+    );
+
+    it("preserva o PDF e remove a última pendência ao incluir o Excel", async () => {
+      const { container } = renderizarPendencias();
+
+      anexarArquivo(criarPdf());
+      await screen.findByText("ocorrencias.pdf");
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+
+      anexarArquivo(
+        new File(["Planilha de teste"], "ocorrencias.xlsx", {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByText(erroPdf.erro)).not.toBeInTheDocument();
+        expect(screen.queryByText(erroExcel.erro)).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByText("ocorrencias.pdf")).toBeInTheDocument();
+      expect(screen.getByText("ocorrencias.xlsx")).toBeInTheDocument();
+      expect(
+        container.querySelector(".bloco-ocorrencias .box"),
+      ).not.toHaveClass("border-danger");
     });
   });
 
