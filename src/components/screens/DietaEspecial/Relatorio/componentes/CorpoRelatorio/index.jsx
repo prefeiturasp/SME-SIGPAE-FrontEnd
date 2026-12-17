@@ -400,9 +400,6 @@ const CorpoRelatorio = ({
       dietaEspecial.motivo_alteracao = "Dieta Especial - Recreio nas Férias";
     dietaEspecial.motivo_alteracao_ue_nome =
       dietaEspecial.motivo_alteracao_ue?.nome || "";
-    if (dietaEspecial.dieta_origem && dietaEspecial.escola_destino) {
-      dietaEspecial.escola = dietaEspecial.escola_destino;
-    }
     return dietaEspecial;
   };
 
