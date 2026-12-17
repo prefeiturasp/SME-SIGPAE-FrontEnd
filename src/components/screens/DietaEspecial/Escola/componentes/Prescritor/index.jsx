@@ -1,4 +1,4 @@
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import InputText from "src/components/Shareable/Input/InputText";
 import {
   maxLength,
@@ -6,8 +6,16 @@ import {
   numericInteger,
   required,
 } from "src/helpers/fieldValidators";
+import { composeValidators } from "src/helpers/utilities";
 
 const minLength6 = minLength(6);
+const validarNomePrescritor = composeValidators(required, minLength6);
+const validarRegistroFuncional = composeValidators(
+  required,
+  numericInteger,
+  maxLength(7),
+  minLength(4),
+);
 export default ({ pertence_a_escola }) => {
   return (
     <section className="row">
@@ -20,7 +28,7 @@ export default ({ pertence_a_escola }) => {
           placeholder="Insira o Nome do Prescritor"
           className="form-control"
           required
-          validate={[required, minLength6]}
+          validate={validarNomePrescritor}
           helpText={"Mínimo 6 caracteres"}
           tabindex="2"
           disabled={pertence_a_escola !== true}
@@ -36,7 +44,7 @@ export default ({ pertence_a_escola }) => {
           className="form-control"
           helpText={"Tamanho: 4 a 7 caracteres"}
           disabled={pertence_a_escola !== true}
-          validate={[required, numericInteger, maxLength(7), minLength(4)]}
+          validate={validarRegistroFuncional}
         />
       </div>
     </section>

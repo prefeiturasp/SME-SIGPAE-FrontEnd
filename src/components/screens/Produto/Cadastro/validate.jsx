@@ -5,9 +5,7 @@ const validate = (values) => {
     (values.especificacoes.length === 1 &&
       !Object.keys(values.especificacoes[0]).length)
   ) {
-    errors.especificacoes = {
-      _error: "Os campos de especificações são obrigatórios",
-    };
+    errors.especificacoes = "Os campos de especificações são obrigatórios";
   } else {
     const especificacoesArrayErrors = [];
     values.especificacoes.forEach((especificacao, especificacaoIndex) => {

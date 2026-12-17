@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { PERFIL } from "src/constants/shared";
 import { MeusDadosContext } from "src/context/MeusDadosContext";
 import { mockDiretoriasRegionaisSimplissima } from "src/mocks/lote.service/mockDiretoriasRegionaisSimplissima";
@@ -32,11 +31,11 @@ describe("Verifica os comportamentos do formulário de dados do cadastro de lote
       .reply(200, mockEscolasSimplissimaDREBUTANTA);
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     const rootReducer = combineReducers({
-      loteForm: formReducer,
+      loteForm: (state = {}) => state,
     });
     const store = createStore(rootReducer, {});
 
@@ -58,7 +57,7 @@ describe("Verifica os comportamentos do formulário de dados do cadastro de lote
               <Container />
             </MeusDadosContext.Provider>
           </MemoryRouter>
-        </Provider>
+        </Provider>,
       );
     });
   });
@@ -66,7 +65,7 @@ describe("Verifica os comportamentos do formulário de dados do cadastro de lote
   it("Verifica se a interface foi renderizada", () => {
     expect(screen.getByText(/dados do lote/i)).toBeInTheDocument();
     expect(
-      screen.getByText(/consulta de lotes cadastrados/i)
+      screen.getByText(/consulta de lotes cadastrados/i),
     ).toBeInTheDocument();
     expect(screen.getByText(/salvar/i)).toBeInTheDocument();
     expect(screen.getByText(/limpar campos/i)).toBeInTheDocument();
@@ -92,14 +91,14 @@ describe("Verifica os comportamentos do formulário de dados do cadastro de lote
 
   it("Preenche o formulário de dados do lote e salva", async () => {
     const opcaoDiretoria = mockDiretoriasRegionaisSimplissima.results.find(
-      (e) => e.nome === "DIRETORIA REGIONAL DE EDUCACAO BUTANTA"
+      (e) => e.nome === "DIRETORIA REGIONAL DE EDUCACAO BUTANTA",
     ).uuid;
     setCampoSelecao("diretoria-regional-select", opcaoDiretoria);
     setCampoTexto("iniciais-dre-input", "DRETESTE");
     setCampoTexto("numero-lote-input", "123");
 
     const opcaoTipo = mockTiposGestao.results.find(
-      (e) => e.nome === "TERC TOTAL"
+      (e) => e.nome === "TERC TOTAL",
     ).uuid;
     setCampoSelecao("tipo-gestao-select", opcaoTipo);
 
@@ -108,7 +107,7 @@ describe("Verifica os comportamentos do formulário de dados do cadastro de lote
 
     await waitFor(() => {
       expect(
-        screen.getByText(/deseja criar um novo lote?/i)
+        screen.getByText(/deseja criar um novo lote?/i),
       ).toBeInTheDocument();
     });
   });

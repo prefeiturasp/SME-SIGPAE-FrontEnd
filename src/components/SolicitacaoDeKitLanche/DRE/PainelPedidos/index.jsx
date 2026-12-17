@@ -1,6 +1,5 @@
 import React, { Component } from "react";
-import { connect } from "react-redux";
-import { Field, formValueSelector, reduxForm } from "redux-form";
+import { Form, Field } from "react-final-form";
 import { FiltroEnum, TIPODECARD } from "../../../../constants/shared";
 import { dataAtualDDMMYYYY } from "../../../../helpers/utilities";
 import { getDREPedidosDeKitLanche } from "src/services/kitLanche";
@@ -166,34 +165,41 @@ class PainelPedidos extends Component {
                   Data: {dataAtualDDMMYYYY()}
                 </div>
                 <div className="offset-6 col-3">
-                  <Field
-                    component={ASelect}
-                    showSearch
-                    onChange={(value) => {
-                      const filtros_ = {
-                        lote: value || undefined,
-                      };
-                      this.setState({ filtros: filtros_ });
-                      CARDS.forEach(({ chave }) =>
-                        this.filtrarPrazo(chave, {
-                          filtros: filtros_,
-                          busca: this.state[chave].busca,
-                          page: 1,
-                        }),
-                      );
-                    }}
-                    onBlur={(e) => {
-                      e.preventDefault();
-                    }}
-                    name="lote"
-                    filterOption={(inputValue, option) =>
-                      option.props.children
-                        .toString()
-                        .toLowerCase()
-                        .includes(inputValue.toLowerCase())
-                    }
-                  >
-                    {lotes}
+                  <Field name="lote">
+                    {({ input, meta }) => (
+                      <ASelect
+                        input={{
+                          ...input,
+                          onChange: (value) => {
+                            input.onChange(value);
+                            const filtros_ = {
+                              lote: value || undefined,
+                            };
+                            this.setState({ filtros: filtros_ });
+                            CARDS.forEach(({ chave }) =>
+                              this.filtrarPrazo(chave, {
+                                filtros: filtros_,
+                                busca: this.state[chave].busca,
+                                page: 1,
+                              }),
+                            );
+                          },
+                          onBlur: (e) => {
+                            e.preventDefault();
+                          },
+                        }}
+                        meta={meta}
+                        showSearch
+                        filterOption={(inputValue, option) =>
+                          option.props.children
+                            .toString()
+                            .toLowerCase()
+                            .includes(inputValue.toLowerCase())
+                        }
+                      >
+                        {lotes}
+                      </ASelect>
+                    )}
                   </Field>
                 </div>
               </div>
@@ -229,15 +235,18 @@ class PainelPedidos extends Component {
   }
 }
 
-const PainelPedidosForm = reduxForm({
-  form: "painelPedidos",
-  enableReinitialize: true,
-})(PainelPedidos);
-const selector = formValueSelector("painelPedidos");
-const mapStateToProps = (state) => {
-  return {
-    valorDoFiltro: selector(state, "visao_por"),
-  };
-};
+const PainelPedidosForm = (props) => (
+  <Form
+    onSubmit={() => {}}
+    render={({ handleSubmit, form, values }) => (
+      <PainelPedidos
+        {...props}
+        handleSubmit={handleSubmit}
+        change={form.change}
+        valorDoFiltro={values.visao_por}
+      />
+    )}
+  />
+);
 
-export default connect(mapStateToProps)(PainelPedidosForm);
+export default PainelPedidosForm;

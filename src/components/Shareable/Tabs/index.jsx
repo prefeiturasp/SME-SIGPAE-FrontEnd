@@ -1,7 +1,17 @@
 import React, { useState } from "react";
-import { arrayOf, string, number, func, node } from "prop-types";
 import "./style.scss";
 
+/**
+ * @typedef {Object} TabProps
+ * @property {number} [index]
+ * @property {number} [activeIndex]
+ * @property {Function} [setActiveIndex]
+ * @property {string} [title]
+ */
+
+/**
+ * @param {TabProps} props
+ */
 const Tab = ({ index, activeIndex, setActiveIndex, title }) => {
   const active = index === activeIndex;
   return (
@@ -22,13 +32,16 @@ const Tab = ({ index, activeIndex, setActiveIndex, title }) => {
     </div>
   );
 };
-Tab.propTypes = {
-  index: number,
-  activeIndex: number,
-  setActiveIndex: func,
-  title: string,
-};
 
+/**
+ * @typedef {Object} TabsProps
+ * @property {Array<string>} [tabs]
+ * @property {React.ReactNode} [children]
+ */
+
+/**
+ * @param {TabsProps} props
+ */
 const Tabs = ({ tabs, children }) => {
   const [activeIndex, setActiveIndex] = useState(0);
 
@@ -50,11 +63,6 @@ const Tabs = ({ tabs, children }) => {
       {children({ activeIndex })}
     </div>
   );
-};
-
-Tabs.propTypes = {
-  tabs: arrayOf(string),
-  children: node,
 };
 
 export default Tabs;

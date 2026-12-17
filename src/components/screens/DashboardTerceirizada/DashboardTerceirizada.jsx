@@ -21,7 +21,6 @@ import {
 } from "src/constants/shared";
 import { dataAtual, deepCopy } from "src/helpers/utilities";
 import React, { Component } from "react";
-import { Field, reduxForm } from "redux-form";
 import {
   getSolicitacoesAutorizadasTerceirizada,
   getSolicitacoesCanceladasTerceirizada,
@@ -188,7 +187,7 @@ class DashboardTerceirizada extends Component {
   }
 
   render() {
-    const { handleSubmit, meusDados, listaLotes } = this.props;
+    const { meusDados, listaLotes } = this.props;
 
     const {
       collapsed,
@@ -209,8 +208,7 @@ class DashboardTerceirizada extends Component {
 
     return (
       <div>
-        <form onSubmit={handleSubmit(this.props.handleSubmit)}>
-          <Field component={"input"} type="hidden" name="uuid" />
+        <form onSubmit={(e) => e.preventDefault()}>
           <CardMatriculados
             collapsed={collapsed}
             meusDados={meusDados}
@@ -287,9 +285,4 @@ class DashboardTerceirizada extends Component {
   }
 }
 
-const DashboardTerceirizadaForm = reduxForm({
-  form: "dashboardTerceirizada",
-  enableReinitialize: true,
-})(DashboardTerceirizada);
-
-export default DashboardTerceirizadaForm;
+export default DashboardTerceirizada;

@@ -1,5 +1,5 @@
 import React from "react";
-import { Field, reduxForm, FormSection, clearFields } from "redux-form";
+import { Field } from "react-final-form";
 import InputText from "src/components/Shareable/Input/InputText";
 import { required, inteiroOuDecimal } from "src/helpers/fieldValidators";
 import "./styles.scss";
@@ -10,7 +10,14 @@ import {
 } from "src/components/Shareable/Botao/constants";
 import { ToggleExpandir } from "src/components/Shareable/ToggleExpandir";
 import { STATUS_CODAE_QUESTIONADO } from "src/configs/constants";
-import { ehUsuarioEmpresa } from "src/helpers/utilities";
+import { composeValidators, ehUsuarioEmpresa } from "src/helpers/utilities";
+
+const comporValidadores = (validadores) => {
+  if (!Array.isArray(validadores) || validadores.length === 0) {
+    return undefined;
+  }
+  return composeValidators(...validadores);
+};
 
 class WizardFormSegundaPagina extends React.Component {
   constructor(props) {
@@ -50,18 +57,14 @@ class WizardFormSegundaPagina extends React.Component {
   };
 
   // Remove do formulário valores nutricionais que não pertencem ao produto
-  // atual. Sem isso, ao abrir outro produto na mesma sessão, o redux-form
-  // mantém os campos do produto anterior e eles aparecem preenchidos.
+  // atual.
   limparInformacoesDeOutroProduto = (valuesForm) => {
     const camposDeInformacoes = Object.keys(valuesForm || {}).filter((campo) =>
       campo.startsWith("informacao="),
     );
-    if (camposDeInformacoes.length === 0) {
-      return;
-    }
-    this.props.dispatch(
-      clearFields("atualizacaoProduto", false, false, ...camposDeInformacoes),
-    );
+    camposDeInformacoes.forEach((campo) => {
+      this.props.change(campo, undefined);
+    });
   };
 
   componentDidMount() {
@@ -331,41 +334,60 @@ class WizardFormSegundaPagina extends React.Component {
                       </div>
                       {informacao.informacoes_nutricionais.map(
                         (item, index) => {
+                          const prefixo = `informacao=${item.uuid}`;
+                          const validadorItem = comporValidadores(
+                            item.validate,
+                          );
                           return (
-                            <FormSection
-                              key={index}
-                              name={`informacao=${item.uuid}`}
-                            >
+                            <React.Fragment key={index}>
                               <div className="campos-informacoes-nutri">
                                 <div>{item.nome}</div>
                                 <div>
                                   <Field
-                                    component={InputText}
-                                    name="porcao"
-                                    type="text"
-                                    validate={item.validate}
-                                    onBlur={() => {
-                                      this.onBlurField(item);
-                                    }}
-                                    disabled={ehUsuarioEmpresa}
-                                  />
+                                    name={`${prefixo}.porcao`}
+                                    validate={validadorItem}
+                                  >
+                                    {({ input, meta }) => (
+                                      <InputText
+                                        input={{
+                                          ...input,
+                                          onBlur: (event) => {
+                                            input.onBlur(event);
+                                            this.onBlurField(item);
+                                          },
+                                        }}
+                                        meta={meta}
+                                        type="text"
+                                        disabled={ehUsuarioEmpresa}
+                                      />
+                                    )}
+                                  </Field>
                                 </div>
                                 <div className="medida">{item.medida}</div>
                                 <div>
                                   <Field
-                                    component={InputText}
-                                    name="valor_diario"
-                                    type="text"
-                                    validate={item.validate}
-                                    onBlur={() => {
-                                      this.onBlurField(item);
-                                    }}
-                                    disabled={ehUsuarioEmpresa}
-                                  />
+                                    name={`${prefixo}.valor_diario`}
+                                    validate={validadorItem}
+                                  >
+                                    {({ input, meta }) => (
+                                      <InputText
+                                        input={{
+                                          ...input,
+                                          onBlur: (event) => {
+                                            input.onBlur(event);
+                                            this.onBlurField(item);
+                                          },
+                                        }}
+                                        meta={meta}
+                                        type="text"
+                                        disabled={ehUsuarioEmpresa}
+                                      />
+                                    )}
+                                  </Field>
                                 </div>
                                 <div className="medida">%</div>
                               </div>
-                            </FormSection>
+                            </React.Fragment>
                           );
                         },
                       )}
@@ -413,8 +435,4 @@ class WizardFormSegundaPagina extends React.Component {
   }
 }
 
-export default reduxForm({
-  form: "atualizacaoProduto",
-  destroyOnUnmount: false,
-  forceUnregisterOnUnmount: true,
-})(WizardFormSegundaPagina);
+export default WizardFormSegundaPagina;

@@ -2,7 +2,6 @@ import React, { Component } from "react";
 import { Spin } from "antd";
 import HTTP_STATUS from "http-status-codes";
 import { connect } from "react-redux";
-import { formValueSelector, reduxForm } from "redux-form";
 import { meusDados } from "../../../services/perfil.service";
 import CardListarSolicitacoes from "../../Shareable/CardListarSolicitacoes";
 import { Paginacao } from "../../Shareable/Paginacao";
@@ -428,7 +427,7 @@ export class StatusSolicitacoes extends Component {
     } = this.state;
     const { titulo, tipoCard, icone } = this.props;
     return (
-      <form onSubmit={this.props.handleSubmit}>
+      <form onSubmit={(e) => e.preventDefault()}>
         <div className="card mt-3">
           <div className="card-body">
             {!erro ? (
@@ -477,18 +476,11 @@ export class StatusSolicitacoes extends Component {
   }
 }
 
-const StatusSolicitacoesForm = reduxForm({
-  form: "statusSolicitacoes",
-  enableReinitialize: true,
-})(StatusSolicitacoes);
-
-const selector = formValueSelector("statusSolicitacoesForm");
 const mapStateToProps = (state) => {
   const marcaProduto = state.filtersProduto.marcaProduto;
   const editalProduto = state.filtersProduto.editalProduto;
   const nomeProduto = state.filtersProduto.nomeProduto;
   return {
-    selecionar_todos: selector(state, "selecionar_todos"),
     marcaProduto: marcaProduto,
     editalProduto: editalProduto,
     nomeProduto: nomeProduto,
@@ -499,7 +491,4 @@ const mapDispatchToProps = (dispatch) => ({
   resetCamposProduto: () => dispatch(resetCamposProduto()),
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps,
-)(StatusSolicitacoesForm);
+export default connect(mapStateToProps, mapDispatchToProps)(StatusSolicitacoes);

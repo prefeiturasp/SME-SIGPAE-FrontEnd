@@ -115,6 +115,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -130,6 +131,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -156,6 +158,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -175,12 +178,14 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
     await user.click(screen.getByText("Filtrar"));
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Produto A")).toBeInTheDocument();
     });
 
@@ -200,6 +205,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -222,6 +228,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -250,6 +257,7 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
@@ -275,12 +283,14 @@ describe("VincularProdutosEditais", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Filtrar")).toBeInTheDocument();
     });
 
     await user.click(screen.getByText("Filtrar"));
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText("Produto A")).toBeInTheDocument();
       expect(screen.getByText("mock-paginacao")).toBeInTheDocument();
     });

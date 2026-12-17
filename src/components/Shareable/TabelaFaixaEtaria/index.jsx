@@ -1,8 +1,15 @@
 import React from "react";
-import { array } from "prop-types";
 import { faixaToString } from "../../../helpers/faixasEtarias";
 import "./style.scss";
 
+/**
+ * @typedef {Object} TabelaFaixaEtariaProps
+ * @property {Array<any>} [faixas]
+ */
+
+/**
+ * @param {TabelaFaixaEtariaProps} props
+ */
 const TabelaFaixaEtaria = ({ faixas = [] }) => {
   const total = faixas.reduce(function (acc, v) {
     return acc + (v.quantidade || v.quantidade_alunos);
@@ -28,7 +35,7 @@ const TabelaFaixaEtaria = ({ faixas = [] }) => {
             quantidade_alunos,
             matriculados_quando_criado,
           },
-          indice
+          indice,
         ) => {
           return (
             <article key={indice} className="tabela-rows">
@@ -41,7 +48,7 @@ const TabelaFaixaEtaria = ({ faixas = [] }) => {
               </div>
             </article>
           );
-        }
+        },
       )}
       <article className="tabela-rows">
         <div className="faixa-etaria">Total</div>
@@ -50,10 +57,6 @@ const TabelaFaixaEtaria = ({ faixas = [] }) => {
       </article>
     </section>
   );
-};
-
-TabelaFaixaEtaria.propTypes = {
-  faixas: array,
 };
 
 export default TabelaFaixaEtaria;

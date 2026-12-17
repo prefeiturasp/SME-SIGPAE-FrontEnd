@@ -16,7 +16,7 @@ import { mockEscolaSimplissima } from "src/mocks/services/escola.service/CEMEI/m
 import { AlteracaoUEPage } from "src/pages/Escola/DietaEspecial/AlteracaoUEPage";
 import { mockRelatorioGestaoDietasEspeciais } from "src/mocks/services/dietaEspecial.service/relatorioGestaoDietaEspecial";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import mock from "src/services/_mock";
 import { Provider } from "react-redux";
 import { ToastContainer } from "react-toastify";
@@ -48,11 +48,11 @@ describe("Teste de interface Solicitação de alteração de U.E da dieta especi
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
     localStorage.setItem(
       "tipo_perfil",
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     store = mockStore({
@@ -78,14 +78,16 @@ describe("Teste de interface Solicitação de alteração de U.E da dieta especi
               <ToastContainer />
             </MeusDadosContext.Provider>
           </Provider>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
   });
 
   it("Renderiza título e breadcrumb `Solicitação de alteração de U.E da dieta especial`", () => {
     expect(
-      screen.queryAllByText("Solicitação de alteração de U.E da dieta especial")
+      screen.queryAllByText(
+        "Solicitação de alteração de U.E da dieta especial",
+      ),
     ).toHaveLength(2);
   });
 
@@ -141,7 +143,7 @@ describe("Teste de interface Solicitação de alteração de U.E da dieta especi
     fireEvent.click(botao);
     await waitFor(() => {
       expect(
-        screen.getByText("Solicitação de alteração criada com sucesso")
+        screen.getByText("Solicitação de alteração criada com sucesso"),
       ).toBeInTheDocument();
     });
   });

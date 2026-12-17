@@ -1,7 +1,7 @@
 import React, { Component } from "react";
 import HTTP_STATUS from "http-status-codes";
 import { Navigate } from "react-router-dom";
-import { reduxForm } from "redux-form";
+import { Form } from "react-final-form";
 import {
   toastError,
   toastSuccess,
@@ -280,8 +280,12 @@ class RelatorioSuspensaoAlimentacao extends Component {
   }
 }
 
-const RelatorioForm = reduxForm({
-  form: "suspensaoALimentacaoForm",
-  enableReinitialize: true,
-})(RelatorioSuspensaoAlimentacao);
+const RelatorioForm = (props) => (
+  <Form
+    onSubmit={() => {}}
+    render={({ handleSubmit }) => (
+      <RelatorioSuspensaoAlimentacao {...props} handleSubmit={handleSubmit} />
+    )}
+  />
+);
 export default RelatorioForm;

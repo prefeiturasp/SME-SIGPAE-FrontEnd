@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import "./style.scss";
 
 export class CardKit extends Component {
@@ -32,16 +32,22 @@ export class CardKit extends Component {
           <div className="card-title">
             <span>{nome}</span>
             <label className="container-checkbox">
-              <Field
-                checked={checked}
-                component={"input"}
-                disabled={disabled}
-                onChange={() => onCardChange(uuid)}
-                type="checkbox"
-                name={nomeKitsLanche}
-                data-cy={`kit-${numeroKit + 1}`}
-                data-testid={`kit-${numeroKit + 1}`}
-              />
+              <Field name={nomeKitsLanche} type="checkbox">
+                {({ input }) => (
+                  <input
+                    {...input}
+                    type="checkbox"
+                    checked={checked}
+                    disabled={disabled}
+                    onChange={(event) => {
+                      input.onChange(event);
+                      onCardChange(uuid);
+                    }}
+                    data-cy={`kit-${numeroKit + 1}`}
+                    data-testid={`kit-${numeroKit + 1}`}
+                  />
+                )}
+              </Field>
               <span className="checkmark" />
             </label>
           </div>

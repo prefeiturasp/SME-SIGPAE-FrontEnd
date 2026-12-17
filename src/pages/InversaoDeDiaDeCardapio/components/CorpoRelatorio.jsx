@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { HeaderCorpoRelatorio } from "src/components/GestaoDeAlimentacao/Relatorios/RelatorioGenerico/components/HeaderCorpoRelatorio";
 import { statusEnum } from "src/constants/shared";
 import {
@@ -8,11 +7,20 @@ import {
 } from "src/helpers/utilities";
 import { getDetalheInversaoCardapio } from "src/services/relatorios";
 
+/**
+ * @typedef {Object} CorpoRelatorioProps
+ * @property {Object} solicitacao
+ * @property {string} prazoDoPedidoMensagem
+ */
+
+/**
+ * @param {CorpoRelatorioProps} props
+ */
 export const CorpoRelatorio = (props) => {
   const { solicitacao } = props;
 
   const justificativaNegacao = justificativaAoNegarSolicitacao(
-    solicitacao.logs
+    solicitacao.logs,
   );
 
   return (
@@ -125,11 +133,6 @@ export const CorpoRelatorio = (props) => {
       )}
     </div>
   );
-};
-
-CorpoRelatorio.propTypes = {
-  solicitacao: PropTypes.object.isRequired,
-  prazoDoPedidoMensagem: PropTypes.string.isRequired,
 };
 
 export default CorpoRelatorio;

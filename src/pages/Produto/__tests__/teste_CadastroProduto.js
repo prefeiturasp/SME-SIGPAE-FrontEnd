@@ -11,8 +11,7 @@ import { PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
 import { Provider } from "react-redux";
 import { applyMiddleware, createStore, combineReducers } from "redux";
-import thunk from "redux-thunk";
-import { reducer as formReducer } from "redux-form";
+import { thunk } from "redux-thunk";
 import loadProduto from "src/reducers/produto.reducer";
 
 import { mockMeusDadosTerceirizada } from "src/mocks/meusDados/terceirizada";
@@ -45,7 +44,6 @@ jest.mock("src/components/Shareable/Toast/dialogs", () => ({
 
 const renderWithReduxForm = (component, initialState = {}) => {
   const rootReducer = combineReducers({
-    form: formReducer,
     cadastroProduto: loadProduto,
   });
   const store = createStore(rootReducer, initialState, applyMiddleware(thunk));

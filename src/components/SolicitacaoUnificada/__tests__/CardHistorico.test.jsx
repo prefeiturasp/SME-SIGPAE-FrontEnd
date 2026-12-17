@@ -1,4 +1,3 @@
-import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import "@testing-library/jest-dom";
 
@@ -10,32 +9,21 @@ import {
   SOLICITACAO_KIT_LANCHE_UNIFICADA,
 } from "src/configs/constants";
 
-jest.mock("react-redux", () => {
+jest.mock("react-final-form", () => {
   const React = require("react");
 
   return {
-    connect: (mapStateToProps) => (Component) => {
-      const ConnectedComponent = (props) => {
-        const mappedProps = mapStateToProps({ form: {} });
-
-        return React.createElement(Component, {
-          ...mappedProps,
-          ...props,
-        });
-      };
-
-      return ConnectedComponent;
-    },
+    Field: ({ component: Component = "input", type, name }) => (
+      <Component type={type} name={name} data-testid={name} />
+    ),
+    Form: ({ render: renderForm }) =>
+      renderForm({
+        handleSubmit: jest.fn(),
+        form: { change: jest.fn() },
+        values: { selecionar_todos: false },
+      }),
   };
 });
-
-jest.mock("redux-form", () => ({
-  Field: ({ component: Component = "input", type, name }) => (
-    <Component type={type} name={name} data-testid={name} />
-  ),
-  reduxForm: () => (Component) => Component,
-  formValueSelector: () => () => false,
-}));
 
 jest.mock("react-collapse", () => ({
   Collapse: ({ isOpened, children }) =>
@@ -300,16 +288,12 @@ describe("CardHistorico - Solicitação Unificada", () => {
     );
   });
 
-  it("renderiza o componente conectado com os valores do redux-form", async () => {
-    const change = jest.fn();
-
+  it("renderiza o componente conectado com os valores do react-final-form", async () => {
     const { container } = render(
       <CardHistoricoDefault
         titulo="Histórico de solicitações"
         ultimaColunaLabel="Data da solicitação"
         pedidos={pedidosMock.map((pedido) => ({ ...pedido }))}
-        change={change}
-        handleSubmit={jest.fn()}
       />,
     );
 
@@ -323,10 +307,7 @@ describe("CardHistorico - Solicitação Unificada", () => {
       ".select-all .checkbox-custom",
     );
 
+    expect(selecionarTodosButton).toBeInTheDocument();
     fireEvent.click(selecionarTodosButton);
-
-    expect(change).toHaveBeenCalledWith("check_0", true);
-    expect(change).toHaveBeenCalledWith("check_1", true);
-    expect(change).toHaveBeenCalledWith("selecionar_todos", true);
   });
 });

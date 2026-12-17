@@ -15,7 +15,7 @@ import { localStorageMock } from "src/mocks/localStorageMock";
 import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import PerfilPage from "src/pages/Perfil/PerfilPage";
 import mock from "src/services/_mock";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 
 const middlewares = [thunk];
 const mockStore = configureStore(middlewares);
@@ -26,11 +26,11 @@ describe("Testes da interface 'Meus Dados: Perfil' - Usuário CODAE", () => {
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
     localStorage.setItem(
       "tipo_perfil",
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     store = mockStore({
@@ -55,7 +55,7 @@ describe("Testes da interface 'Meus Dados: Perfil' - Usuário CODAE", () => {
               <PerfilPage />
             </MeusDadosContext.Provider>
           </Provider>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
   });
@@ -73,10 +73,10 @@ describe("Testes da interface 'Meus Dados: Perfil' - Usuário CODAE", () => {
     await waitFor(() => {
       expect(screen.getAllByText("Nova Senha")).toHaveLength(2);
       expect(
-        screen.getByRole("button", { name: "Cancelar" })
+        screen.getByRole("button", { name: "Cancelar" }),
       ).toBeInTheDocument();
       expect(
-        screen.getByRole("button", { name: "Confirmar" })
+        screen.getByRole("button", { name: "Confirmar" }),
       ).toBeInTheDocument();
     });
   });

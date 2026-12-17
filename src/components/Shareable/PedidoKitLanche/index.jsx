@@ -1,8 +1,15 @@
 import React, { Component } from "react";
-import PropTypes from "prop-types";
 import { TempoPasseio } from "./TempoPasseio";
 import { OpcoesKits } from "./OpcoesKits";
 
+/**
+ * @typedef {Object} PedidoKitLancheProps
+ * @property {Function} [onPasseioChanged]
+ */
+
+/**
+ * @extends {React.Component<PedidoKitLancheProps>}
+ */
 export class PedidoKitLanche extends Component {
   constructor(props) {
     super(props);
@@ -32,10 +39,6 @@ export class PedidoKitLanche extends Component {
     );
   }
 }
-
-PedidoKitLanche.propTypes = {
-  onPasseioChanged: PropTypes.func,
-};
 
 PedidoKitLanche.defaultProps = {
   onPasseioChanged: null,

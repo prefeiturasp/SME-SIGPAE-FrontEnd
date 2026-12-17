@@ -24,11 +24,15 @@ import {
 export default class RelatorioPage extends Component {
   constructor(props) {
     super(props);
+    this.state = {
+      dietaEspecial: {},
+      mostrarBotaoTomarCiencia: false,
+    };
     this.onTerceirizadaTomarCiencia =
       this.onTerceirizadaTomarCiencia.bind(this);
   }
 
-  UNSAFE_componentWillMount() {
+  componentDidMount() {
     this.carregarDietaEspecial();
   }
 

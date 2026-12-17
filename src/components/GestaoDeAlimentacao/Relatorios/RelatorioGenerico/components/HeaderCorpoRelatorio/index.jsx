@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { useState } from "react";
 import Botao from "src/components/Shareable/Botao";
 import {
@@ -11,6 +10,17 @@ import { fluxoPartindoEscola } from "src/components/Shareable/FluxoDeStatus/help
 import { toastError } from "src/components/Shareable/Toast/dialogs";
 import { corDaMensagem } from "src/helpers/utilities";
 
+/**
+ * @typedef {Object} HeaderCorpoRelatorioProps
+ * @property {Object} solicitacao
+ * @property {string} prazoDoPedidoMensagem
+ * @property {string} tipoSolicitacao
+ * @property {Function} getRelatorio
+ */
+
+/**
+ * @param {HeaderCorpoRelatorioProps} props
+ */
 export const HeaderCorpoRelatorio = ({ ...props }) => {
   const { solicitacao, prazoDoPedidoMensagem, tipoSolicitacao, getRelatorio } =
     props;
@@ -23,7 +33,7 @@ export const HeaderCorpoRelatorio = ({ ...props }) => {
       await getRelatorio(
         solicitacao.uuid,
         solicitacao?.escola?.nome,
-        tipoSolicitacao
+        tipoSolicitacao,
       );
     } catch {
       toastError("Houve um erro ao imprimir o relatório");
@@ -36,7 +46,7 @@ export const HeaderCorpoRelatorio = ({ ...props }) => {
       <div className="row">
         <p
           className={`col-12 title-message ${corDaMensagem(
-            prazoDoPedidoMensagem
+            prazoDoPedidoMensagem,
           )}`}
         >
           {prazoDoPedidoMensagem}
@@ -114,11 +124,4 @@ export const HeaderCorpoRelatorio = ({ ...props }) => {
       <hr />
     </>
   );
-};
-
-HeaderCorpoRelatorio.propTypes = {
-  solicitacao: PropTypes.object.isRequired,
-  prazoDoPedidoMensagem: PropTypes.string.isRequired,
-  tipoSolicitacao: PropTypes.string.isRequired,
-  getRelatorio: PropTypes.func.isRequired,
 };
