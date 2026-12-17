@@ -4,7 +4,7 @@ import { ToastContainer } from "react-toastify";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
+import finalFormReducer from "src/reducers/finalForm";
 import {
   formFiltrosObtemDreEEscolasNovo,
   getDadosIniciais,
@@ -23,7 +23,7 @@ const setFiltros = jest.fn();
 
 function renderWithProviders({ store } = {}) {
   const rootReducer = combineReducers({
-    loteForm: formReducer,
+    finalForm: finalFormReducer,
   });
 
   const testStore = store || createStore(rootReducer, {});

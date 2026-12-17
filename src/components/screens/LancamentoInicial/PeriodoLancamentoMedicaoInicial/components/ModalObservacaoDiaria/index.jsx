@@ -352,7 +352,7 @@ export default ({
 
   return (
     <Modal
-      onEntered={() => setUpModal()}
+      onEnter={() => setUpModal()}
       dialogClassName="modal-50w modal-observacao-diaria"
       show={showModal}
       onHide={onHideModal}

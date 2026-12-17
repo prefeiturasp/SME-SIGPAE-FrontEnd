@@ -2,10 +2,9 @@ import "@testing-library/jest-dom";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import React from "react";
 import { ToastContainer } from "react-toastify";
-import { Provider } from "react-redux";
+import arrayMutators from "final-form-arrays";
+import { Form } from "react-final-form";
 import { MemoryRouter } from "react-router-dom";
-import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import WizardFormTerceiraPagina from "src/components/screens/Produto/AtualizacaoProdutoForm/components/WizardFormTerceiraPagina.jsx";
 import {
   alteracaoProdutoHomologado,
@@ -98,26 +97,31 @@ describe("WizardFormTerceiraPagina – proteção contra cliques múltiplos", ()
       submitting: false,
     };
 
-    const rootReducer = combineReducers({
-      form: formReducer,
-    });
-    const store = createStore(rootReducer, {});
+    const paginaRef = React.createRef<any>();
     return render(
-      <Provider store={store}>
-        <MemoryRouter
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true,
-          }}
-        >
-          <WizardFormTerceiraPagina
-            pristine={false}
-            submitting={false}
-            {...defaultProps}
-          />
-          <ToastContainer />
-        </MemoryRouter>
-      </Provider>,
+      <MemoryRouter
+        future={{
+          v7_startTransition: true,
+          v7_relativeSplatPath: true,
+        }}
+      >
+        <Form
+          mutators={{ ...arrayMutators }}
+          initialValues={defaultProps.valuesForm}
+          onSubmit={(values) => paginaRef.current?.onSubmit(values)}
+          render={({ handleSubmit, form }) => (
+            <WizardFormTerceiraPagina
+              {...defaultProps}
+              innerRef={paginaRef}
+              handleSubmit={handleSubmit}
+              change={form.change}
+              pristine={false}
+              submitting={false}
+            />
+          )}
+        />
+        <ToastContainer />
+      </MemoryRouter>,
     );
   };
 

@@ -1,6 +1,6 @@
 import React, { Fragment } from "react";
 import type { Moment } from "moment";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -74,32 +74,50 @@ export const CartaoPeriodo = ({
             </div>
             <Field
               name={`hora_inicial_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
-              className="combo-ativo"
-              disabled={
-                salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
-              }
-              placeholder="Hora Inicial"
-              horaAtual={horario.hora_inicial}
-              component={InputHorario}
-              habilitarCorrecaoHorario
-              onChange={(hora) =>
-                aoAlterarHoraInicio(hora, indicePeriodo, indiceHorario)
-              }
-            />
+            >
+              {({ input, meta }) => (
+                <InputHorario
+                  input={{
+                    ...input,
+                    onChange: (hora) => {
+                      input.onChange(hora);
+                      aoAlterarHoraInicio(hora, indicePeriodo, indiceHorario);
+                    },
+                  }}
+                  meta={meta}
+                  className="combo-ativo"
+                  disabled={
+                    salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
+                  }
+                  placeholder="Hora Inicial"
+                  horaAtual={horario.hora_inicial}
+                  habilitarCorrecaoHorario
+                />
+              )}
+            </Field>
             <Field
               name={`hora_final_${vinculo.periodo_escolar.uuid}_${horario.identificador || horario.tipo_alimentacao}`}
-              className="combo-ativo"
-              disabled={
-                salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
-              }
-              placeholder="Hora Término"
-              horaAtual={horario.hora_final}
-              component={InputHorario}
-              habilitarCorrecaoHorario
-              onChange={(hora) =>
-                aoAlterarHoraFim(hora, indicePeriodo, indiceHorario)
-              }
-            />
+            >
+              {({ input, meta }) => (
+                <InputHorario
+                  input={{
+                    ...input,
+                    onChange: (hora) => {
+                      input.onChange(hora);
+                      aoAlterarHoraFim(hora, indicePeriodo, indiceHorario);
+                    },
+                  }}
+                  meta={meta}
+                  className="combo-ativo"
+                  disabled={
+                    salvando || (Boolean(horario.uuid) && !vinculo.em_edicao)
+                  }
+                  placeholder="Hora Término"
+                  horaAtual={horario.hora_final}
+                  habilitarCorrecaoHorario
+                />
+              )}
+            </Field>
           </Fragment>
         ))}
       </article>

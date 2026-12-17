@@ -1,7 +1,15 @@
-import PropTypes from "prop-types";
 import React from "react";
 import "./style.scss";
 
+/**
+ * @typedef {Object} ContadorCaracteresProps
+ * @property {number} [max]
+ * @property {number} [atual]
+ */
+
+/**
+ * @param {ContadorCaracteresProps} props
+ */
 export const ContadorCaracteres = (props) => {
   const { max, atual } = props;
   return (
@@ -9,11 +17,6 @@ export const ContadorCaracteres = (props) => {
       {atual} / {max}
     </div>
   );
-};
-
-ContadorCaracteres.propTypes = {
-  max: PropTypes.number,
-  atual: PropTypes.number,
 };
 
 export default ContadorCaracteres;

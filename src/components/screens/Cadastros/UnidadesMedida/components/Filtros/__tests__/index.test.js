@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import Filtros from "../index";
@@ -38,7 +38,7 @@ describe("Filtros - Unidades de Medida", () => {
             abreviacoesUnidadesMedida={["dg", "g"]}
           />
         </Provider>
-      </MemoryRouter>
+      </MemoryRouter>,
     );
   });
 
@@ -50,7 +50,7 @@ describe("Filtros - Unidades de Medida", () => {
     fireEvent.click(botaoFiltrar);
 
     expect(setFiltros).toHaveBeenCalledWith(
-      expect.objectContaining({ nome: "DECIGRAMA" })
+      expect.objectContaining({ nome: "DECIGRAMA" }),
     );
 
     const botaoLimpar = screen.getByRole("button", { name: /limpar/i });
@@ -68,7 +68,7 @@ describe("Filtros - Unidades de Medida", () => {
     fireEvent.click(botaoFiltrar);
 
     expect(setFiltros).toHaveBeenCalledWith(
-      expect.objectContaining({ abreviacao: "dg" })
+      expect.objectContaining({ abreviacao: "dg" }),
     );
 
     const botaoLimpar = screen.getByRole("button", { name: /limpar/i });
@@ -86,7 +86,7 @@ describe("Filtros - Unidades de Medida", () => {
     fireEvent.click(botaoFiltrar);
 
     expect(setFiltros).toHaveBeenCalledWith(
-      expect.objectContaining({ data_cadastro: "18/01/2024" })
+      expect.objectContaining({ data_cadastro: "18/01/2024" }),
     );
 
     const botaoLimpar = screen.getByRole("button", { name: /limpar/i });

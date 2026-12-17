@@ -17,7 +17,6 @@ import {
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
 import React, { useEffect, useState } from "react";
-import PropTypes from "prop-types";
 import { Field, Form } from "react-final-form";
 import { codaeListarSolicitacoesDeAlteracaoDeCardapio } from "src/services/alteracaoDeCardapio";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
@@ -25,6 +24,16 @@ import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.
 import { getLotesSimples } from "src/services/lote.service";
 import { CardPendenteAcao } from "../../components/CardPendenteAcao";
 
+/**
+ * @typedef {Object} PainelPedidosProps
+ * @property {Object} [filtrosProps]
+ * @property {string} [filtrosProps.diretoria_regional]
+ * @property {string} [filtrosProps.lote]
+ */
+
+/**
+ * @param {PainelPedidosProps} props
+ */
 export const PainelPedidos = ({ ...props }) => {
   const [pedidosPrioritarios, setPedidosPrioritarios] = useState();
   const [pedidosNoPrazoLimite, setPedidosNoPrazoLimite] = useState();
@@ -280,11 +289,4 @@ export const PainelPedidos = ({ ...props }) => {
       )}
     </div>
   );
-};
-
-PainelPedidos.propTypes = {
-  filtrosProps: PropTypes.shape({
-    diretoria_regional: PropTypes.string,
-    lote: PropTypes.string,
-  }),
 };

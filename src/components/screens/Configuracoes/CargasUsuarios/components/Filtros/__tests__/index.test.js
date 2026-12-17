@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Provider } from "react-redux";
 import configureMockStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import Filtros from "../index";
 import {
   baixarExcelModeloServidor,
@@ -49,15 +49,15 @@ describe("Componente Filtros", () => {
         setPlanilhas={mockSetPlanilhas}
         setShowCadastro={mockSetShowCadastro}
         servidores={true}
-      />
+      />,
     );
 
     expect(screen.getByText("Modelo Planilha Servidores")).toBeInTheDocument();
     expect(
-      screen.getByText("Modelo Planilha UEs Parceiras")
+      screen.getByText("Modelo Planilha UEs Parceiras"),
     ).toBeInTheDocument();
     expect(
-      screen.queryByText("Modelo Planilha Não Servidores")
+      screen.queryByText("Modelo Planilha Não Servidores"),
     ).not.toBeInTheDocument();
   });
 
@@ -68,15 +68,15 @@ describe("Componente Filtros", () => {
         setPlanilhas={mockSetPlanilhas}
         setShowCadastro={mockSetShowCadastro}
         servidores={false}
-      />
+      />,
     );
 
     expect(screen.getByText("Modelo Planilha Servidores")).toBeInTheDocument();
     expect(
-      screen.getByText("Modelo Planilha Não Servidores")
+      screen.getByText("Modelo Planilha Não Servidores"),
     ).toBeInTheDocument();
     expect(
-      screen.getByText("Modelo Planilha UEs Parceiras")
+      screen.getByText("Modelo Planilha UEs Parceiras"),
     ).toBeInTheDocument();
   });
 
@@ -87,7 +87,7 @@ describe("Componente Filtros", () => {
         setPlanilhas={mockSetPlanilhas}
         setShowCadastro={mockSetShowCadastro}
         servidores={false}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByText("Modelo Planilha Servidores"));
@@ -107,7 +107,7 @@ describe("Componente Filtros", () => {
         setPlanilhas={mockSetPlanilhas}
         setShowCadastro={mockSetShowCadastro}
         servidores={false}
-      />
+      />,
     );
 
     fireEvent.click(screen.getByText("Inserir Carga de Usuários"));
@@ -121,7 +121,7 @@ describe("Componente Filtros", () => {
         setPlanilhas={mockSetPlanilhas}
         setShowCadastro={mockSetShowCadastro}
         servidores={false}
-      />
+      />,
     );
 
     const dataInicialInput = screen.getByPlaceholderText("De");

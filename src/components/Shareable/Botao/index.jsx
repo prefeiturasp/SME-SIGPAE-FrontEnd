@@ -1,8 +1,29 @@
-import PropTypes from "prop-types";
 import React, { useState } from "react";
 import { Tooltip } from "antd";
 import "./style.scss";
 
+/**
+ * @typedef {Object} BotaoProps
+ * @property {string} [className]
+ * @property {boolean} [disabled]
+ * @property {Function} [onClick]
+ * @property {string} [icon]
+ * @property {string} [iconPosition]
+ * @property {string} [iconId]
+ * @property {string} [style]
+ * @property {(string | React.ReactElement)} [texto]
+ * @property {string} [titulo]
+ * @property {string} [type]
+ * @property {boolean} [exibirTooltip]
+ * @property {string} [tooltipTitulo]
+ * @property {string} [classTooltip]
+ * @property {string} [dataTestId]
+ * @property {string} [tooltipExterno]
+ */
+
+/**
+ * @param {BotaoProps} props
+ */
 export const Botao = (props) => {
   const {
     accept,
@@ -77,24 +98,6 @@ export const Botao = (props) => {
       )}
     </button>
   );
-};
-
-Botao.propTypes = {
-  className: PropTypes.string,
-  disabled: PropTypes.bool,
-  onClick: PropTypes.func,
-  icon: PropTypes.string,
-  iconPosition: PropTypes.string,
-  iconId: PropTypes.string,
-  style: PropTypes.string,
-  texto: PropTypes.oneOfType([PropTypes.string, PropTypes.element]),
-  titulo: PropTypes.string,
-  type: PropTypes.string,
-  exibirTooltip: PropTypes.bool,
-  tooltipTitulo: PropTypes.string,
-  classTooltip: PropTypes.string,
-  dataTestId: PropTypes.string,
-  tooltipExterno: PropTypes.string,
 };
 
 export default Botao;

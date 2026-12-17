@@ -1,8 +1,19 @@
 import React from "react";
-import PropTypes from "prop-types";
 import { retornaTituloCardPendencias } from "./helper";
 import "./style.scss";
 
+/**
+ * @typedef {Object} CardPendenciaProps
+ * @property {string} [cardTitle]
+ * @property {number} [totalOfOrders]
+ * @property {number} [priorityOrders]
+ * @property {number} [onLimitOrders]
+ * @property {number} [regularOrders]
+ */
+
+/**
+ * @param {CardPendenciaProps} props
+ */
 export const CardPendencia = (props) => {
   const {
     cardTitle,
@@ -70,14 +81,6 @@ export const CardPendencia = (props) => {
       </div>
     </div>
   );
-};
-
-CardPendencia.propTypes = {
-  cardTitle: PropTypes.string,
-  totalOfOrders: PropTypes.number,
-  priorityOrders: PropTypes.number,
-  onLimitOrders: PropTypes.number,
-  regularOrders: PropTypes.number,
 };
 
 export default CardPendencia;

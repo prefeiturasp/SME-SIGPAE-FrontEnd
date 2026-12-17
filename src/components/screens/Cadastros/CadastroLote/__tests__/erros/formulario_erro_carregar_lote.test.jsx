@@ -6,7 +6,6 @@ import { MeusDadosContext } from "src/context/MeusDadosContext";
 import Container from "../../Container";
 import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { Provider } from "react-redux";
 import { mockTiposGestao } from "src/mocks/lote.service/mockTiposGestao";
 import { mockDiretoriasRegionaisSimplissima } from "src/mocks/lote.service/mockDiretoriasRegionaisSimplissima";
@@ -31,16 +30,16 @@ describe("Verifica comportamento do campo dos multi selects no formulário de da
         json: () => mockLotesCadastrados,
         ok: false,
         status: HTTP_STATUS.NOT_FOUND,
-      })
+      }),
     );
 
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     const rootReducer = combineReducers({
-      loteForm: formReducer,
+      loteForm: (state = {}) => state,
     });
     const store = createStore(rootReducer, {});
 
@@ -74,7 +73,7 @@ describe("Verifica comportamento do campo dos multi selects no formulário de da
               />
             </MeusDadosContext.Provider>
           </MemoryRouter>
-        </Provider>
+        </Provider>,
       );
     });
   });

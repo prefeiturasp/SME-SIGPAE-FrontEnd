@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { CentralDeDownloadContext } from "src/context/CentralDeDownloads";
 import * as utilities from "src/helpers/utilities";
 import * as logisticaService from "src/services/logistica.service";
@@ -48,7 +47,7 @@ const mockSolicitacoes = [
   },
 ];
 
-const rootReducer = combineReducers({ entregasDilog: formReducer });
+const rootReducer = combineReducers({ entregasDilog: (state = {}) => state });
 const store = createStore(rootReducer, {});
 
 const mockCentralDownload = {

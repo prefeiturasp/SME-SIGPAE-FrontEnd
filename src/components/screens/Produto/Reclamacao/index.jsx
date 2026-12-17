@@ -34,7 +34,7 @@ class ReclamacaoProduto extends Component {
     };
     this.TAMANHO_PAGINA = 10;
   }
-  UNSAFE_componentWillMount() {
+  componentDidMount() {
     const { navigationType, reset } = this.props;
     if (navigationType === "PUSH") {
       reset();
@@ -107,7 +107,7 @@ class ReclamacaoProduto extends Component {
         this.setConsultaEfetuada(true);
         this.atualizaListaProdutos(formValues);
       }
-    } catch (e) {
+    } catch {
       this.setState({ error: "Erro ao consultar a lista de produtos." });
     }
   };
@@ -200,9 +200,9 @@ const mapDispatchToProps = (dispatch) =>
       setProdutosCount,
       reset,
     },
-    dispatch
+    dispatch,
   );
 
 export default withNavigationType(
-  connect(mapStateToProps, mapDispatchToProps)(ReclamacaoProduto)
+  connect(mapStateToProps, mapDispatchToProps)(ReclamacaoProduto),
 );

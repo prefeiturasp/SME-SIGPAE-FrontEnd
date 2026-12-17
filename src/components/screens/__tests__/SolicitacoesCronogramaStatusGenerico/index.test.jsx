@@ -313,12 +313,11 @@ describe("SolicitacoesCronogramaStatusGenerico", () => {
 
     await waitFor(() => {
       expect(getSolicitacoes).toHaveBeenCalledTimes(2);
+      expect(screen.getByTestId("paginacao")).toHaveAttribute(
+        "data-current",
+        "2",
+      );
     });
-
-    expect(screen.getByTestId("paginacao")).toHaveAttribute(
-      "data-current",
-      "2",
-    );
   });
 
   test("Deve exibir mensagem de erro quando a busca de solicitações falhar", async () => {
