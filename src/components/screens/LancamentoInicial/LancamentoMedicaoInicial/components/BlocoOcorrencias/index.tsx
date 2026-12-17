@@ -27,6 +27,7 @@ import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacao
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import InputFile from "src/components/Shareable/Input/InputFile";
 import { ArquivoFormInterface } from "src/interfaces/imr.interface";
+import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
 
 const EXIBIR_REGISTRO_OCORRENCIAS = !ENVIRONMENT.includes("production");
 
@@ -187,6 +188,16 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     });
   }, [solicitacaoMedicaoInicialUuid]);
 
+  const baixarArquivo = async (
+    arquivo: ArquivoFormInterface,
+  ): Promise<void> => {
+    try {
+      await baixarAnexoOcorrencia(arquivo);
+    } catch {
+      toastError("Não foi possível baixar o arquivo. Tente novamente.");
+    }
+  };
+
   const obterExtensao = (nome: string): string => {
     return nome.split(".").pop()?.toLowerCase() || "";
   };
@@ -319,6 +330,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
               comOcorrencias === "true" ? arquivosExibidos : []
             }
             setFiles={atualizarArquivos}
+            onAbrirArquivo={baixarArquivo}
             removeFile={removerArquivo}
             permiteExcluir={permiteEditar && comOcorrencias === "true"}
             concatenarNovosArquivos={true}

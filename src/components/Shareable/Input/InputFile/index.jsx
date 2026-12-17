@@ -190,6 +190,7 @@ const InputFile = forwardRef((props, ref) => {
     customHelpTextClassName,
     disabled,
     permiteExcluir = true,
+    onAbrirArquivo = openFile,
     helpText,
     icone,
     input,
@@ -267,11 +268,11 @@ const InputFile = forwardRef((props, ref) => {
               <div className="file-name-container">
                 <i className="fas fa-paperclip" />
                 <span
-                  onClick={() => openFile(file)}
+                  onClick={() => onAbrirArquivo(file)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      openFile(file);
+                      onAbrirArquivo(file);
                     }
                   }}
                   role="button"
@@ -342,6 +343,7 @@ InputFile.propTypes = {
   concatenarNovosArquivos: PropTypes.bool,
   disabled: PropTypes.bool,
   permiteExcluir: PropTypes.bool,
+  onAbrirArquivo: PropTypes.func,
   esconderAsterisco: PropTypes.bool,
   helpText: PropTypes.string,
   input: PropTypes.object,
