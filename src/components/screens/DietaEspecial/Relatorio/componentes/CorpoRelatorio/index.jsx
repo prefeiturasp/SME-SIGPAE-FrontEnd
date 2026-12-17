@@ -468,6 +468,8 @@ const CorpoRelatorio = ({
           <FluxoDeStatusDieta
             logs={dietaEspecial.logs}
             eh_importado={dietaEspecial.eh_importado}
+            dieta_origem={dietaEspecial.dieta_origem}
+            nome_escola_dieta_origem={dietaEspecial.nome_escola_dieta_origem}
           />
           <hr />
           <DadosEscolaSolicitante />
