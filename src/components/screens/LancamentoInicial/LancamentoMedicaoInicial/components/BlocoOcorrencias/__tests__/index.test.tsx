@@ -264,6 +264,154 @@ describe("BlocoOcorrencias", () => {
     });
   });
 
+  describe("bloqueio após o envio", () => {
+    const anexosSalvos = [
+      {
+        nome: "ocorrencias.pdf",
+        arquivo_url: "http://localhost:8000/media/ocorrencias.pdf",
+      },
+      {
+        nome: "ocorrencias.xlsx",
+        arquivo_url: "http://localhost:8000/media/ocorrencias.xlsx",
+      },
+    ];
+
+    const renderizarBloqueio = (
+      statusSolicitacao: string,
+      arquivos: ArquivoFormInterface[] = [],
+    ) => {
+      const propriedades = {
+        comOcorrencias: "true",
+        setComOcorrencias: jest.fn(),
+        errosAoSalvar: [],
+        setErrosAoSalvar: jest.fn(),
+        ano: "2026",
+        mes: "09",
+        escolaSimples,
+        logsOcorrencia:
+          statusSolicitacao === "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
+            ? []
+            : [{ anexos: anexosSalvos }],
+        arquivos,
+        setArquivos: jest.fn(),
+        statusSolicitacao,
+        solicitacaoMedicaoInicialUuid: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      };
+
+      const resultado = render(
+        <MemoryRouter>
+          <BlocoOcorrencias {...propriedades} />
+        </MemoryRouter>,
+      );
+
+      return { ...resultado, propriedades };
+    };
+
+    it.each([
+      "MEDICAO_ENVIADA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PARA_CODAE",
+    ])("desabilita a avaliação e os botões no status %s", async (status) => {
+      renderizarBloqueio(status);
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("radio", {
+          name: "Serviço prestado sem ocorrências",
+        }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByTestId("input-anexar-arquivos-ocorrencias"),
+      ).toBeDisabled();
+    });
+
+    it("mantém os anexos salvos para consulta sem mostrar a exclusão", async () => {
+      renderizarBloqueio("MEDICAO_ENVIADA_PELA_UE");
+
+      expect(
+        await screen.findByRole("button", {
+          name: "Abrir anexo ocorrencias.pdf",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", {
+          name: "Abrir anexo ocorrencias.xlsx",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: /Remover anexo/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("delete-file-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("delete-file-1")).not.toBeInTheDocument();
+    });
+
+    it("bloqueia a edição e remove o X ao mudar de preenchimento para enviada", async () => {
+      const arquivos: ArquivoFormInterface[] = [
+        {
+          nome: "ocorrencias.pdf",
+          base64: "data:application/pdf;base64,JVBERi0xLjQKJSVFT0Y=",
+        },
+      ];
+      const { rerender, propriedades } = renderizarBloqueio(
+        "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
+        arquivos,
+      );
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Remover anexo ocorrencias.pdf" }),
+      ).toBeVisible();
+
+      rerender(
+        <MemoryRouter>
+          <BlocoOcorrencias
+            {...propriedades}
+            statusSolicitacao="MEDICAO_ENVIADA_PELA_UE"
+            logsOcorrencia={[{ anexos: anexosSalvos }]}
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: /Remover anexo/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Abrir anexo ocorrencias.pdf" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Abrir anexo ocorrencias.xlsx" }),
+      ).toBeVisible();
+      expect(propriedades.setArquivos).not.toHaveBeenCalled();
+    });
+  });
+
   it("seleciona 'Com ocorrências' quando com_ocorrencias é true", () => {
     renderizar("true");
 
