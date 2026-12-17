@@ -18,28 +18,20 @@ import {
   salvarHorariosAlimentacao,
 } from "src/services/cadastroTipoAlimentacao.service";
 
-jest.mock("redux-form", () => {
+jest.mock("src/components/Shareable/Input/InputHorario", () => {
   const React = require("react");
 
   return {
-    reduxForm: () => (Componente) => (props) =>
-      React.createElement(Componente, {
-        ...props,
-        handleSubmit: (funcao) => (evento) => {
-          evento.preventDefault();
-          return funcao();
-        },
-      }),
-    Field: ({ name, placeholder, onChange, disabled, horaAtual }) =>
+    InputHorario: ({ input, placeholder, disabled, horaAtual }) =>
       React.createElement(
         "button",
         {
           type: "button",
-          "data-testid": name,
+          "data-testid": input?.name,
           "data-horario": horaAtual,
           disabled,
           onClick: () =>
-            onChange({
+            input?.onChange({
               format: () =>
                 placeholder === "Hora Inicial" ? "08:00" : "10:00",
             }),

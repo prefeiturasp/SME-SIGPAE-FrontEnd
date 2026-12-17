@@ -1,7 +1,5 @@
 import moment from "moment";
 import { Component } from "react";
-import { connect } from "react-redux";
-import { formValueSelector, reduxForm } from "redux-form";
 import {
   getDadosAlunoNaoMatriculadoDetalhesDieta,
   getDietasEspeciaisVigentesDeUmAluno,
@@ -86,11 +84,13 @@ class solicitacaoDietaEspecial extends Component {
   render() {
     const { nomeAluno, eolAluno, escolaAtual, dreAtual, solicitacoesVigentes } =
       this.state;
-    const { handleSubmit } = this.props;
     return (
       <div className="card">
         <div className="card-body">
-          <form className="special-diet" onSubmit={handleSubmit}>
+          <form
+            className="special-diet"
+            onSubmit={(event) => event.preventDefault()}
+          >
             <div>
               <table className="tabela-informacoes-aluno">
                 <tr>
@@ -124,23 +124,4 @@ class solicitacaoDietaEspecial extends Component {
   }
 }
 
-const componentNameForm = reduxForm({
-  form: "solicitacaoDietaEspecial",
-  validate: ({ nome, data_nascimento }) => {
-    const errors = {};
-    if (nome === undefined && data_nascimento === undefined) {
-      errors.codigo_eol =
-        "É necessário preencher este campo com um código EOL válido";
-    }
-    return errors;
-  },
-})(solicitacaoDietaEspecial);
-
-const selector = formValueSelector("solicitacaoDietaEspecial");
-const mapStateToProps = (state) => {
-  return {
-    files: selector(state, "files"),
-  };
-};
-
-export default connect(mapStateToProps)(componentNameForm);
+export default solicitacaoDietaEspecial;

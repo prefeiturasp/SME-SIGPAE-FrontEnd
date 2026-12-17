@@ -1,5 +1,5 @@
 import React from "react";
-import { Field, reduxForm } from "redux-form";
+import { Field } from "react-final-form";
 import { Select } from "antd";
 import { ASelect } from "src/components/Shareable/MakeField";
 import { required, maxLengthProduto } from "src/helpers/fieldValidators";
@@ -310,20 +310,25 @@ class WizardFormPrimeiraPagina extends React.Component {
             <label className="label-formulario-produto">
               <nav>*</nav>Nome do produto
             </label>
-            <Field
-              component={ASelect}
-              onBlur={(e) => {
-                e.preventDefault();
-              }}
-              className={"select-form-produto"}
-              showSearch
-              name="nome"
-              onSelect={this.addNome}
-              validate={required}
-              disabled={desabilitarNomeDoProdutoField || ehUsuarioEmpresa}
-              dataTestId="select-nome-produto"
-            >
-              {nomeDeProdutosEditalArray}
+            <Field name="nome" validate={required}>
+              {({ input, meta }) => (
+                <ASelect
+                  input={{
+                    ...input,
+                    onBlur: (e) => {
+                      e.preventDefault();
+                    },
+                  }}
+                  meta={meta}
+                  className={"select-form-produto"}
+                  showSearch
+                  onSelect={this.addNome}
+                  disabled={desabilitarNomeDoProdutoField || ehUsuarioEmpresa}
+                  dataTestId="select-nome-produto"
+                >
+                  {nomeDeProdutosEditalArray}
+                </ASelect>
+              )}
             </Field>
           </div>
 
@@ -332,52 +337,62 @@ class WizardFormPrimeiraPagina extends React.Component {
               <label className="label-formulario-produto">
                 <nav>*</nav>Marca do produto
               </label>
-              <Field
-                component={ASelect}
-                onBlur={(e) => {
-                  e.preventDefault();
-                }}
-                disabled={produto || ehUsuarioEmpresa}
-                className={"select-form-produto"}
-                showSearch
-                name="marca"
-                filterOption={(inputValue, option) => {
-                  return option.props.children
-                    .toString()
-                    .toLowerCase()
-                    .includes(inputValue.toLowerCase());
-                }}
-                onSelect={this.addMarca}
-                validate={required}
-                dataTestId="select-marca-produto"
-              >
-                {marcasArray}
+              <Field name="marca" validate={required}>
+                {({ input, meta }) => (
+                  <ASelect
+                    input={{
+                      ...input,
+                      onBlur: (e) => {
+                        e.preventDefault();
+                      },
+                    }}
+                    meta={meta}
+                    disabled={produto || ehUsuarioEmpresa}
+                    className={"select-form-produto"}
+                    showSearch
+                    filterOption={(inputValue, option) => {
+                      return option.props.children
+                        .toString()
+                        .toLowerCase()
+                        .includes(inputValue.toLowerCase());
+                    }}
+                    onSelect={this.addMarca}
+                    dataTestId="select-marca-produto"
+                  >
+                    {marcasArray}
+                  </ASelect>
+                )}
               </Field>
             </div>
             <div className="">
               <label className="label-formulario-produto">
                 <nav>*</nav>Nome do fabricante
               </label>
-              <Field
-                component={ASelect}
-                onBlur={(e) => {
-                  e.preventDefault();
-                }}
-                className={"select-form-produto"}
-                showSearch
-                name="fabricante"
-                filterOption={(inputValue, option) => {
-                  return option.props.children
-                    .toString()
-                    .toLowerCase()
-                    .includes(inputValue.toLowerCase());
-                }}
-                onSelect={this.addFabricante}
-                validate={required}
-                disabled={produto || ehUsuarioEmpresa}
-                dataTestId="select-fabricante-produto"
-              >
-                {fabricantesArray}
+              <Field name="fabricante" validate={required}>
+                {({ input, meta }) => (
+                  <ASelect
+                    input={{
+                      ...input,
+                      onBlur: (e) => {
+                        e.preventDefault();
+                      },
+                    }}
+                    meta={meta}
+                    className={"select-form-produto"}
+                    showSearch
+                    filterOption={(inputValue, option) => {
+                      return option.props.children
+                        .toString()
+                        .toLowerCase()
+                        .includes(inputValue.toLowerCase());
+                    }}
+                    onSelect={this.addFabricante}
+                    disabled={produto || ehUsuarioEmpresa}
+                    dataTestId="select-fabricante-produto"
+                  >
+                    {fabricantesArray}
+                  </ASelect>
+                )}
               </Field>
             </div>
             {!produto && (
@@ -445,7 +460,7 @@ class WizardFormPrimeiraPagina extends React.Component {
               label="Nome dos componentes do produto"
               name="componentes"
               type="text"
-              validate={[maxLength5000]}
+              validate={maxLength5000}
               maxLength={5001}
               disabled={ehUsuarioEmpresa}
               required
@@ -587,8 +602,4 @@ class WizardFormPrimeiraPagina extends React.Component {
   }
 }
 
-export default reduxForm({
-  form: "atualizacaoProduto",
-  destroyOnUnmount: false,
-  forceUnregisterOnUnmount: true,
-})(WizardFormPrimeiraPagina);
+export default WizardFormPrimeiraPagina;

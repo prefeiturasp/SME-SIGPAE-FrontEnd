@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { Select as SelectAntd, Spin } from "antd";
 import { ASelect } from "src/components/Shareable/MakeField";
 import { FiltroEnum, TIPODECARD, TIPO_SOLICITACAO } from "src/constants/shared";
@@ -20,6 +19,15 @@ import { dreListarSolicitacoesDeAlteracaoDeCardapio } from "src/services/alterac
 import { getLotesSimples } from "src/services/lote.service";
 import { CardPendenteAcao } from "../../components/CardPendenteAcao";
 
+/**
+ * @typedef {Object} PainelPedidosProps
+ * @property {Object} [filtrosProps]
+ * @property {string} [filtrosProps.lote]
+ */
+
+/**
+ * @param {PainelPedidosProps} props
+ */
 export const PainelPedidos = ({ ...props }) => {
   const [pedidosPrioritarios, setPedidosPrioritarios] = useState();
   const [pedidosNoPrazoLimite, setPedidosNoPrazoLimite] = useState();
@@ -218,10 +226,4 @@ export const PainelPedidos = ({ ...props }) => {
       )}
     </div>
   );
-};
-
-PainelPedidos.propTypes = {
-  filtrosProps: PropTypes.shape({
-    lote: PropTypes.string,
-  }),
 };

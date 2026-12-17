@@ -1,4 +1,3 @@
-import { createTextMask } from "redux-form-input-masks";
 import { getEnderecoPorCEP } from "src/services/cep.service";
 import HTTP_STATUS from "http-status-codes";
 import { removeCaracteresEspeciais } from "src/helpers/utilities";
@@ -15,30 +14,6 @@ export function transformaObjetos(objetos) {
   });
   return lista;
 }
-
-export const fieldCnpj = createTextMask({
-  pattern: "XX.XXX.XXX/XXXX-99",
-  maskDefinitions: { X: { regExp: /[A-Za-z0-9]/ } },
-  allowEmpty: false,
-  guide: false,
-});
-
-export const fieldCpf = createTextMask({
-  pattern: "999.999.999-99",
-  allowEmpty: false,
-  guide: false,
-});
-
-export const fieldCep = createTextMask({
-  pattern: "99999-999",
-  allowEmpty: false,
-  guide: false,
-});
-
-export const fieldTel = createTextMask({
-  pattern: "99 9999-9999",
-  guide: false,
-});
 
 const retornaNutricionistas = (nutricionistas) => {
   const listaNutricionistas = nutricionistas.map((nutri) => {

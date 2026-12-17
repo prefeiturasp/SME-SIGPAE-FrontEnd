@@ -1,4 +1,9 @@
-import { SubmissionError } from "redux-form";
+class SubmissionError extends Error {
+  constructor(errors) {
+    super(errors?._error || "Submission failed!");
+    this.errors = errors;
+  }
+}
 
 //TODO: colocar validadores asyncronos com request no backend?
 

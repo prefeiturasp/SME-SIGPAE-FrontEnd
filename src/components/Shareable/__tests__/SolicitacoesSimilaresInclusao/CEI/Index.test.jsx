@@ -175,7 +175,7 @@ describe("SolicitacoesSimilaresInclusaoCEI", () => {
       expect.objectContaining({
         inclusaoDeAlimentacao: solicitacaoComPeriodo,
       }),
-      {},
+      undefined,
     );
   });
 

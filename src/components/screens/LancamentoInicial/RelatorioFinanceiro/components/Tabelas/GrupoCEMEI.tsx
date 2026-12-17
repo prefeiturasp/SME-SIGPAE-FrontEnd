@@ -67,9 +67,9 @@ export default ({
   );
 
   const calcularConsolidado = (
-    refAlimentacao: React.RefObject<TabelaAlimentacaoHandle>,
-    refDietaA: React.RefObject<TabelaDietasHandle>,
-    refDietaB: React.RefObject<TabelaDietasHandle>,
+    refAlimentacao: React.RefObject<TabelaAlimentacaoHandle | null>,
+    refDietaA: React.RefObject<TabelaDietasHandle | null>,
+    refDietaB: React.RefObject<TabelaDietasHandle | null>,
   ) => {
     const alimentacao = refAlimentacao.current?.getTotais();
     const dietaA = refDietaA.current?.getTotais();

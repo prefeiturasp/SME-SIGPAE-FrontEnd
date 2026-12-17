@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import Filtros from "src/components/screens/Logistica/GestaoRequisicaoEntrega/components/Filtros";
 
 jest.mock("src/services/logistica.service", () => ({
@@ -13,7 +13,7 @@ jest.mock("src/services/logistica.service", () => ({
       data: {
         results: [{ nome_unidade: "EMEF TESTE" }],
       },
-    })
+    }),
   ),
 }));
 
@@ -34,7 +34,7 @@ const renderComponent = (props = {}) => {
           inicioResultado={React.createRef()}
         />
       </MemoryRouter>
-    </Provider>
+    </Provider>,
   );
 };
 
@@ -92,7 +92,7 @@ describe("Filtros - Todos os campos", () => {
           codigo_unidade: "7377",
           nome_unidade: "CEI DIRET ROBERTO ARANTES LANHOSO",
           status: "DILOG_ENVIA",
-        })
+        }),
       );
     });
   });
@@ -136,11 +136,11 @@ describe("Filtros - Todos os campos", () => {
 
     await waitFor(() => {
       expect(
-        screen.getByPlaceholderText("Digite o Nº da Requisição").value
+        screen.getByPlaceholderText("Digite o Nº da Requisição").value,
       ).toBe("");
       expect(screen.getByPlaceholderText("Digite o Nº da Guia").value).toBe("");
       expect(
-        screen.getByPlaceholderText("Digite o Nome do Produto").value
+        screen.getByPlaceholderText("Digite o Nome do Produto").value,
       ).toBe("");
       expect(screen.getByPlaceholderText("De").value).toBe("");
       expect(screen.getByPlaceholderText("Até").value).toBe("");

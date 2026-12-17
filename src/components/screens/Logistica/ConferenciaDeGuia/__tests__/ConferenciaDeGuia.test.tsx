@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import * as toastDialogs from "src/components/Shareable/Toast/dialogs";
 import * as logisticaService from "src/services/logistica.service";
 import ConferenciaGuia from "..";
@@ -16,7 +15,7 @@ import ConferenciaGuia from "..";
 jest.mock("src/services/logistica.service");
 jest.mock("src/components/Shareable/Toast/dialogs");
 
-const rootReducer = combineReducers({ form: formReducer });
+const rootReducer = combineReducers({ form: (state = {}) => state });
 const store = createStore(rootReducer);
 
 const mockAlimentos = [

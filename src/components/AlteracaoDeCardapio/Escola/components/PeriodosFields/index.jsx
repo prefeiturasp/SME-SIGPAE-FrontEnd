@@ -13,7 +13,6 @@ import {
   formatarParaMultiselect,
   usuarioEhEscolaSemAlunosRegulares,
 } from "src/helpers/utilities";
-import PropTypes from "prop-types";
 import { Field } from "react-final-form";
 import { FieldArray } from "react-final-form-arrays";
 import { agruparRefeicaoESobremesa } from "../../helper";
@@ -21,6 +20,19 @@ import { agruparRefeicaoESobremesa } from "../../helper";
 const paraValoresSelecionados = (values_) =>
   values_.map((value_) => value_.value);
 
+/**
+ * @typedef {Object} PeriodosFieldsProps
+ * @property {Function} ehMotivoPorNome
+ * @property {Array<{ nome: string, maximo_alunos?: number, tipos_alimentacao: Array<{ nome: string, uuid: string }> }>} periodos
+ * @property {Object} form
+ * @property {Function} form.change
+ * @property {Object} values
+ * @property {Array<{ check?: boolean, tipos_alimentacao_de?: (string | Array<string>) }>} values.substituicoes
+ */
+
+/**
+ * @param {PeriodosFieldsProps} props
+ */
 export const PeriodosFields = ({ ...props }) => {
   const { ehMotivoPorNome, periodos, form, values } = props;
 
@@ -233,34 +245,4 @@ export const PeriodosFields = ({ ...props }) => {
       </FieldArray>
     </section>
   );
-};
-
-PeriodosFields.propTypes = {
-  ehMotivoPorNome: PropTypes.func.isRequired,
-  periodos: PropTypes.arrayOf(
-    PropTypes.shape({
-      nome: PropTypes.string.isRequired,
-      maximo_alunos: PropTypes.number,
-      tipos_alimentacao: PropTypes.arrayOf(
-        PropTypes.shape({
-          nome: PropTypes.string.isRequired,
-          uuid: PropTypes.string.isRequired,
-        }),
-      ).isRequired,
-    }),
-  ).isRequired,
-  form: PropTypes.shape({
-    change: PropTypes.func.isRequired,
-  }).isRequired,
-  values: PropTypes.shape({
-    substituicoes: PropTypes.arrayOf(
-      PropTypes.shape({
-        check: PropTypes.bool,
-        tipos_alimentacao_de: PropTypes.oneOfType([
-          PropTypes.string,
-          PropTypes.arrayOf(PropTypes.string),
-        ]),
-      }),
-    ).isRequired,
-  }).isRequired,
 };

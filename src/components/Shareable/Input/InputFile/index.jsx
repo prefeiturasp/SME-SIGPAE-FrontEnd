@@ -5,7 +5,6 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
-import PropTypes from "prop-types";
 import { InputErroMensagem } from "../InputErroMensagem";
 import { HelpText } from "../../../Shareable/HelpText";
 import "./style.scss";
@@ -92,6 +91,34 @@ const validarArquivoGenerico = (
   return true;
 };
 
+/**
+ * @typedef {Object} InputFileProps
+ * @property {string} [accept]
+ * @property {boolean} [alignLeft]
+ * @property {string} [className]
+ * @property {string} [customHelpTextClassName]
+ * @property {boolean} [concatenarNovosArquivos]
+ * @property {number} [quantidadeMaximaArquivos]
+ * @property {boolean} [permiteExcluir]
+ * @property {Function} [onAbrirArquivo]
+ * @property {boolean} [disabled]
+ * @property {boolean} [esconderAsterisco]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {string} [labelClassName]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {string} [nomeNovoArquivo]
+ * @property {string} [placeholder]
+ * @property {boolean} [required]
+ * @property {string} [type]
+ * @property {Object} [validationFile]
+ */
+
+/**
+ * @param {InputFileProps} props
+ */
 const InputFile = forwardRef((props, ref) => {
   const [files, setFiles] = useState(props.arquivosPreCarregados || []);
 
@@ -198,23 +225,23 @@ const InputFile = forwardRef((props, ref) => {
   };
 
   const {
-    accept,
+    accept = "",
     alignLeft,
-    className,
-    customHelpTextClassName,
-    disabled,
+    className = "",
+    customHelpTextClassName = "",
+    disabled = false,
     permiteExcluir = true,
     onAbrirArquivo = openFile,
-    helpText,
+    helpText = "",
     icone,
-    input,
-    meta,
-    name,
-    required,
+    input = {},
+    meta = {},
+    name = "",
+    required = false,
     title,
     texto,
     ehPlanilhaMedicaoInicial,
-    validationFile,
+    validationFile = { touched: false },
     dataTestId,
   } = props;
 
@@ -348,30 +375,6 @@ const InputFile = forwardRef((props, ref) => {
     </>
   );
 });
-
-InputFile.propTypes = {
-  accept: PropTypes.string,
-  alignLeft: PropTypes.bool,
-  className: PropTypes.string,
-  customHelpTextClassName: PropTypes.string,
-  concatenarNovosArquivos: PropTypes.bool,
-  quantidadeMaximaArquivos: PropTypes.number,
-  disabled: PropTypes.bool,
-  permiteExcluir: PropTypes.bool,
-  onAbrirArquivo: PropTypes.func,
-  esconderAsterisco: PropTypes.bool,
-  helpText: PropTypes.string,
-  input: PropTypes.object,
-  label: PropTypes.string,
-  labelClassName: PropTypes.string,
-  meta: PropTypes.object,
-  name: PropTypes.string,
-  nomeNovoArquivo: PropTypes.string,
-  placeholder: PropTypes.string,
-  required: PropTypes.bool,
-  type: PropTypes.string,
-  validationFile: PropTypes.object,
-};
 
 InputFile.defaultProps = {
   accept: "",

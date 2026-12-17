@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import { Collapse } from "react-collapse";
 import "./style.scss";
 import { ToggleExpandir } from "../../../Shareable/ToggleExpandir";

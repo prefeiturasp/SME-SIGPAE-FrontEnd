@@ -7,7 +7,7 @@ import { loadLote } from "../../../../reducers/lote.reducer";
 import { Select } from "../../../Shareable/Select";
 import { InputText } from "../../../Shareable/Input/InputText";
 import { Link, Navigate } from "react-router-dom";
-import { Field, formValueSelector, reduxForm } from "redux-form";
+import { Field, Form } from "react-final-form";
 import StatefulMultiSelect from "src/components/Shareable/MultiSelect/StatefulMultiSelect";
 import { ModalCadastroLote } from "./components/ModalCadastroLote";
 import {
@@ -44,6 +44,7 @@ class CadastroLote extends Component {
       deactivate: true,
       escolasParaEdicaoCarregadas: false,
     };
+    this.formApi = null;
     this.exibirModal = this.exibirModal.bind(this);
     this.fecharModal = this.fecharModal.bind(this);
     this.excluirLote = this.excluirLote.bind(this);
@@ -59,9 +60,13 @@ class CadastroLote extends Component {
       tiposGestao,
       subprefeituras,
       location,
-      diretoria_regional,
+      initialValues,
       getEscolasPorDre,
     } = this.props;
+    const diretoria_regional =
+      this.formApi?.getState()?.values?.diretoria_regional ||
+      initialValues?.diretoria_regional;
+
     if (
       !!lotes &&
       !!diretoriasRegionais &&
@@ -97,7 +102,7 @@ class CadastroLote extends Component {
     if (uuid && !loading && !loteCarregado) {
       getLote(uuid).then((response) => {
         if (response.status !== HTTP_STATUS.NOT_FOUND) {
-          this.props.reset("loteForm");
+          this.formApi?.reset();
           let subprefeiturasSelecionadasNomes = [];
           response.data.subprefeituras.forEach((subprefeitura) => {
             subprefeiturasSelecionadasNomes.push(subprefeitura.nome);
@@ -187,7 +192,7 @@ class CadastroLote extends Component {
       (diretoria_regional) => diretoria_regional.uuid === value,
     );
     this.setState({
-      diretoria_regional: diretoriasRegionais[indice].nome,
+      diretoria_regional: diretoriasRegionais[indice]?.nome,
       carregandoEscolas: true,
     });
     await getEscolasPorDre(value);
@@ -214,7 +219,7 @@ class CadastroLote extends Component {
     const indice = tiposGestao.findIndex(
       (tipo_gestao) => tipo_gestao.uuid === value,
     );
-    this.setState({ tipo_gestao: tiposGestao[indice].nome });
+    this.setState({ tipo_gestao: tiposGestao[indice]?.nome });
   }
 
   onEscolasSelected(values) {
@@ -227,10 +232,10 @@ class CadastroLote extends Component {
     this.setState({ escolasSelecionadas: values, escolasSelecionadasNomes });
   }
 
-  resetForm() {
+  resetForm(form = this.formApi) {
     ["nome", "iniciais", "diretoria_regional", "tipo_gestao"].forEach(
       (element) => {
-        this.props.change(element, "");
+        form?.change(element, "");
       },
     );
     this.setState({
@@ -241,11 +246,11 @@ class CadastroLote extends Component {
     });
   }
 
-  onSubmit(values) {
+  onSubmit(values, formValues = {}) {
     values.escolas = this.state.escolasSelecionadas;
     values.subprefeituras = this.state.subprefeiturasSelecionadas;
-    values.diretoria_regional = this.props.diretoria_regional;
-    values.tipo_gestao = this.props.tipo_gestao;
+    values.diretoria_regional = formValues.diretoria_regional;
+    values.tipo_gestao = formValues.tipo_gestao;
     if (!this.state.uuid) {
       criarLote(JSON.stringify(values)).then(
         (res) => {
@@ -285,13 +290,11 @@ class CadastroLote extends Component {
 
   render() {
     const {
-      handleSubmit,
       diretoriasRegionais,
       escolas,
       tiposGestao,
       subprefeituras,
-      nome,
-      iniciais,
+      initialValues,
     } = this.props;
     const {
       escolasSelecionadas,
@@ -304,227 +307,248 @@ class CadastroLote extends Component {
       uuid,
       deactivate,
     } = this.state;
+
     return (
-      <div className="cadastro pt-3">
-        {this.renderRedirect()}
-        <ModalCadastroLote
-          closeModal={this.fecharModal}
-          showModal={exibirModal}
-          diretoria_regional={diretoria_regional}
-          subprefeituras={subprefeiturasSelecionadasNomes}
-          nome={nome}
-          atualizando={uuid !== null}
-          iniciais={iniciais}
-          tipo_gestao={tipo_gestao}
-          escolasSelecionadas={escolasSelecionadasNomes}
-          onSubmit={this.onSubmit}
-        />
-        <form onSubmit={handleSubmit}>
-          <div className="card">
-            <div className="card-body">
-              <div className="card-title fw-bold">Dados do Lote</div>
-              <div className="row pt-3">
-                {!deactivate && (
-                  <div className="col-12">
-                    <Link
-                      to={`/${CONFIGURACOES}/${CADASTROS}/${LOTES_CADASTRADOS}`}
-                    >
-                      <Botao
-                        texto="Consulta de lotes cadastrados"
-                        style={BUTTON_STYLE.GREEN_OUTLINE}
-                      />
-                    </Link>
-                  </div>
-                )}
-              </div>
-              <div className="row pt-3">
-                <div className="col-8">
-                  <Field
-                    dataTestId="diretoria-regional-select"
-                    label="DRE"
-                    component={Select}
-                    name="diretoria_regional"
-                    onChange={(event) =>
-                      this.onDiretoriaRegionalSelected(event.target.value)
-                    }
-                    disabled={deactivate}
-                    options={diretoriasRegionais}
-                    required
-                    validate={required}
-                  />
-                </div>
-              </div>
-              <div className="row pt-3">
-                {!deactivate && (
-                  <div className="col-8">
-                    <label className="label fw-normal pb-3">
-                      Subprefeitura
-                    </label>
-                    {subprefeituras.length ? (
-                      <Field
-                        component={StatefulMultiSelect}
-                        name="subprefeituras"
-                        selected={subprefeiturasSelecionadas}
-                        options={subprefeituras}
-                        valueRenderer={(selected, options) =>
-                          renderizarLabelSubprefeitura(selected, options)
-                        }
-                        onSelectedChanged={(value) =>
-                          this.onSubprefeiturasSelected(value)
-                        }
-                        overrideStrings={{
-                          search: "Busca",
-                          selectSomeItems: "Selecione",
-                          allItemsAreSelected:
-                            "Todos os itens estão selecionados",
-                          selectAll: "Todos",
-                        }}
-                      />
-                    ) : (
-                      <div className="col-12">Carregando subprefeituras..</div>
-                    )}
-                  </div>
-                )}
-              </div>
-              <div className="row pt-3">
-                <div className="col-4">
-                  <Field
-                    dataTestId="iniciais-dre-input"
-                    component={InputText}
-                    label="Nome do Lote (Iniciais da DRE)"
-                    className="form-control"
-                    name="iniciais"
-                    required
-                    validate={required}
-                    disabled={deactivate}
-                    maxlength={"10"}
-                  />
-                </div>
-                <div className="col-4">
-                  <Field
-                    dataTestId="numero-lote-input"
-                    component={InputText}
-                    label="Nº do Lote"
-                    className="form-control"
-                    name="nome"
-                    required
-                    disabled={deactivate}
-                    validate={required}
-                  />
-                </div>
-                <div className="col-4">
-                  <Field
-                    dataTestId="tipo-gestao-select"
-                    component={Select}
-                    label="Tipo de Gestão"
-                    name="tipo_gestao"
-                    onChange={(event) =>
-                      this.onTipoGestaoSelected(event.target.value)
-                    }
-                    disabled={deactivate}
-                    options={tiposGestao}
-                    required
-                    validate={required}
-                  />
-                </div>
-              </div>
-              <div className="row pt-3">
-                {!deactivate && (
-                  <div className="col-12">
-                    <label className="label fw-normal pb-3">
-                      Unidades Específicas do Lote
-                    </label>
-                    <Field
-                      component={StatefulMultiSelect}
-                      name="escolas"
-                      selected={escolasSelecionadas}
-                      options={escolas}
-                      valueRenderer={(selected, options) =>
-                        renderizarLabelEscola(selected, options)
-                      }
-                      onSelectedChanged={(value) =>
-                        this.onEscolasSelected(value)
-                      }
-                      overrideStrings={{
-                        search: "Busca",
-                        selectSomeItems: "Selecione",
-                        allItemsAreSelected:
-                          "Todos os itens estão selecionados",
-                        selectAll: "Todos",
-                      }}
-                      disabled={escolas.length ? false : true}
-                    />
-                  </div>
-                )}
-              </div>
-              {escolasSelecionadasNomes.length > 0 && (
-                <div className="row pt-3">
-                  <div className="col-12">
-                    <label className="label-selected-unities">
-                      Unidades Específicas do Lote Selecionadas
-                    </label>
-                    {escolasSelecionadasNomes.map((escola, indice) => {
-                      return (
-                        <div className="value-selected-unities" key={indice}>
-                          {escola}
+      <Form
+        onSubmit={() => this.exibirModal()}
+        initialValues={initialValues}
+        render={({ handleSubmit, form, values }) => {
+          this.formApi = form;
+          return (
+            <div className="cadastro pt-3">
+              {this.renderRedirect()}
+              <ModalCadastroLote
+                closeModal={this.fecharModal}
+                showModal={exibirModal}
+                diretoria_regional={diretoria_regional}
+                subprefeituras={subprefeiturasSelecionadasNomes}
+                nome={values.nome}
+                atualizando={uuid !== null}
+                iniciais={values.iniciais}
+                tipo_gestao={tipo_gestao}
+                escolasSelecionadas={escolasSelecionadasNomes}
+                onSubmit={(modalValues) => this.onSubmit(modalValues, values)}
+              />
+              <form onSubmit={handleSubmit}>
+                <div className="card">
+                  <div className="card-body">
+                    <div className="card-title fw-bold">Dados do Lote</div>
+                    <div className="row pt-3">
+                      {!deactivate && (
+                        <div className="col-12">
+                          <Link
+                            to={`/${CONFIGURACOES}/${CADASTROS}/${LOTES_CADASTRADOS}`}
+                          >
+                            <Botao
+                              texto="Consulta de lotes cadastrados"
+                              style={BUTTON_STYLE.GREEN_OUTLINE}
+                            />
+                          </Link>
                         </div>
-                      );
-                    })}
+                      )}
+                    </div>
+                    <div className="row pt-3">
+                      <div className="col-8">
+                        <Field name="diretoria_regional" validate={required}>
+                          {({ input, meta }) => (
+                            <Select
+                              input={{
+                                ...input,
+                                onChange: (event) => {
+                                  input.onChange(event);
+                                  this.onDiretoriaRegionalSelected(
+                                    event.target.value,
+                                  );
+                                },
+                              }}
+                              meta={meta}
+                              dataTestId="diretoria-regional-select"
+                              label="DRE"
+                              name="diretoria_regional"
+                              disabled={deactivate}
+                              options={diretoriasRegionais}
+                              required
+                            />
+                          )}
+                        </Field>
+                      </div>
+                    </div>
+                    <div className="row pt-3">
+                      {!deactivate && (
+                        <div className="col-8">
+                          <label className="label fw-normal pb-3">
+                            Subprefeitura
+                          </label>
+                          {subprefeituras.length ? (
+                            <Field
+                              component={StatefulMultiSelect}
+                              name="subprefeituras"
+                              selected={subprefeiturasSelecionadas}
+                              options={subprefeituras}
+                              valueRenderer={(selected, options) =>
+                                renderizarLabelSubprefeitura(selected, options)
+                              }
+                              onSelectedChanged={(value) =>
+                                this.onSubprefeiturasSelected(value)
+                              }
+                              overrideStrings={{
+                                search: "Busca",
+                                selectSomeItems: "Selecione",
+                                allItemsAreSelected:
+                                  "Todos os itens estão selecionados",
+                                selectAll: "Todos",
+                              }}
+                            />
+                          ) : (
+                            <div className="col-12">
+                              Carregando subprefeituras..
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                    <div className="row pt-3">
+                      <div className="col-4">
+                        <Field
+                          dataTestId="iniciais-dre-input"
+                          component={InputText}
+                          label="Nome do Lote (Iniciais da DRE)"
+                          className="form-control"
+                          name="iniciais"
+                          required
+                          validate={required}
+                          disabled={deactivate}
+                          maxlength={"10"}
+                        />
+                      </div>
+                      <div className="col-4">
+                        <Field
+                          dataTestId="numero-lote-input"
+                          component={InputText}
+                          label="Nº do Lote"
+                          className="form-control"
+                          name="nome"
+                          required
+                          disabled={deactivate}
+                          validate={required}
+                        />
+                      </div>
+                      <div className="col-4">
+                        <Field name="tipo_gestao" validate={required}>
+                          {({ input, meta }) => (
+                            <Select
+                              input={{
+                                ...input,
+                                onChange: (event) => {
+                                  input.onChange(event);
+                                  this.onTipoGestaoSelected(event.target.value);
+                                },
+                              }}
+                              meta={meta}
+                              dataTestId="tipo-gestao-select"
+                              label="Tipo de Gestão"
+                              name="tipo_gestao"
+                              disabled={deactivate}
+                              options={tiposGestao}
+                              required
+                            />
+                          )}
+                        </Field>
+                      </div>
+                    </div>
+                    <div className="row pt-3">
+                      {!deactivate && (
+                        <div className="col-12">
+                          <label className="label fw-normal pb-3">
+                            Unidades Específicas do Lote
+                          </label>
+                          <Field
+                            component={StatefulMultiSelect}
+                            name="escolas"
+                            selected={escolasSelecionadas}
+                            options={escolas}
+                            valueRenderer={(selected, options) =>
+                              renderizarLabelEscola(selected, options)
+                            }
+                            onSelectedChanged={(value) =>
+                              this.onEscolasSelected(value)
+                            }
+                            overrideStrings={{
+                              search: "Busca",
+                              selectSomeItems: "Selecione",
+                              allItemsAreSelected:
+                                "Todos os itens estão selecionados",
+                              selectAll: "Todos",
+                            }}
+                            disabled={escolas.length ? false : true}
+                          />
+                        </div>
+                      )}
+                    </div>
+                    {escolasSelecionadasNomes.length > 0 && (
+                      <div className="row pt-3">
+                        <div className="col-12">
+                          <label className="label-selected-unities">
+                            Unidades Específicas do Lote Selecionadas
+                          </label>
+                          {escolasSelecionadasNomes.map((escola, indice) => {
+                            return (
+                              <div
+                                className="value-selected-unities"
+                                key={indice}
+                              >
+                                {escola}
+                              </div>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+                    <div className="row mt-5">
+                      {!deactivate && (
+                        <div className="col-12 text-end">
+                          {!uuid && (
+                            <Botao
+                              texto="Limpar Campos"
+                              onClick={() => {
+                                this.resetForm(form);
+                                form.reset();
+                              }}
+                              style={BUTTON_STYLE.GREEN_OUTLINE}
+                              type={BUTTON_TYPE.RESET}
+                            />
+                          )}
+                          {uuid && (
+                            <Botao
+                              texto="Excluir"
+                              onClick={this.excluirLote}
+                              style={BUTTON_STYLE.GREEN_OUTLINE}
+                              type={BUTTON_TYPE.BUTTON}
+                            />
+                          )}
+                          <Botao
+                            texto={"Salvar"}
+                            className="ms-3"
+                            type={BUTTON_TYPE.SUBMIT}
+                            style={BUTTON_STYLE.GREEN}
+                          />
+                        </div>
+                      )}
+                    </div>
                   </div>
                 </div>
-              )}
-              <div className="row mt-5">
-                {!deactivate && (
-                  <div className="col-12 text-end">
-                    {!uuid && (
-                      <Botao
-                        texto="Limpar Campos"
-                        onClick={() => {
-                          this.resetForm();
-                          this.props.reset();
-                        }}
-                        style={BUTTON_STYLE.GREEN_OUTLINE}
-                        type={BUTTON_TYPE.RESET}
-                      />
-                    )}
-                    {uuid && (
-                      <Botao
-                        texto="Excluir"
-                        onClick={this.excluirLote}
-                        style={BUTTON_STYLE.GREEN_OUTLINE}
-                        type={BUTTON_TYPE.BUTTON}
-                      />
-                    )}
-                    <Botao
-                      texto={"Salvar"}
-                      onClick={handleSubmit(() => this.exibirModal())}
-                      className="ms-3"
-                      type={BUTTON_TYPE.SUBMIT}
-                      style={BUTTON_STYLE.GREEN}
-                    />
-                  </div>
-                )}
-              </div>
+              </form>
             </div>
-          </div>
-        </form>
-      </div>
+          );
+        }}
+      />
     );
   }
 }
 
-const loteForm = reduxForm({
-  form: "loteForm",
-  enableReinitialize: true,
-})(CadastroLote);
-const selector = formValueSelector("loteForm");
 const mapStateToProps = (state) => {
   return {
     initialValues: state.loteForm.data,
-    diretoria_regional: selector(state, "diretoria_regional"),
-    nome: selector(state, "nome"),
-    iniciais: selector(state, "iniciais"),
-    tipo_gestao: selector(state, "tipo_gestao"),
   };
 };
 
@@ -536,4 +560,4 @@ const mapDispatchToProps = (dispatch) =>
     dispatch,
   );
 
-export default connect(mapStateToProps, mapDispatchToProps)(loteForm);
+export default connect(mapStateToProps, mapDispatchToProps)(CadastroLote);

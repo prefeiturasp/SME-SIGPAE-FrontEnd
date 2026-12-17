@@ -1,5 +1,4 @@
 import React, { useEffect, useState } from "react";
-import { arrayOf, shape, string } from "prop-types";
 import { useNavigate } from "react-router-dom";
 import Botao from "src/components/Shareable/Botao";
 import {
@@ -16,6 +15,14 @@ import { usuarioComAcessoAoCadastroDeCategorias } from "src/helpers/utilities";
 import { getFaq } from "src/services/faq.service";
 import "./style.scss";
 
+/**
+ * @typedef {Object} ConteudoPerguntasProps
+ * @property {Array<{ uuid?: string, pergunta: string, resposta: string }>} itens
+ */
+
+/**
+ * @param {ConteudoPerguntasProps} props
+ */
 const ConteudoPerguntas = ({ itens }) => {
   return (
     <div className="conteudo-perguntas">
@@ -35,16 +42,6 @@ const ConteudoPerguntas = ({ itens }) => {
       )}
     </div>
   );
-};
-
-ConteudoPerguntas.propTypes = {
-  itens: arrayOf(
-    shape({
-      uuid: string,
-      pergunta: string.isRequired,
-      resposta: string.isRequired,
-    }),
-  ).isRequired,
 };
 
 const Faq = () => {

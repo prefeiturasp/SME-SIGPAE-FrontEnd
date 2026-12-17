@@ -1,8 +1,8 @@
 import { render, screen } from "@testing-library/react";
 import TabelaQuantidadePorFaixaEtaria from "../../TabelaQuantidadePorFaixaEtaria";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 
-jest.mock("redux-form", () => ({
+jest.mock("react-final-form", () => ({
   Field: jest.fn(({ name }) => <input data-testid={`field-${name}`} />),
 }));
 
@@ -118,21 +118,21 @@ describe("TabelaQuantidadePorFaixaEtaria", () => {
       expect.objectContaining({
         name: "faixas_etarias.1",
       }),
-      {},
+      undefined,
     );
 
     expect(Field).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "faixas_etarias.2",
       }),
-      {},
+      undefined,
     );
 
     expect(Field).toHaveBeenCalledWith(
       expect.objectContaining({
         name: "faixas_etarias.3",
       }),
-      {},
+      undefined,
     );
   });
 

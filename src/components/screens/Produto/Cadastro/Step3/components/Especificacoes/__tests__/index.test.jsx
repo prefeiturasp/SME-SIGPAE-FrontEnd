@@ -2,7 +2,7 @@ import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 
 import Especificacoes from "../index";
 
-jest.mock("redux-form", () => ({
+jest.mock("react-final-form", () => ({
   Field: ({ component: Componente, ...props }) => <Componente {...props} />,
 }));
 

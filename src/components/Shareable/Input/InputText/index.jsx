@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import React from "react";
 import { InputErroMensagem } from "../InputErroMensagem";
 import { HelpText } from "../../../Shareable/HelpText";
@@ -11,6 +10,53 @@ import {
 } from "./helpers";
 import { formataMilhar } from "src/helpers/utilities";
 
+/**
+ * @typedef {Object} InputTextProps
+ * @property {React.ReactNode} [acrescentarAppend]
+ * @property {boolean} [apenasNumeros]
+ * @property {boolean} [agrupadorMilhar]
+ * @property {boolean} [agrupadorMilharComDecimal]
+ * @property {boolean} [agrupadorMilharPositivo]
+ * @property {string} [className]
+ * @property {number} [contador]
+ * @property {string} [dataTestId]
+ * @property {string} [dataTestIdDiv]
+ * @property {boolean} [disabled]
+ * @property {boolean} [esconderAsterisco]
+ * @property {string} [helpText]
+ * @property {string} [icone]
+ * @property {string} [id]
+ * @property {Object} [input]
+ * @property {string} [inputMode]
+ * @property {Function} [inputOnChange]
+ * @property {string} [label]
+ * @property {string} [labelClassName]
+ * @property {(number | string)} [max]
+ * @property {(number | string)} [maxlength]
+ * @property {Object} [meta]
+ * @property {(number | string)} [min]
+ * @property {string} [name]
+ * @property {Function} [onBlur]
+ * @property {string} [pattern]
+ * @property {string} [placeholder]
+ * @property {React.ReactNode} [prefix]
+ * @property {boolean} [proibeLetras]
+ * @property {boolean} [proibeNumeros]
+ * @property {boolean} [required]
+ * @property {(number | string)} [step]
+ * @property {React.ReactNode} [suffix]
+ * @property {string} [title]
+ * @property {boolean} [toLowerCaseActive]
+ * @property {string} [tooltipIcone]
+ * @property {string} [tooltipText]
+ * @property {boolean} [toUppercaseActive]
+ * @property {string} [type]
+ * @property {string} [valorInicial]
+ */
+
+/**
+ * @param {InputTextProps} props
+ */
 export const InputText = (props) => {
   const {
     acrescentarAppend,
@@ -161,49 +207,6 @@ export const InputText = (props) => {
       <InputErroMensagem meta={meta} />
     </div>
   );
-};
-
-InputText.propTypes = {
-  acrescentarAppend: PropTypes.node,
-  apenasNumeros: PropTypes.bool,
-  agrupadorMilhar: PropTypes.bool,
-  agrupadorMilharComDecimal: PropTypes.bool,
-  agrupadorMilharPositivo: PropTypes.bool,
-  className: PropTypes.string,
-  contador: PropTypes.number,
-  dataTestId: PropTypes.string,
-  dataTestIdDiv: PropTypes.string,
-  disabled: PropTypes.bool,
-  esconderAsterisco: PropTypes.bool,
-  helpText: PropTypes.string,
-  icone: PropTypes.string,
-  id: PropTypes.string,
-  input: PropTypes.object,
-  inputMode: PropTypes.string,
-  inputOnChange: PropTypes.func,
-  label: PropTypes.string,
-  labelClassName: PropTypes.string,
-  max: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  maxlength: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  meta: PropTypes.object,
-  min: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  name: PropTypes.string,
-  onBlur: PropTypes.func,
-  pattern: PropTypes.string,
-  placeholder: PropTypes.string,
-  prefix: PropTypes.node,
-  proibeLetras: PropTypes.bool,
-  proibeNumeros: PropTypes.bool,
-  required: PropTypes.bool,
-  step: PropTypes.oneOfType([PropTypes.number, PropTypes.string]),
-  suffix: PropTypes.node,
-  title: PropTypes.string,
-  toLowerCaseActive: PropTypes.bool,
-  tooltipIcone: PropTypes.string,
-  tooltipText: PropTypes.string,
-  toUppercaseActive: PropTypes.bool,
-  type: PropTypes.string,
-  valorInicial: PropTypes.string,
 };
 
 export default InputText;

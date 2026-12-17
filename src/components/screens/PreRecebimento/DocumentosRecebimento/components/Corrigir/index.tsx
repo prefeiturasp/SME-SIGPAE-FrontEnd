@@ -63,7 +63,7 @@ export default () => {
   const [arquivosDocumentosForm, setArquivosDocumentosForm] =
     useState<ArquivosDocumentoForm[]>();
 
-  const initialValues = useRef<ValoresIniciaisForm>();
+  const initialValues = useRef<ValoresIniciaisForm>(undefined);
 
   useEffect(() => {
     carregarDados();

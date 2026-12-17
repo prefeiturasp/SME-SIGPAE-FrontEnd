@@ -1,6 +1,5 @@
 import { useEffect, useState } from "react";
 import { Collapse } from "react-collapse";
-import { reduxForm } from "redux-form";
 import { Botao } from "src/components/Shareable/Botao";
 import {
   BUTTON_ICON,
@@ -92,7 +91,12 @@ export const SolicitacaoVigente = (props) => {
                   </div>
                   <Collapse isOpened={solicitacaoVigente.active}>
                     <hr />
-                    <form className="special-diet" onSubmit={handleSubmit}>
+                    <form
+                      className="special-diet"
+                      onSubmit={
+                        handleSubmit || ((event) => event.preventDefault())
+                      }
+                    >
                       <div className="container mx-0">
                         <div className="flex-row report-label-value mb-3">
                           <p className="mb-0">Relação por Diagnóstico:</p>
@@ -155,9 +159,4 @@ export const SolicitacaoVigente = (props) => {
   );
 };
 
-const InativarDietaForm = reduxForm({
-  form: "inativaDietaForm",
-  enableReinitialize: true,
-})(withNavigate(SolicitacaoVigente));
-
-export default InativarDietaForm;
+export default withNavigate(SolicitacaoVigente);

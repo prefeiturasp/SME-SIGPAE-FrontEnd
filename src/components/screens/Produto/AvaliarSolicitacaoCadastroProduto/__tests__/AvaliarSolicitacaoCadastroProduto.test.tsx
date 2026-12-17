@@ -5,7 +5,6 @@ import React from "react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import AvaliarSolicitacaoCadastroProduto from "src/components/screens/Produto/AvaliarSolicitacaoCadastroProduto";
 import {
   usuarioEhCODAEDietaEspecial,
@@ -67,7 +66,7 @@ const mockSolicitacao = {
 
 function renderWithProviders() {
   const rootReducer = combineReducers({
-    finalForm: formReducer,
+    finalForm: (state = {}) => state,
   });
   const testStore = createStore(rootReducer, {});
 

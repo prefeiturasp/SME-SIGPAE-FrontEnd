@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import React, { Component } from "react";
 import "./style.scss";
 import Botao from "../../Botao";
@@ -8,6 +7,21 @@ import { toastSuccess, toastError } from "../../Toast/dialogs";
 import { truncarString } from "../../../../helpers/utilities";
 import { DEZ_MB } from "../../../../constants/shared";
 
+/**
+ * @typedef {Object} InputFileManagedProps
+ * @property {string} [accept]
+ * @property {boolean} [concatenarNovosArquivos]
+ * @property {boolean} [disabled]
+ * @property {string} [icone]
+ * @property {boolean} [multiple]
+ * @property {string} [title]
+ * @property {string} [texto]
+ * @property {string} [nomeNovoArquivo]
+ */
+
+/**
+ * @extends {React.Component<InputFileManagedProps>}
+ */
 export class InputFileManaged extends Component {
   deleteFile(index) {
     const { value, onChange } = this.props;
@@ -82,7 +96,9 @@ export class InputFileManaged extends Component {
       <div className={`input input-file`}>
         <input
           accept={accept}
-          ref={(i) => (this.inputRef = i)}
+          ref={(i) => {
+            this.inputRef = i;
+          }}
           className={`form-control inputfile`}
           disabled={disabled}
           onChange={(event) => this.onInputChange(event)}
@@ -139,17 +155,6 @@ export class InputFileManaged extends Component {
     );
   }
 }
-
-InputFileManaged.propTypes = {
-  accept: PropTypes.string,
-  concatenarNovosArquivos: PropTypes.bool,
-  disabled: PropTypes.bool,
-  icone: PropTypes.string,
-  multiple: PropTypes.bool,
-  title: PropTypes.string,
-  texto: PropTypes.string,
-  nomeNovoArquivo: PropTypes.string,
-};
 
 InputFileManaged.defaultProps = {
   accept: [],

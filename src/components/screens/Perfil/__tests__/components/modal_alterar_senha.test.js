@@ -6,6 +6,7 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
+import { Form } from "react-final-form";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import configureStore from "redux-mock-store";
@@ -15,15 +16,7 @@ import { localStorageMock } from "src/mocks/localStorageMock";
 import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import ModalAlterarSenha from "../../components/ModalAlterarSenha";
 import mock from "src/services/_mock";
-import thunk from "redux-thunk";
-
-jest.mock("redux-form", () => ({
-  ...jest.requireActual("redux-form"),
-  Field: (props) => (
-    <input data-testid={`field-${props.name}`} placeholder={props.label} />
-  ),
-  reduxForm: () => (Component) => (props) => <Component {...props} />,
-}));
+import { thunk } from "redux-thunk";
 
 const middlewares = [thunk];
 const mockStore = configureStore(middlewares);
@@ -37,11 +30,11 @@ describe("Testes do componente ModalAlterarSenha - Usuário CODAE", () => {
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
     localStorage.setItem(
       "tipo_perfil",
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     store = mockStore({ form: {} });
@@ -56,25 +49,29 @@ describe("Testes do componente ModalAlterarSenha - Usuário CODAE", () => {
                 setMeusDados: jest.fn(),
               }}
             >
-              <ModalAlterarSenha
-                showModal={true}
-                closeModal={onClose}
-                onSubmit={onSubmit}
-              />
+              <Form onSubmit={jest.fn()}>
+                {() => (
+                  <ModalAlterarSenha
+                    showModal={true}
+                    closeModal={onClose}
+                    onSubmit={onSubmit}
+                  />
+                )}
+              </Form>
             </MeusDadosContext.Provider>
           </Provider>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
   });
 
   it("Verifica renderização componente", async () => {
-    expect(screen.getByText("Nova Senha")).toBeInTheDocument();
+    expect(screen.getAllByText("Nova Senha")).toHaveLength(2);
     expect(
-      screen.getByRole("button", { name: "Cancelar" })
+      screen.getByRole("button", { name: "Cancelar" }),
     ).toBeInTheDocument();
     expect(
-      screen.getByRole("button", { name: "Confirmar" })
+      screen.getByRole("button", { name: "Confirmar" }),
     ).toBeInTheDocument();
   });
 

@@ -7,8 +7,24 @@ import {
 } from "src/services/produto.service";
 import Step3 from "../index";
 
-jest.mock("redux-form", () => ({
-  Field: ({ component: Componente, ...props }) => <Componente {...props} />,
+jest.mock("react-final-form", () => ({
+  Field: ({ component: Componente, children, name, validate, ...props }) => {
+    if (typeof children === "function") {
+      return children({
+        input: {
+          name,
+          value: "",
+          onChange: jest.fn(),
+          onBlur: jest.fn(),
+        },
+        meta: { validate },
+      });
+    }
+    return <Componente name={name} validate={validate} {...props} />;
+  },
+}));
+
+jest.mock("react-final-form-arrays", () => ({
   FieldArray: ({ component: Componente, ...props }) => (
     <Componente {...props} />
   ),
@@ -33,16 +49,25 @@ jest.mock("src/components/Shareable/TextArea/TextArea", () => ({
 
 jest.mock("src/components/Shareable/Input/InputFile/ManagedField", () => ({
   __esModule: true,
-  default: ({ onChange, removeFile, validate }) => (
-    <div data-testid="campo-arquivos" data-validacoes={validate.length}>
-      <button type="button" onClick={() => onChange(["imagem.png"])}>
-        Selecionar arquivo
-      </button>
-      <button type="button" onClick={() => removeFile("imagem.png")}>
-        Remover arquivo novo
-      </button>
-    </div>
-  ),
+  default: ({ input, meta, onChange, removeFile, validate }) => {
+    const validacao = validate ?? meta?.validate;
+    const qtdValidacoes = Array.isArray(validacao)
+      ? validacao.length
+      : validacao
+        ? 1
+        : 0;
+    const handleChange = input?.onChange ?? onChange;
+    return (
+      <div data-testid="campo-arquivos" data-validacoes={qtdValidacoes}>
+        <button type="button" onClick={() => handleChange(["imagem.png"])}>
+          Selecionar arquivo
+        </button>
+        <button type="button" onClick={() => removeFile("imagem.png")}>
+          Remover arquivo novo
+        </button>
+      </div>
+    );
+  },
 }));
 
 jest.mock("src/components/Shareable/TooltipIcone", () => ({
