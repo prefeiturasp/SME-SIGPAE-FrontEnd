@@ -133,6 +133,20 @@ const InputFile = forwardRef((props, ref) => {
     const lista_extensoes = obterListaExtensoes(props.accept);
     const QUANTIDADE_ARQUIVOS = event.target.files.length;
 
+    const quantidadeAtual = props.concatenarNovosArquivos ? files.length : 0;
+    const quantidadeTotal = quantidadeAtual + QUANTIDADE_ARQUIVOS;
+
+    if (
+      props.quantidadeMaximaArquivos !== undefined &&
+      quantidadeTotal > props.quantidadeMaximaArquivos
+    ) {
+      toastError(
+        `Quantidade máxima de arquivos: ${props.quantidadeMaximaArquivos}`,
+      );
+      event.target.value = "";
+      return;
+    }
+
     const hasPDF = files.some((file) => file.nome.includes("pdf"));
     const hasXLS = files.some(
       (file) =>
@@ -341,6 +355,7 @@ InputFile.propTypes = {
   className: PropTypes.string,
   customHelpTextClassName: PropTypes.string,
   concatenarNovosArquivos: PropTypes.bool,
+  quantidadeMaximaArquivos: PropTypes.number,
   disabled: PropTypes.bool,
   permiteExcluir: PropTypes.bool,
   onAbrirArquivo: PropTypes.func,

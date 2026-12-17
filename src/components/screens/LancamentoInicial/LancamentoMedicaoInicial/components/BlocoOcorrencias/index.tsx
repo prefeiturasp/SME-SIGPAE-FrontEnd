@@ -334,6 +334,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             removeFile={removerArquivo}
             permiteExcluir={permiteEditar && comOcorrencias === "true"}
             concatenarNovosArquivos={true}
+            quantidadeMaximaArquivos={2}
             ehPlanilhaMedicaoInicial={true}
             validationFile={{ touched: false }}
             toastSuccess="Arquivos anexados com sucesso!"
