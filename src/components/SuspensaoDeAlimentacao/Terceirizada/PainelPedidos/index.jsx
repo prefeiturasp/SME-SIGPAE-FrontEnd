@@ -1,6 +1,5 @@
 import React, { Component } from "react";
-import { connect } from "react-redux";
-import { Field, formValueSelector, reduxForm } from "redux-form";
+import { Form, Field } from "react-final-form";
 import { CardPendenteAcao } from "../../components/CardPendenteAcao";
 import {
   getTerceirizadasSuspensoesDeAlimentacao,
@@ -18,7 +17,7 @@ import { FiltroEnum } from "../../../../constants/shared";
 import { TIPODECARD } from "../../../../constants/shared";
 import Select from "../../../Shareable/Select";
 
-class PainelPedidos extends Component {
+export class PainelPedidos extends Component {
   constructor(props) {
     super(props);
     this.state = {
@@ -87,16 +86,23 @@ class PainelPedidos extends Component {
                     Data: {dataAtualDDMMYYYY()}
                   </div>
                   <div className="offset-6 col-3 text-end">
-                    <Field
-                      component={Select}
-                      name="visao_por"
-                      naoDesabilitarPrimeiraOpcao
-                      onChange={(event) =>
-                        this.onFiltroSelected(event.target.value)
-                      }
-                      placeholder={"Filtro por"}
-                      options={visaoPorCombo}
-                    />
+                    <Field name="visao_por">
+                      {({ input, meta }) => (
+                        <Select
+                          input={{
+                            ...input,
+                            onChange: (event) => {
+                              input.onChange(event);
+                              this.onFiltroSelected(event.target.value);
+                            },
+                          }}
+                          meta={meta}
+                          naoDesabilitarPrimeiraOpcao
+                          placeholder={"Filtro por"}
+                          options={visaoPorCombo}
+                        />
+                      )}
+                    </Field>
                   </div>
                 </div>
                 <div className="row pt-3">
@@ -154,15 +160,17 @@ class PainelPedidos extends Component {
   }
 }
 
-const PainelPedidosForm = reduxForm({
-  form: "painelPedidos",
-  enableReinitialize: true,
-})(PainelPedidos);
-const selector = formValueSelector("painelPedidos");
-const mapStateToProps = (state) => {
-  return {
-    valorDoFiltro: selector(state, "visao_por"),
-  };
-};
+const PainelPedidosForm = (props) => (
+  <Form
+    onSubmit={() => {}}
+    render={({ handleSubmit, values }) => (
+      <PainelPedidos
+        {...props}
+        handleSubmit={handleSubmit}
+        valorDoFiltro={values.visao_por}
+      />
+    )}
+  />
+);
 
-export default connect(mapStateToProps)(PainelPedidosForm);
+export default PainelPedidosForm;

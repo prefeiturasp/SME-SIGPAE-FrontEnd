@@ -1,5 +1,4 @@
 import { combineReducers } from "redux";
-import { reducer as formReducer } from "redux-form";
 import avaliarReclamacaoProdutoReducer from "./reducers/avaliarReclamacaoProduto";
 import buscaAvancadaProdutoReducer from "./reducers/buscaAvancadaProduto";
 import dietasAtivasInativasPorAlunoReducer from "./reducers/dietasAtivasInativasPorAlunoReducer";
@@ -21,7 +20,6 @@ import loadTipoAlimentacao from "./reducers/tipoAlimentacaoReducer";
 
 // Junta todos os reducers do sistema! Vai pra store
 const rootReducer = combineReducers({
-  form: formReducer,
   loteForm: loteReducer,
   suspensaoDeAlimentacao: suspensaoDeAlimentacaoReducer,
   TipoDeAlimentacaoForm: loadTipoAlimentacao,

@@ -41,7 +41,7 @@ class BuscaProdutoAnaliseSensorial extends Component {
     this.pageSize = 10;
   }
 
-  UNSAFE_componentWillMount() {
+  componentDidMount() {
     const { navigationType, reset, homologacoes } = this.props;
     if (navigationType === "PUSH") reset();
     if (homologacoes === undefined || navigationType === "PUSH") this.refresh();

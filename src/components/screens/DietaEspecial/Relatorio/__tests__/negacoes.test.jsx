@@ -122,7 +122,7 @@ test("Relatorio negadas para inclusão - visão CODADE NUTRI MANIFESTAÇÃO", as
     expect(screen.getByText("Lote")).toBeInTheDocument();
     expect(screen.getByText("Tipo de Gestão")).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(
       screen.queryByText(/Relação por Diagnóstico/i),
     ).not.toBeInTheDocument();
@@ -203,7 +203,7 @@ test("Relatorio negadas para inclusão - visão TERCEIRIZADA ADMINISTRADOR EMPRE
     expect(screen.getByText("Lote")).toBeInTheDocument();
     expect(screen.getByText("Tipo de Gestão")).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(
       screen.queryByText(/Relação por Diagnóstico/i),
     ).not.toBeInTheDocument();
@@ -287,7 +287,7 @@ test("Relatorio negadas para inclusão - visão ESCOLA DIRETOR_UE", async () => 
     expect(screen.getByText("Lote")).toBeInTheDocument();
     expect(screen.getByText("Tipo de Gestão")).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(
       screen.queryByText(/Relação por Diagnóstico/i),
     ).not.toBeInTheDocument();
@@ -370,7 +370,7 @@ test("Relatorio negadas para solicitação de alteração de U.E. - visão CODAD
       screen.getByText(/dados da escola solicitante/i),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Relação por Diagnóstico/i)).toBeInTheDocument();
     expect(screen.getByText(/Classificação da Dieta/i)).toBeInTheDocument();
     expect(screen.getByText(/Nome do Protocolo/i)).toBeInTheDocument();
@@ -453,7 +453,7 @@ test("Relatorio negadas para solicitação de alteração de U.E. - visão TERCE
       screen.getByText(/dados da escola solicitante/i),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Relação por Diagnóstico/i)).toBeInTheDocument();
     expect(screen.getByText(/Classificação da Dieta/i)).toBeInTheDocument();
     expect(screen.getByText(/Nome do Protocolo/i)).toBeInTheDocument();
@@ -543,7 +543,7 @@ test("Relatorio negadas para solicitação de alteração de U.E. - visão ESCOL
       screen.getByText(/dados da escola solicitante/i),
     ).toBeInTheDocument();
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
     expect(screen.getByText(/Relação por Diagnóstico/i)).toBeInTheDocument();
     expect(screen.getByText(/Classificação da Dieta/i)).toBeInTheDocument();
     expect(screen.getByText(/Nome do Protocolo/i)).toBeInTheDocument();

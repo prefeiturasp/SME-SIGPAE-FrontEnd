@@ -1,23 +1,48 @@
-import PropTypes from "prop-types";
 import React, { useState } from "react";
 import { InputErroMensagem } from "../InputErroMensagem";
 import { HelpText } from "../../../Shareable/HelpText";
 import "../style.scss";
 import TooltipIcone from "../../TooltipIcone";
 
+/**
+ * @typedef {Object} InputPasswordProps
+ * @property {string} [className]
+ * @property {boolean} [disabled]
+ * @property {boolean} [esconderAsterisco]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {string} [labelClassName]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {string} [placeholder]
+ * @property {boolean} [required]
+ * @property {string} [type]
+ * @property {number} [contador]
+ * @property {string} [dataTestIdDiv]
+ * @property {string} [title]
+ * @property {string} [tooltipText]
+ * @property {number} [maxlength]
+ * @property {string} [pattern]
+ * @property {boolean} [toUppercaseActive]
+ */
+
+/**
+ * @param {InputPasswordProps} props
+ */
 export const InputPassword = (props) => {
   const {
-    className,
-    disabled,
-    esconderAsterisco,
-    helpText,
-    input,
-    label,
-    labelClassName,
-    meta,
-    name,
-    placeholder,
-    required,
+    className = "",
+    disabled = false,
+    esconderAsterisco = false,
+    helpText = "",
+    input = {},
+    label = "",
+    labelClassName = "",
+    meta = {},
+    name = "",
+    placeholder = "",
+    required = false,
     title,
     tooltipText,
     maxlength,
@@ -90,43 +115,6 @@ export const InputPassword = (props) => {
       <InputErroMensagem meta={meta} />
     </div>
   );
-};
-
-InputPassword.propTypes = {
-  className: PropTypes.string,
-  disabled: PropTypes.bool,
-  esconderAsterisco: PropTypes.bool,
-  helpText: PropTypes.string,
-  input: PropTypes.object,
-  label: PropTypes.string,
-  labelClassName: PropTypes.string,
-  meta: PropTypes.object,
-  name: PropTypes.string,
-  placeholder: PropTypes.string,
-  required: PropTypes.bool,
-  type: PropTypes.string,
-  contador: PropTypes.number,
-  dataTestIdDiv: PropTypes.string,
-  title: PropTypes.string,
-  tooltipText: PropTypes.string,
-  maxlength: PropTypes.number,
-  pattern: PropTypes.string,
-  toUppercaseActive: PropTypes.bool,
-};
-
-InputPassword.defaultProps = {
-  className: "",
-  disabled: false,
-  esconderAsterisco: false,
-  helpText: "",
-  input: {},
-  label: "",
-  labelClassName: "",
-  meta: {},
-  name: "",
-  placeholder: "",
-  required: false,
-  type: "password",
 };
 
 export default InputPassword;

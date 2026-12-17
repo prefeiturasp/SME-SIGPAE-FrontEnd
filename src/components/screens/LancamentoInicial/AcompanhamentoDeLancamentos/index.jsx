@@ -221,7 +221,7 @@ export const AcompanhamentoDeLancamentos = () => {
     }
 
     const nomeMes = `${MESES[parseInt(mesAnoObj.mes, 10) - 1]} - ${mesAnoObj.ano}`;
-    return mesAnoObj.terceirizada
+    return mesAnoObj.terceirizada && !usuarioEhEmpresaTerceirizada()
       ? `${nomeMes} (${mesAnoObj.terceirizada.nome_fantasia})`
       : nomeMes;
   };
@@ -639,7 +639,9 @@ export const AcompanhamentoDeLancamentos = () => {
   };
 
   const getDiretoriasRegionaisAsync = async () => {
-    const response = await getDiretoriaregionalSimplissima();
+    const response = await getDiretoriaregionalSimplissima({
+      com_medicoes: true,
+    });
     if (response.status === HTTP_STATUS.OK) {
       const { Option } = SelectAntd;
       const dres = formatarOpcoesDRE(response.data.results).map((dre) => {

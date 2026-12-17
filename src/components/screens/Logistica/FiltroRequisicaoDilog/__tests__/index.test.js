@@ -3,7 +3,7 @@ import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import FiltroRequisicaoDilog from "src/components/screens/Logistica/FiltroRequisicaoDilog";
 import * as logisticaService from "src/services/logistica.service";
 
@@ -11,12 +11,12 @@ jest.mock("src/services/logistica.service", () => ({
   getNomesDistribuidores: jest.fn(() =>
     Promise.resolve({
       data: { results: [{ nome_fantasia: "DISTRIBUIDOR TESTE" }] },
-    })
+    }),
   ),
   getNumerosRequisicoes: jest.fn(() =>
     Promise.resolve({
       data: { results: [{ numero_solicitacao: "27510" }] },
-    })
+    }),
   ),
   getRequisicoesDoFiltro: jest.fn(() =>
     Promise.resolve({
@@ -28,7 +28,7 @@ jest.mock("src/services/logistica.service", () => ({
           },
         ],
       },
-    })
+    }),
   ),
 }));
 
@@ -45,7 +45,7 @@ describe("FiltroRequisicaoDilog - Fluxo Completo", () => {
         <MemoryRouter>
           <FiltroRequisicaoDilog />
         </MemoryRouter>
-      </Provider>
+      </Provider>,
     );
 
     await waitFor(() => {

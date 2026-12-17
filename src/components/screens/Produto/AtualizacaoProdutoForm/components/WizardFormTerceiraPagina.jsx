@@ -1,6 +1,7 @@
 import React, { Component } from "react";
 import HTTP_STATUS from "http-status-codes";
-import { Field, FieldArray, reduxForm } from "redux-form";
+import { Field } from "react-final-form";
+import { FieldArray } from "react-final-form-arrays";
 import InputText from "../../../../Shareable/Input/InputText";
 import { required } from "../../../../../helpers/fieldValidators";
 import { TextArea } from "../../../../Shareable/TextArea/TextArea";
@@ -347,21 +348,31 @@ class WizardFormTerceiraPagina extends Component {
             <TooltipIcone tooltipText="Anexe uma ou mais imagens do produto." />
           </div>
           <div className="col-12 btn-produto">
-            <Field
-              component={ManagedInputFileField}
-              concatenarNovosArquivos
-              className="inputfile"
-              texto="Anexar"
-              name="anexos"
-              ehCadastroProduto={true}
-              accept=".png, .doc, .pdf, .docx, .jpeg, .jpg"
-              onChange={this.props.setFiles}
-              removeFile={this.props.removeFile}
-              toastSuccessMessage="Imagem do produto inclusa com sucesso"
-              toastErrorMessage="Arquivo superior a 10 MB não é possível fazer o upload"
-              validate={required}
-              disabled={ehUsuarioEmpresa}
-            />
+            <Field name="anexos" validate={required}>
+              {({ input, meta }) => (
+                <ManagedInputFileField
+                  input={{
+                    ...input,
+                    onChange: (files) => {
+                      input.onChange(files);
+                      if (this.props.setFiles) {
+                        this.props.setFiles(files);
+                      }
+                    },
+                  }}
+                  meta={meta}
+                  concatenarNovosArquivos
+                  className="inputfile"
+                  texto="Anexar"
+                  ehCadastroProduto={true}
+                  accept=".png, .doc, .pdf, .docx, .jpeg, .jpg"
+                  removeFile={this.props.removeFile}
+                  toastSuccessMessage="Imagem do produto inclusa com sucesso"
+                  toastErrorMessage="Arquivo superior a 10 MB não é possível fazer o upload"
+                  disabled={ehUsuarioEmpresa}
+                />
+              )}
+            </Field>
           </div>
         </section>
         <div className="section-botoes">
@@ -392,7 +403,6 @@ class WizardFormTerceiraPagina extends Component {
               type={BUTTON_TYPE.SUBMIT}
               style={BUTTON_STYLE.GREEN_OUTLINE}
               disabled={pristine || submitting}
-              onClick={handleSubmit(() => this.onSubmit(valuesForm))}
             />
           )}
         </div>
@@ -401,8 +411,10 @@ class WizardFormTerceiraPagina extends Component {
   }
 }
 
-export default reduxForm({
-  form: "atualizacaoProduto",
-  destroyOnUnmount: false,
-  forceUnregisterOnUnmount: true,
-})(withNavigate(WizardFormTerceiraPagina));
+const WizardFormTerceiraPaginaComNav = withNavigate(
+  React.forwardRef((props, ref) => (
+    <WizardFormTerceiraPagina ref={props.innerRef || ref} {...props} />
+  )),
+);
+
+export default WizardFormTerceiraPaginaComNav;

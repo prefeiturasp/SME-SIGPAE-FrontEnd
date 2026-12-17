@@ -197,36 +197,22 @@ export const Recorrencia = ({
       return;
     }
 
-    if (!values.quantidades_periodo) {
-      form.change("quantidades_periodo", [
-        {
-          dias_semana: deepCopy(values.dias_semana),
-          periodo_escolar: deepCopy(values.periodo_escolar),
-          tipos_alimentacao:
-            typeof valueTipoAlimentacao === "string"
-              ? [deepCopy(valueTipoAlimentacao)]
-              : deepCopy(valueTipoAlimentacao),
-          numero_alunos: deepCopy(values.numero_alunos),
-          observacao: values.observacao ? deepCopy(values.observacao) : "",
-        },
-      ]);
-      limpaRecorrencia(form);
-    } else {
-      await push("quantidades_periodo");
-      ["dias_semana", "periodo_escolar", "numero_alunos", "observacao"].forEach(
-        async (item) => {
-          await form.change(
-            `quantidades_periodo[${values.quantidades_periodo.length}].${item}`,
-            values[item] ? deepCopy(values[item]) : "",
-          );
-        },
-      );
-      await form.change(
-        `quantidades_periodo[${values.quantidades_periodo.length}].tipos_alimentacao`,
+    const novaRecorrencia = {
+      dias_semana: deepCopy(values.dias_semana),
+      periodo_escolar: deepCopy(values.periodo_escolar),
+      tipos_alimentacao:
         typeof valueTipoAlimentacao === "string"
           ? [deepCopy(valueTipoAlimentacao)]
           : deepCopy(valueTipoAlimentacao),
-      );
+      numero_alunos: deepCopy(values.numero_alunos),
+      observacao: values.observacao ? deepCopy(values.observacao) : "",
+    };
+
+    if (!values.quantidades_periodo) {
+      form.change("quantidades_periodo", [novaRecorrencia]);
+      limpaRecorrencia(form);
+    } else {
+      push("quantidades_periodo", novaRecorrencia);
       limpaRecorrencia(form);
     }
   };
@@ -238,7 +224,7 @@ export const Recorrencia = ({
 
     const totalJaAdicionado = (values.quantidades_periodo ?? []).reduce(
       (acc, qp) => {
-        if (!qp.numero_alunos) return acc;
+        if (!qp?.numero_alunos) return acc;
         return acc + Number(qp.numero_alunos);
       },
       0,

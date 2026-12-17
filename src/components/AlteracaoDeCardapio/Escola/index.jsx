@@ -1,5 +1,4 @@
 import { Spin } from "antd";
-import PropTypes from "prop-types";
 import { Botao } from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -28,7 +27,7 @@ import {
   getError,
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Field, Form } from "react-final-form";
 import {
   escolaAlterarSolicitacaoDeAlteracaoCardapio,
@@ -44,6 +43,21 @@ import { Rascunhos } from "./components/Rascunhos";
 import { validateSubmit } from "./components/validacao";
 import "./style.scss";
 
+/**
+ * @typedef {Object} AlteracaoCardapioProps
+ * @property {Object} meusDados
+ * @property {Object} meusDados.vinculo_atual
+ * @property {Object} meusDados.vinculo_atual.instituicao
+ * @property {string} meusDados.vinculo_atual.instituicao.uuid
+ * @property {Array<{ uuid: string, nome: string }>} motivos
+ * @property {Array<{ uuid: string, nome: string, maximo_alunos?: number, tipos_alimentacao?: Array<{ uuid: string, nome: string }> }>} periodos
+ * @property {Date} proximosCincoDiasUteis
+ * @property {Date} proximosDoisDiasUteis
+ */
+
+/**
+ * @param {AlteracaoCardapioProps} props
+ */
 export const AlteracaoCardapio = ({ ...props }) => {
   const [rascunhos, setRascunhos] = useState();
   const [showModalDiasUteis, setShowModalDiasUteis] = useState(false);
@@ -165,8 +179,24 @@ export const AlteracaoCardapio = ({ ...props }) => {
       substituicaoValue.qtd_alunos = substituicao.qtd_alunos;
     }
 
-    await form.change("substituicoes", substituicoesValue);
-    form.change("observacao", alteracaoDeCardapio.observacao);
+    const dadosRascunho = {
+      escola: meusDados.vinculo_atual.instituicao.uuid,
+      uuid: alteracaoDeCardapio.uuid,
+      id_externo: alteracaoDeCardapio.id_externo,
+      motivo: alteracaoDeCardapio.motivo.uuid,
+      ...(alteracaoDeCardapio.data_inicial !== alteracaoDeCardapio.data_final
+        ? {
+            data_inicial: alteracaoDeCardapio.data_inicial,
+            data_final: alteracaoDeCardapio.data_final,
+          }
+        : {
+            alterar_dia: alteracaoDeCardapio.data_inicial,
+          }),
+      substituicoes: substituicoesValue,
+      observacao: alteracaoDeCardapio.observacao,
+    };
+
+    form.initialize(dadosRascunho);
   };
 
   const getRascunhosAsync = async () => {
@@ -202,7 +232,7 @@ export const AlteracaoCardapio = ({ ...props }) => {
   };
 
   const resetForm = (form) => {
-    form.reset();
+    form.initialize(initialValues);
   };
 
   const ehMotivoPorNome = (nome, values) => {
@@ -225,6 +255,15 @@ export const AlteracaoCardapio = ({ ...props }) => {
     }
   };
 
+  const escolaUuid = meusDados.vinculo_atual.instituicao.uuid;
+  const initialValues = useMemo(
+    () => ({
+      substituicoes: periodos,
+      escola: escolaUuid,
+    }),
+    [periodos, escolaUuid],
+  );
+
   return (
     <>
       {erro && <div>{erro}</div>}
@@ -234,10 +273,7 @@ export const AlteracaoCardapio = ({ ...props }) => {
             mutators={{
               ...arrayMutators,
             }}
-            initialValues={{
-              substituicoes: periodos,
-              escola: meusDados.vinculo_atual.instituicao.uuid,
-            }}
+            initialValues={initialValues}
             onSubmit={onSubmit}
           >
             {({ handleSubmit, form, values, submitting }) => (
@@ -359,35 +395,4 @@ export const AlteracaoCardapio = ({ ...props }) => {
       )}
     </>
   );
-};
-
-AlteracaoCardapio.propTypes = {
-  meusDados: PropTypes.shape({
-    vinculo_atual: PropTypes.shape({
-      instituicao: PropTypes.shape({
-        uuid: PropTypes.string.isRequired,
-      }).isRequired,
-    }).isRequired,
-  }).isRequired,
-  motivos: PropTypes.arrayOf(
-    PropTypes.shape({
-      uuid: PropTypes.string.isRequired,
-      nome: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  periodos: PropTypes.arrayOf(
-    PropTypes.shape({
-      uuid: PropTypes.string.isRequired,
-      nome: PropTypes.string.isRequired,
-      maximo_alunos: PropTypes.number,
-      tipos_alimentacao: PropTypes.arrayOf(
-        PropTypes.shape({
-          uuid: PropTypes.string.isRequired,
-          nome: PropTypes.string.isRequired,
-        }),
-      ),
-    }),
-  ).isRequired,
-  proximosCincoDiasUteis: PropTypes.instanceOf(Date).isRequired,
-  proximosDoisDiasUteis: PropTypes.instanceOf(Date).isRequired,
 };

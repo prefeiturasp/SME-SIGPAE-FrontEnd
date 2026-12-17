@@ -1,8 +1,5 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { createStore, combineReducers } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { MemoryRouter } from "react-router-dom";
 import CardHistorico from "../../components/CardHistorico";
 import "@testing-library/jest-dom";
@@ -15,26 +12,16 @@ const abrirCollapse = (container) => {
 };
 
 describe("Teste componente Card de Histórico - Suspensão de Alimentação", () => {
-  const setup = ({
-    initialState = {},
-    store = createStore(
-      combineReducers({
-        form: formReducer,
-      }),
-      initialState,
-    ),
-  } = {}) => {
+  const setup = () => {
     return render(
-      <Provider store={store}>
-        <MemoryRouter>
-          <CardHistorico
-            titulo="Histórico de Pedidos"
-            ultimaColunaLabel="Data"
-            pedidos={pedidosMock}
-            handleSubmit={jest.fn()}
-          />
-        </MemoryRouter>
-      </Provider>,
+      <MemoryRouter>
+        <CardHistorico
+          titulo="Histórico de Pedidos"
+          ultimaColunaLabel="Data"
+          pedidos={pedidosMock}
+          handleSubmit={jest.fn()}
+        />
+      </MemoryRouter>,
     );
   };
 
@@ -127,16 +114,14 @@ describe("Teste componente Card de Histórico - Suspensão de Alimentação", ()
 describe("Teste componente Card de Histórico Sem Pedidos - Suspensão de Alimentação", () => {
   it("não deve renderizar linhas quando não há pedidos", () => {
     const { container } = render(
-      <Provider store={createStore(combineReducers({ form: formReducer }))}>
-        <MemoryRouter>
-          <CardHistorico
-            titulo="Histórico de Pedidos"
-            ultimaColunaLabel="Data"
-            pedidos={[]}
-            handleSubmit={jest.fn()}
-          />
-        </MemoryRouter>
-      </Provider>,
+      <MemoryRouter>
+        <CardHistorico
+          titulo="Histórico de Pedidos"
+          ultimaColunaLabel="Data"
+          pedidos={[]}
+          handleSubmit={jest.fn()}
+        />
+      </MemoryRouter>,
     );
 
     abrirCollapse(container);

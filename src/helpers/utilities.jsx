@@ -1,6 +1,5 @@
 import moment from "moment";
 import "moment/locale/pt-br";
-import { createTextMask } from "redux-form-input-masks";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
 import { ENVIRONMENT } from "src/constants/config";
 import {
@@ -1136,18 +1135,6 @@ export const gerarParametrosConsulta = (data) => {
   });
   return params;
 };
-
-export const cpfMask = createTextMask({
-  pattern: "999.999.999-99",
-  allowEmpty: false,
-  guide: false,
-});
-
-export const cepMask = createTextMask({
-  pattern: "99999-999",
-  allowEmpty: false,
-  guide: true,
-});
 
 export const composeValidators =
   (...validators) =>

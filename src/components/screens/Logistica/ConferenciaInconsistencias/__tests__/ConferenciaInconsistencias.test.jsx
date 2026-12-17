@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import * as toastDialogs from "src/components/Shareable/Toast/dialogs";
 import * as utilities from "src/helpers/utilities";
 import * as logisticaService from "src/services/logistica.service";
@@ -41,7 +40,7 @@ describe("GestaoInconsistencias", () => {
   const mockToastError = toastDialogs.toastError;
 
   const rootReducer = combineReducers({
-    buscaGuiaInconsistencias: formReducer,
+    buscaGuiaInconsistencias: (state = {}) => state,
   });
   const store = createStore(rootReducer, {});
 

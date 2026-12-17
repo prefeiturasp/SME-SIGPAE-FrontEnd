@@ -1,8 +1,5 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
-import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { gerarParametrosConsulta } from "src/helpers/utilities";
 import { getSolicitacaoDietaEspecialListagem } from "src/services/dietaEspecial.service";
 import CancelamentoDieta from "../index";
@@ -30,24 +27,16 @@ jest.mock("src/components/Shareable/Paginacao", () => ({
   ),
 }));
 
-function renderWithProviders({ store } = {}) {
-  const rootReducer = combineReducers({
-    loteForm: formReducer,
-  });
-
-  const testStore = store || createStore(rootReducer, {});
-
+function renderWithProviders() {
   return render(
-    <Provider store={testStore}>
-      <MemoryRouter
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true,
-        }}
-      >
-        <CancelamentoDieta />
-      </MemoryRouter>
-    </Provider>
+    <MemoryRouter
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
+      <CancelamentoDieta />
+    </MemoryRouter>,
   );
 }
 
@@ -75,7 +64,7 @@ describe("CancelamentoDieta", () => {
 
     // `findByText` espera até que o nó apareça no DOM
     expect(
-      await screen.findByText(/Não existem dados para filtragem informada/i)
+      await screen.findByText(/Não existem dados para filtragem informada/i),
     ).toBeInTheDocument();
   });
 
@@ -107,7 +96,7 @@ describe("CancelamentoDieta", () => {
     renderWithProviders();
 
     await waitFor(() =>
-      expect(getSolicitacaoDietaEspecialListagem).toHaveBeenCalled()
+      expect(getSolicitacaoDietaEspecialListagem).toHaveBeenCalled(),
     );
 
     const pageBtn = screen.getByRole("button", { name: /2/ });

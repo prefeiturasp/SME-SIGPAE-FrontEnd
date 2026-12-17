@@ -7,7 +7,6 @@ import {
 } from "@testing-library/react";
 import { Provider } from "react-redux";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import * as logisticaService from "src/services/logistica.service";
 import Filtros from "../components/Filtros";
 
@@ -36,7 +35,9 @@ jest.mock("src/components/Shareable/FinalForm/MultiSelect", () => ({
   ),
 }));
 
-const rootReducer = combineReducers({ buscaSolicitacaoAlteracao: formReducer });
+const rootReducer = combineReducers({
+  buscaSolicitacaoAlteracao: (state = {}) => state,
+});
 const store = createStore(rootReducer, {});
 
 describe("Filtros - SolicitacaoAlteracao", () => {

@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import { MemoryRouter } from "react-router-dom";
 import Filtros from "src/components/screens/PreRecebimento/LayoutEmbalagem/components/Filtros";
 import * as fichaService from "src/services/fichaTecnica.service";
@@ -19,7 +19,7 @@ jest.mock("src/services/fichaTecnica.service", () => ({
           },
         ],
       },
-    })
+    }),
   ),
 }));
 
@@ -46,7 +46,7 @@ describe("Filtros - Fluxo Completo", () => {
             setConsultaRealizada={setConsultaRealizada}
           />
         </MemoryRouter>
-      </Provider>
+      </Provider>,
     );
   });
 
@@ -64,7 +64,7 @@ describe("Filtros - Fluxo Completo", () => {
       expect(setFiltros).toHaveBeenCalledWith(
         expect.objectContaining({
           numero_ficha_tecnica: "FT079",
-        })
+        }),
       );
     });
     fireEvent.click(screen.getByRole("button", { name: /limpar filtros/i }));
@@ -76,7 +76,7 @@ describe("Filtros - Fluxo Completo", () => {
       expect(setFiltros).toHaveBeenCalledWith(
         expect.objectContaining({
           nome_produto: "ARROZ TIPO I",
-        })
+        }),
       );
     });
     fireEvent.click(screen.getByRole("button", { name: /limpar filtros/i }));
@@ -88,7 +88,7 @@ describe("Filtros - Fluxo Completo", () => {
       expect(setFiltros).toHaveBeenCalledWith(
         expect.objectContaining({
           pregao_chamada_publica: "1",
-        })
+        }),
       );
     });
     fireEvent.click(screen.getByRole("button", { name: /limpar filtros/i }));

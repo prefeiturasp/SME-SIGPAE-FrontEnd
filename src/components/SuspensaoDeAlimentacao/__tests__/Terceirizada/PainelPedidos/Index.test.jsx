@@ -1,7 +1,9 @@
 import "@testing-library/jest-dom";
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
-import PainelPedidos from "../../../Terceirizada/PainelPedidos";
+import PainelPedidos, {
+  PainelPedidos as PainelPedidosBase,
+} from "../../../Terceirizada/PainelPedidos";
 import {
   getSuspensaoDeAlimentacaoTomadaCiencia,
   getTerceirizadasSuspensoesDeAlimentacao,
@@ -15,20 +17,6 @@ import {
 import { dataAtualDDMMYYYY } from "src/helpers/utilities";
 import { FiltroEnum, TIPODECARD } from "src/constants/shared";
 import { CardPendenteAcao } from "src/components/SuspensaoDeAlimentacao/components/CardPendenteAcao";
-
-jest.mock("react-redux", () => ({
-  connect: () => (Component) => Component,
-}));
-
-jest.mock("redux-form", () => {
-  const React = require("react");
-
-  return {
-    Field: ({ component, ...props }) => React.createElement(component, props),
-    reduxForm: () => (Component) => Component,
-    formValueSelector: () => () => undefined,
-  };
-});
 
 jest.mock("src/services/suspensaoDeAlimentacao.service", () => ({
   getTerceirizadasSuspensoesDeAlimentacao: jest.fn(),
@@ -94,13 +82,15 @@ jest.mock(
 jest.mock("src/components/Shareable/Select", () => {
   const React = require("react");
 
-  return ({ name, options = [], onChange, placeholder }) =>
-    React.createElement(
+  return ({ input, name, options = [], onChange, placeholder }) => {
+    const fieldName = input?.name ?? name;
+    const handleChange = input?.onChange ?? onChange;
+    return React.createElement(
       "select",
       {
-        name,
-        "data-testid": `select-${name}`,
-        onChange,
+        name: fieldName,
+        "data-testid": `select-${fieldName}`,
+        onChange: handleChange,
       },
       [
         React.createElement(
@@ -123,6 +113,7 @@ jest.mock("src/components/Shareable/Select", () => {
         }),
       ],
     );
+  };
 });
 
 const UUID_PEDIDO_PRIORITARIO = "00000000-0000-4000-8000-000000000001";
@@ -226,7 +217,7 @@ describe("PainelPedidos - Suspensão de Alimentação Terceirizada", () => {
         pedidos: [pedidoPrioritario],
         ultimaColunaLabel: "Data",
       }),
-      {},
+      undefined,
     );
 
     expect(CardPendenteAcao).toHaveBeenCalledWith(
@@ -236,7 +227,7 @@ describe("PainelPedidos - Suspensão de Alimentação Terceirizada", () => {
         pedidos: [pedidoNoLimite],
         ultimaColunaLabel: "Data",
       }),
-      {},
+      undefined,
     );
 
     expect(CardPendenteAcao).toHaveBeenCalledWith(
@@ -246,7 +237,7 @@ describe("PainelPedidos - Suspensão de Alimentação Terceirizada", () => {
         pedidos: [pedidoRegular],
         ultimaColunaLabel: "Data",
       }),
-      {},
+      undefined,
     );
   });
 
@@ -273,7 +264,7 @@ describe("PainelPedidos - Suspensão de Alimentação Terceirizada", () => {
   it("executa filtrarHoje ao selecionar o filtro de hoje", async () => {
     const filtrarHojeMock = jest.fn();
 
-    PainelPedidos.prototype.filtrarHoje = filtrarHojeMock;
+    PainelPedidosBase.prototype.filtrarHoje = filtrarHojeMock;
 
     renderPainelPedidos({
       visaoPorCombo: [

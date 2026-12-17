@@ -18,7 +18,7 @@ interface ListagemProps {
 
 const Listagem = ({ questoesPorProdutos }: ListagemProps) => {
   const [collapseAberto, setCollapseAberto] = useState(-1);
-  const accordionQuestoes = useRef<HTMLDivElement>();
+  const accordionQuestoes = useRef<HTMLDivElement>(undefined);
 
   const trocarCollapseAberto = (index: number) =>
     collapseAberto === index ? setCollapseAberto(-1) : setCollapseAberto(index);

@@ -1,7 +1,6 @@
 import { Spin } from "antd";
 import { useEffect, useState } from "react";
 import { connect } from "react-redux";
-import { reduxForm } from "redux-form";
 import CardListarSolicitacoes from "src/components/Shareable/CardListarSolicitacoes";
 import {
   CARD_TYPE_ENUM,
@@ -320,11 +319,6 @@ function StatusSolicitacoes(props) {
   );
 }
 
-const StatusSolicitacoesDietaEspecialForm = reduxForm({
-  form: "statusSolicitacoesDietaEspecial",
-  enableReinitialize: true,
-})(StatusSolicitacoes);
-
 const mapStateToProps = (state) => {
   const statusDieta = state.filtersDieta.statusDieta;
   const loteDieta = state.filtersDieta.loteDieta;
@@ -340,7 +334,4 @@ const mapDispatchToProps = (dispatch) => ({
   resetCamposDieta: () => dispatch(resetCamposDieta()),
 });
 
-export default connect(
-  mapStateToProps,
-  mapDispatchToProps,
-)(StatusSolicitacoesDietaEspecialForm);
+export default connect(mapStateToProps, mapDispatchToProps)(StatusSolicitacoes);

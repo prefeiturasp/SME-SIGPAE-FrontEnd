@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import * as utilities from "src/helpers/utilities";
 import * as logisticaService from "src/services/logistica.service";
 import useSomenteLeitura from "../../../../../hooks/useSomenteLeitura";
@@ -18,7 +17,9 @@ jest.mock("src/services/logistica.service");
 jest.mock("src/helpers/utilities");
 jest.mock("../../../../../hooks/useSomenteLeitura");
 
-const rootReducer = combineReducers({ guiasOcorrencias: formReducer });
+const rootReducer = combineReducers({
+  guiasOcorrencias: (state = {}) => state,
+});
 const store = createStore(rootReducer, {});
 
 const mockNotificacoes = [

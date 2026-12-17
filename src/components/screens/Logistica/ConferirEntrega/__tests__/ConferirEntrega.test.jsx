@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { MeusDadosContext } from "src/context/MeusDadosContext";
 import * as utilities from "src/helpers/utilities";
 import { mockMeusDadosCEI } from "src/mocks/meusDados/escola/CEI";
@@ -43,7 +42,7 @@ describe("ConferirEntrega", () => {
   });
 
   const rootReducer = combineReducers({
-    loteForm: formReducer,
+    loteForm: (state = {}) => state,
   });
   const store = createStore(rootReducer, {});
 

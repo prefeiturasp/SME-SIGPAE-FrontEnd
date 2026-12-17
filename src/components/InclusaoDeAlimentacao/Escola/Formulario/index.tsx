@@ -1,7 +1,7 @@
 import { FormApi } from "final-form";
 import arrayMutators from "final-form-arrays";
 import HTTP_STATUS from "http-status-codes";
-import { ChangeEvent, useEffect, useState } from "react";
+import { ChangeEvent, useEffect, useMemo, useState } from "react";
 import { Field, Form } from "react-final-form";
 import { FieldArray } from "react-final-form-arrays";
 import {
@@ -578,6 +578,15 @@ export const InclusaoDeAlimentacao = ({ ...props }) => {
     };
   };
 
+  const escolaUuid = meusDados.vinculo_atual.instituicao.uuid;
+  const initialValues = useMemo(
+    () => ({
+      escola: escolaUuid,
+      inclusoes: [{ motivo: undefined }],
+    }),
+    [escolaUuid],
+  );
+
   return (
     <div>
       <div className="mt-3">
@@ -598,10 +607,7 @@ export const InclusaoDeAlimentacao = ({ ...props }) => {
         mutators={{
           ...arrayMutators,
         }}
-        initialValues={{
-          escola: meusDados.vinculo_atual.instituicao.uuid,
-          inclusoes: [{ motivo: undefined }],
-        }}
+        initialValues={initialValues}
         onSubmit={onSubmit}
       >
         {({

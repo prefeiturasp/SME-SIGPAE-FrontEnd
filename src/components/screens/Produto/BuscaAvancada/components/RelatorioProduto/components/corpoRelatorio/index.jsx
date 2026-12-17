@@ -54,7 +54,7 @@ export default class CorpoRelatorio extends Component {
     });
   };
 
-  UNSAFE_componentWillMount() {
+  componentDidMount() {
     let { informacoesNutricionais, produto } = this.props;
     const { informacoes } = this.state;
 

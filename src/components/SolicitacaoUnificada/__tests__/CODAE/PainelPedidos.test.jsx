@@ -1,8 +1,5 @@
 import "@testing-library/jest-dom";
 import React from "react";
-import { Provider } from "react-redux";
-import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { FiltroEnum, TIPODECARD } from "src/constants/shared";
 
@@ -182,13 +179,7 @@ describe("PainelPedidos - Solicitação Unificada (CODAE)", () => {
   ];
 
   const renderPainelPedidos = (props = {}) => {
-    const store = createStore(combineReducers({ form: formReducer }));
-
-    return render(
-      <Provider store={store}>
-        <PainelPedidos visaoPorCombo={visaoPorCombo} {...props} />
-      </Provider>,
-    );
+    return render(<PainelPedidos visaoPorCombo={visaoPorCombo} {...props} />);
   };
 
   const aguardarCarregamento = () => screen.findByText("Data: 09/06/2026");

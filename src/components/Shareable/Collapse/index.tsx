@@ -16,7 +16,7 @@ type Props = {
   collapse: CollapseControl;
   setCollapse: Dispatch<SetStateAction<CollapseControl>>;
   titulos?: ReactElement[];
-  children: ReactElement[];
+  children: ReactElement<{ id?: string }>[];
   id: string;
   collapseConfigs?: CollapseConfig[];
   state?: StateConferidosAnalise;

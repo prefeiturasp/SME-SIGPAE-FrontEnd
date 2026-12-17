@@ -1,9 +1,17 @@
 import React, { useState } from "react";
 import { Collapse } from "react-collapse";
-import { string } from "prop-types";
 import { ToggleExpandir } from "../Shareable/ToggleExpandir";
 import "./style.scss";
 
+/**
+ * @typedef {Object} CardProps
+ * @property {string} question
+ * @property {string} answer
+ */
+
+/**
+ * @param {CardProps} props
+ */
 const Card = ({ question: pergunta, answer: resposta }) => {
   const [recolhido, setRecolhido] = useState(true);
 
@@ -33,11 +41,6 @@ const Card = ({ question: pergunta, answer: resposta }) => {
       </div>
     </div>
   );
-};
-
-Card.propTypes = {
-  question: string.isRequired,
-  answer: string.isRequired,
 };
 
 export default Card;
