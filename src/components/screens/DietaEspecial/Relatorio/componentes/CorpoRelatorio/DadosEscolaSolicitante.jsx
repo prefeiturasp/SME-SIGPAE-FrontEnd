@@ -2,11 +2,15 @@ import React from "react";
 import { Field } from "react-final-form";
 import { InputText } from "src/components/Shareable/Input/InputText";
 
-const DadosEscolaSolicitante = () => {
+const DadosEscolaSolicitante = ({ dieta_origem }) => {
+  const titulo = dieta_origem
+    ? "Dados da Unidade Educacional de Atendimento"
+    : "Dados da Escola Solicitante";
+
   return (
     <div className="row mb-3">
       <div className="col-12 mb-3">
-        <label className="sectionName">Dados da Escola Solicitante</label>
+        <label className="sectionName">{titulo}</label>
       </div>
       <div className="col-5">
         <Field
