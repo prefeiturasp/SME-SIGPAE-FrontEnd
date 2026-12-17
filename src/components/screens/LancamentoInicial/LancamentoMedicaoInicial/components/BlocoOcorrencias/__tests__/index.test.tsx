@@ -62,6 +62,10 @@ const renderizar = (comOcorrencias: string) => {
         ano="2026"
         mes="09"
         escolaSimples={escolaSimples}
+        logsOcorrencia={[]}
+        arquivos={[]}
+        setArquivos={jest.fn()}
+        statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
         solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
       />
     </MemoryRouter>,
@@ -193,6 +197,10 @@ describe("BlocoOcorrencias", () => {
       setErrosAoSalvar: jest.fn(),
       ano: "2026",
       escolaSimples,
+      logsOcorrencia: [],
+      arquivos: [],
+      setArquivos: jest.fn(),
+      statusSolicitacao: "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
     };
     const { rerender } = render(
       <MemoryRouter>
@@ -317,6 +325,10 @@ describe("BlocoOcorrencias", () => {
             ano="2026"
             mes="10"
             escolaSimples={escolaSimples}
+            logsOcorrencia={[]}
+            arquivos={[]}
+            setArquivos={jest.fn()}
+            statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
             solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
             editalMedicaoUuid={editalMedicaoUuid}
           />
