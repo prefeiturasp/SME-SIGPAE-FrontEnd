@@ -13,7 +13,7 @@ jest.mock("react-router-dom", () => ({
 
 jest.mock("src/constants/config", () => ({
   ...jest.requireActual("src/constants/config"),
-  ENVIRONMENT: "development",
+  ENVIRONMENT: "homolog",
 }));
 
 jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
@@ -90,6 +90,41 @@ describe("BlocoOcorrencias", () => {
       data: { count: 0 },
     });
     excluirOcorrenciasMock.mockResolvedValue({ status: 204 });
+  });
+
+  describe("botões em homologação", () => {
+    it("mostra os dois botões habilitados com ocorrências", async () => {
+      renderizar("true");
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeEnabled();
+    });
+
+    it.each([
+      ["sem avaliação", ""],
+      ["com serviço sem ocorrências", "false"],
+    ])("mantém os dois botões desabilitados %s", async (_, avaliacao) => {
+      renderizar(avaliacao);
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+    });
   });
 
   it("seleciona 'Com ocorrências' quando com_ocorrencias é true", () => {
