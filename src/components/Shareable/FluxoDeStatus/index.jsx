@@ -41,6 +41,7 @@ export const FluxoDeStatus = (props) => {
     eh_gestao_alimentacao = false,
     eh_medicao_inicial = false,
     eh_dieta_especial = false,
+    nome_escola_origem = null,
     exibirSetasNavegacao = false,
   } = props;
   let cloneListaDeStatus = deepCopy(listaDeStatus);
@@ -176,6 +177,10 @@ export const FluxoDeStatus = (props) => {
         <ul className="progressbar" data-testid="progressbar">
           {fluxoUtilizadoEFormatado.map((status, key) => {
             let novoStatus = cloneListaDeStatus[key] || status;
+            const ehSolicitacaoRealizadaComDietaOrigem =
+              eh_dieta_especial &&
+              novoStatus.status_evento_explicacao === "Solicitação Realizada" &&
+              Boolean(nome_escola_origem);
             return (
               <li
                 key={key}
@@ -189,26 +194,30 @@ export const FluxoDeStatus = (props) => {
               >
                 {novoStatus.criado_em}
                 <br />
-                {!(
-                  eh_dieta_especial &&
-                  status.status_evento_explicacao === "CODAE negou" &&
-                  [
-                    TIPO_PERFIL.ESCOLA,
-                    TIPO_PERFIL.DIRETORIA_REGIONAL,
-                    TIPO_PERFIL.TERCEIRIZADA,
-                    TIPO_PERFIL.SUPERVISAO_NUTRICAO,
-                    TIPO_PERFIL.NUTRICAO_MANIFESTACAO,
-                    TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
-                    TIPO_PERFIL.CODAE_GABINETE,
-                  ].includes(tipoPerfil)
-                ) &&
+                {ehSolicitacaoRealizadaComDietaOrigem ? (
+                  <span>{nome_escola_origem}</span>
+                ) : (
+                  !(
+                    eh_dieta_especial &&
+                    status.status_evento_explicacao === "CODAE negou" &&
+                    [
+                      TIPO_PERFIL.ESCOLA,
+                      TIPO_PERFIL.DIRETORIA_REGIONAL,
+                      TIPO_PERFIL.TERCEIRIZADA,
+                      TIPO_PERFIL.SUPERVISAO_NUTRICAO,
+                      TIPO_PERFIL.NUTRICAO_MANIFESTACAO,
+                      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
+                      TIPO_PERFIL.CODAE_GABINETE,
+                    ].includes(tipoPerfil)
+                  ) &&
                   novoStatus.usuario && (
                     <span>
                       {RFouCPF(key, novoStatus)}
                       {RFouCPF(key, novoStatus) && <br />}
                       {novoStatus.usuario && novoStatus.usuario.nome}
                     </span>
-                  )}
+                  )
+                )}
               </li>
             );
           })}
