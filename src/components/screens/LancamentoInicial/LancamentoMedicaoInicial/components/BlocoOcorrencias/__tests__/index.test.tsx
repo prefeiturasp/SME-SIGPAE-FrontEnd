@@ -6,6 +6,7 @@ import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacao
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
 import { ArquivoFormInterface } from "src/interfaces/imr.interface";
 import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
+import { toastError } from "src/components/Shareable/Toast/dialogs";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
@@ -31,6 +32,11 @@ jest.mock(
 
 jest.mock("src/services/medicaoInicial/anexosOcorrencia.service", () => ({
   baixarAnexoOcorrencia: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock("src/components/Shareable/Toast/dialogs", () => ({
+  ...jest.requireActual("src/components/Shareable/Toast/dialogs"),
+  toastError: jest.fn(),
 }));
 
 const buscarOcorrenciasDiretorMock = buscarOcorrenciasDiretor as jest.Mock;
@@ -495,6 +501,65 @@ describe("BlocoOcorrencias", () => {
           arquivo: anexosAtuais[1].arquivo_url,
           base64: "",
         });
+      },
+    );
+  });
+
+  describe("falha no download dos anexos", () => {
+    it.each(["pdf", "xlsx"])(
+      "informa o erro ao falhar o download do arquivo %s",
+      async (extensao) => {
+        const baixarAnexoMock = baixarAnexoOcorrencia as jest.Mock;
+        baixarAnexoMock.mockRejectedValueOnce(new Error("Falha no download"));
+        const anexos = [
+          {
+            nome: "ocorrencias.pdf",
+            arquivo_url: "http://localhost:8000/media/ocorrencias.pdf",
+          },
+          {
+            nome: "ocorrencias.xlsx",
+            arquivo_url: "http://localhost:8000/media/ocorrencias.xlsx",
+          },
+        ];
+
+        render(
+          <MemoryRouter>
+            <BlocoOcorrencias
+              comOcorrencias="true"
+              setComOcorrencias={jest.fn()}
+              errosAoSalvar={[]}
+              setErrosAoSalvar={jest.fn()}
+              ano="2026"
+              mes="09"
+              escolaSimples={escolaSimples}
+              logsOcorrencia={[{ anexos }]}
+              arquivos={[]}
+              setArquivos={jest.fn()}
+              statusSolicitacao="MEDICAO_ENVIADA_PELA_UE"
+              solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+            />
+          </MemoryRouter>,
+        );
+
+        const nome = `ocorrencias.${extensao}`;
+        const botao = await screen.findByRole("button", {
+          name: `Abrir anexo ${nome}`,
+        });
+        fireEvent.click(botao);
+
+        await waitFor(() => {
+          expect(toastError).toHaveBeenCalledWith(
+            "Não foi possível baixar o arquivo. Tente novamente.",
+          );
+        });
+
+        expect(baixarAnexoMock).toHaveBeenCalledTimes(1);
+        expect(baixarAnexoMock).toHaveBeenCalledWith({
+          nome,
+          arquivo: `http://localhost:8000/media/${nome}`,
+          base64: "",
+        });
+        expect(botao).toBeVisible();
       },
     );
   });
