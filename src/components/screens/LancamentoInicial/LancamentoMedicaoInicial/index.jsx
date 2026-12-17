@@ -1242,7 +1242,11 @@ export default () => {
       data,
     );
     if (response.status === HTTP_STATUS.OK) {
-      toastSuccess("Medição Inicial finalizada com sucesso!");
+      toastSuccess(
+        ehIMR
+          ? "Medição enviada com sucesso!"
+          : "Medição Inicial finalizada com sucesso!",
+      );
       setObjSolicitacaoMIFinalizada(response.data);
       if (ehIMR) {
         setSolicitacaoMedicaoInicial((solicitacao) => ({
