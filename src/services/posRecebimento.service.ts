@@ -266,11 +266,14 @@ export const getOpcoesMemorandoOcorrencia = async () => {
   );
 };
 
-export const listarMemorandosOcorrencia = async (params?: URLSearchParams) => {
+export const listarMemorandosOcorrencia = async (
+  body: Record<string, any> = {},
+) => {
   try {
-    return await axios.get("/pos-recebimento/memorandos-ocorrencia/", {
-      params,
-    });
+    return await axios.post(
+      "/pos-recebimento/memorandos-ocorrencia/listagem/",
+      body,
+    );
   } catch (error) {
     toastError(getMensagemDeErro(error.response?.status));
   }

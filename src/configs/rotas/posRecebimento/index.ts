@@ -2,11 +2,13 @@ import CadastroTermoRecebimentoProvisorioPage from "src/pages/PosRecebimento/Cad
 import TermoRecebimentoProvisorioPage from "src/pages/PosRecebimento/TermoRecebimentoProvisorioPage";
 import DetalharTermoRecebimentoProvisorioPage from "src/pages/PosRecebimento/DetalharTermoRecebimentoProvisorioPage";
 import MemorandoOcorrenciasPage from "src/pages/PosRecebimento/MemorandoOcorrenciasPage";
+import AnaliseMemorandoOcorrenciasPage from "src/pages/PosRecebimento/AnaliseMemorandoOcorrenciasPage";
 import RegistrarMemorandoOcorrenciaPage from "src/pages/PosRecebimento/RegistrarMemorandoOcorrenciaPage";
 import PainelAssinaturaTermosRecebimentoPage from "src/pages/PosRecebimento/PainelAssinaturaTermosRecebimentoPage";
 import StatusTermoPendentesAssinatura from "src/pages/PosRecebimento/CardsAssinaturaTermos/StatusTermoPendentesAssinatura";
 import StatusTermoAssinados from "src/pages/PosRecebimento/CardsAssinaturaTermos/StatusTermoAssinados";
 import {
+  exibirAnaliseMemorandoOcorrencias,
   exibirMemorandoOcorrencias,
   usuarioEhCronogramaOuCodae,
   usuarioEhDilogDiretoria,
@@ -26,6 +28,11 @@ export const rotasPosRecebimento: Array<RotaInterface> = [
     path: `/${constants.POS_RECEBIMENTO}/${constants.MEMORANDO_OCORRENCIAS}`,
     component: MemorandoOcorrenciasPage,
     tipoUsuario: exibirMemorandoOcorrencias(),
+  },
+  {
+    path: `/${constants.POS_RECEBIMENTO}/${constants.ANALISE_MEMORANDO_OCORRENCIAS}`,
+    component: AnaliseMemorandoOcorrenciasPage,
+    tipoUsuario: exibirAnaliseMemorandoOcorrencias(),
   },
   {
     path: `/${constants.POS_RECEBIMENTO}/${constants.TERMO_RECEBIMENTO_PROVISORIO}`,
