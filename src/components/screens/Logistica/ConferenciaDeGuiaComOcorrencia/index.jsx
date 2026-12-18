@@ -778,9 +778,9 @@ export default () => {
                                         </span>
                                       </label>
                                       <InputFile
-                                        ref={(ref) =>
-                                          (inputFile.current[index] = ref)
-                                        }
+                                        ref={(ref) => {
+                                          inputFile.current[index] = ref;
+                                        }}
                                         className="inputfile"
                                         texto="Inserir Imagem"
                                         name={`files_${index}`}

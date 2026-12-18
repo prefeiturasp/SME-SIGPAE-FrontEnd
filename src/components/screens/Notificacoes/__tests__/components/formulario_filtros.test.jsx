@@ -15,7 +15,7 @@ import { localStorageMock } from "src/mocks/localStorageMock";
 import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import Filtros from "../../components/Filtros";
 import mock from "src/services/_mock";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 
 const middlewares = [thunk];
 const mockStore = configureStore(middlewares);
@@ -31,11 +31,11 @@ describe("Testes do componente de filtros - Notificações", () => {
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
     localStorage.setItem(
       "tipo_perfil",
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     store = mockStore({
@@ -60,7 +60,7 @@ describe("Testes do componente de filtros - Notificações", () => {
               <Filtros filtros={{}} setFiltros={setFiltros} />
             </MeusDadosContext.Provider>
           </Provider>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
   });
@@ -110,7 +110,7 @@ describe("Testes do componente de filtros - Notificações", () => {
           categoria: "Escola",
           data_inicial: "01/10/2025",
           data_final: "31/10/2025",
-        })
+        }),
       );
     });
   });

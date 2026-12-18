@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Field, reduxForm } from "redux-form";
+import { Form, Field } from "react-final-form";
 import InputText from "../../../../Shareable/Input/InputText";
 import {
   required,
@@ -14,7 +14,7 @@ import {
   BUTTON_STYLE,
 } from "../../../../Shareable/Botao/constants";
 
-class Step2 extends Component {
+export class Step2 extends Component {
   constructor(props) {
     super(props);
     this.state = {
@@ -128,7 +128,7 @@ class Step2 extends Component {
 
   render() {
     const { informacoesAgrupadas } = this.state;
-    const { handleSubmit } = this.props;
+    const { form } = this.props;
     return (
       <div className="cadastro-produto-step2">
         <div className="card-title">Informações Nutricionais</div>
@@ -201,23 +201,33 @@ class Step2 extends Component {
                                   <div className="row">
                                     <div className="col-8">
                                       <Field
-                                        component={InputText}
                                         name={`porcao=${informacaoNutricional.uuid}`}
-                                        type="text"
                                         validate={inteiroOuDecimal}
-                                        onBlur={() => {
-                                          this.setaInformacaoComoVisto(
-                                            informacaoNutricional,
-                                          );
-                                        }}
-                                        onChange={(e) => {
-                                          this.changeFormValue(
-                                            e,
-                                            `porcao=${informacaoNutricional.uuid}`,
-                                          );
-                                          this.props.setBlockProximo();
-                                        }}
-                                      />
+                                      >
+                                        {({ input, meta }) => (
+                                          <InputText
+                                            input={{
+                                              ...input,
+                                              onChange: (e) => {
+                                                input.onChange(e);
+                                                this.changeFormValue(
+                                                  e,
+                                                  `porcao=${informacaoNutricional.uuid}`,
+                                                );
+                                                this.props.setBlockProximo();
+                                              },
+                                              onBlur: (e) => {
+                                                input.onBlur(e);
+                                                this.setaInformacaoComoVisto(
+                                                  informacaoNutricional,
+                                                );
+                                              },
+                                            }}
+                                            meta={meta}
+                                            type="text"
+                                          />
+                                        )}
+                                      </Field>
                                     </div>
                                     <div className="col-4 mt-2">
                                       {informacaoNutricional.medida}
@@ -228,16 +238,25 @@ class Step2 extends Component {
                                   <div className="row">
                                     <div className="col-8">
                                       <Field
-                                        component={InputText}
                                         name={`vd=${informacaoNutricional.uuid}`}
-                                        type="text"
                                         validate={inteiroOuDecimal}
-                                        onBlur={() => {
-                                          this.setaInformacaoComoVisto(
-                                            informacaoNutricional,
-                                          );
-                                        }}
-                                      />
+                                      >
+                                        {({ input, meta }) => (
+                                          <InputText
+                                            input={{
+                                              ...input,
+                                              onBlur: (e) => {
+                                                input.onBlur(e);
+                                                this.setaInformacaoComoVisto(
+                                                  informacaoNutricional,
+                                                );
+                                              },
+                                            }}
+                                            meta={meta}
+                                            type="text"
+                                          />
+                                        )}
+                                      </Field>
                                     </div>
                                     <div className="col-4">%</div>
                                   </div>
@@ -269,11 +288,17 @@ class Step2 extends Component {
                 type={BUTTON_TYPE.SUBMIT}
                 style={BUTTON_STYLE.GREEN}
                 className="botaoSalvar"
-                onClick={handleSubmit((values) =>
-                  this.onSubmit({
-                    ...values,
-                  }),
-                )}
+                onClick={(event) => {
+                  event.preventDefault();
+                  event.stopPropagation();
+                  if (form?.submit) {
+                    form.submit();
+                  } else if (this.props.handleSubmit) {
+                    this.props.handleSubmit((values) =>
+                      this.onSubmit({ ...values }),
+                    )();
+                  }
+                }}
               />
             </div>
           </div>
@@ -283,8 +308,22 @@ class Step2 extends Component {
   }
 }
 
-Step2 = reduxForm({
-  form: "step2",
-})(Step2);
+const Step2Form = (props) => {
+  const step2Ref = React.useRef(null);
+  return (
+    <Form
+      onSubmit={(values) => step2Ref.current?.onSubmit({ ...values })}
+      render={({ handleSubmit, form }) => (
+        <Step2
+          ref={step2Ref}
+          {...props}
+          form={form}
+          change={form.change}
+          handleSubmit={handleSubmit}
+        />
+      )}
+    />
+  );
+};
 
-export default Step2;
+export default Step2Form;

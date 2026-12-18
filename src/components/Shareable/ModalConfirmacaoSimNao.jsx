@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import React from "react";
 import { Modal } from "react-bootstrap";
 import { Botao } from "src/components/Shareable/Botao";
@@ -7,13 +6,26 @@ import {
   BUTTON_STYLE,
 } from "src/components/Shareable/Botao/constants";
 
+/**
+ * @typedef {Object} ModalConfirmacaoSimNaoProps
+ * @property {boolean} showModal
+ * @property {Function} closeModal
+ * @property {string} [titulo]
+ * @property {Function} onSimClick
+ * @property {Function} [onNaoClick]
+ * @property {React.ReactElement} [corpo]
+ */
+
+/**
+ * @param {ModalConfirmacaoSimNaoProps} props
+ */
 const ModalConfirmacaoSimNao = ({
   showModal,
   closeModal,
   titulo,
   corpo,
   onSimClick,
-  onNaoClick,
+  onNaoClick = () => {},
   disableSimBtn = false,
   textoBtnSim = "Sim",
 }) => {
@@ -51,19 +63,6 @@ const ModalConfirmacaoSimNao = ({
       </Modal.Footer>
     </Modal>
   );
-};
-
-ModalConfirmacaoSimNao.propTypes = {
-  showModal: PropTypes.bool.isRequired,
-  closeModal: PropTypes.func.isRequired,
-  titulo: PropTypes.string,
-  onSimClick: PropTypes.func.isRequired,
-  onNaoClick: PropTypes.func,
-  corpo: PropTypes.element,
-};
-
-ModalConfirmacaoSimNao.defaultProps = {
-  onNaoClick: () => {},
 };
 
 export default ModalConfirmacaoSimNao;

@@ -251,6 +251,9 @@ const definirPrefixoAlunosCei = (
   return "matriculados";
 };
 
+const valorLogPresente = (valor) =>
+  valor !== undefined && valor !== null && valor !== "";
+
 const possuiLogAlimentacaoNoDia = (
   ehEmeiDaCemeiLocation,
   ehProgramasEProjetosLocation,
@@ -260,14 +263,14 @@ const possuiLogAlimentacaoNoDia = (
   values,
 ) => {
   if (ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) {
-    return (
-      `${prefixo}__dia_${dia}__categoria_${categoriaAlimentacao?.id}` in values
-    );
+    const chave = `${prefixo}__dia_${dia}__categoria_${categoriaAlimentacao?.id}`;
+    return chave in values && valorLogPresente(values[chave]);
   }
   return Object.keys(values).some(
     (key) =>
       key.startsWith(`${prefixo}__faixa_`) &&
-      key.includes(`__dia_${dia}__categoria_${categoriaAlimentacao?.id}`),
+      key.includes(`__dia_${dia}__categoria_${categoriaAlimentacao?.id}`) &&
+      valorLogPresente(values[key]),
   );
 };
 

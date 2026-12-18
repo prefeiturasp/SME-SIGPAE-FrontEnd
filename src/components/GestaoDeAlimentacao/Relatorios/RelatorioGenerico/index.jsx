@@ -1,6 +1,5 @@
 import { Spin } from "antd";
 import HTTP_STATUS from "http-status-codes";
-import PropTypes from "prop-types";
 import { useEffect, useState } from "react";
 import { Form } from "react-final-form";
 import {
@@ -31,6 +30,30 @@ import {
 } from "src/helpers/utilities";
 import { BotaoMarcarConferencia } from "./components/BotaoMarcarConferencia";
 
+/**
+ * @typedef {Object} RelatorioGenericoProps
+ * @property {Function} endpointAprovaSolicitacao
+ * @property {string} visao
+ * @property {string} textoBotaoNaoAprova
+ * @property {string} textoBotaoAprova
+ * @property {Function} endpointNaoAprovaSolicitacao
+ * @property {Function} endpointQuestionamento
+ * @property {React.ReactElement} ModalNaoAprova
+ * @property {React.ReactElement} ModalQuestionamento
+ * @property {Array<any>} motivosDREnaoValida
+ * @property {React.ReactElement} ModalCODAEAutoriza
+ * @property {string} toastAprovaMensagem
+ * @property {string} toastAprovaMensagemErro
+ * @property {Function} getSolicitacao
+ * @property {string} nomeSolicitacao
+ * @property {Function} endpointMarcarConferencia
+ * @property {React.ElementType} CorpoRelatorio
+ * @property {boolean} [tipoSolicitacaoObrigatorio]
+ */
+
+/**
+ * @param {RelatorioGenericoProps} props
+ */
 export const RelatorioGenerico = ({ ...props }) => {
   const [prazoMensagem, setPrazoMensagem] = useState();
   const [respostaSimNao, setRespostaSimNao] = useState();
@@ -327,24 +350,4 @@ export const RelatorioGenerico = ({ ...props }) => {
       )}
     </div>
   );
-};
-
-RelatorioGenerico.propTypes = {
-  endpointAprovaSolicitacao: PropTypes.func.isRequired,
-  visao: PropTypes.string.isRequired,
-  textoBotaoNaoAprova: PropTypes.string.isRequired,
-  textoBotaoAprova: PropTypes.string.isRequired,
-  endpointNaoAprovaSolicitacao: PropTypes.func.isRequired,
-  endpointQuestionamento: PropTypes.func.isRequired,
-  ModalNaoAprova: PropTypes.element.isRequired,
-  ModalQuestionamento: PropTypes.element.isRequired,
-  motivosDREnaoValida: PropTypes.array.isRequired,
-  ModalCODAEAutoriza: PropTypes.element.isRequired,
-  toastAprovaMensagem: PropTypes.string.isRequired,
-  toastAprovaMensagemErro: PropTypes.string.isRequired,
-  getSolicitacao: PropTypes.func.isRequired,
-  nomeSolicitacao: PropTypes.string.isRequired,
-  endpointMarcarConferencia: PropTypes.func.isRequired,
-  CorpoRelatorio: PropTypes.elementType.isRequired,
-  tipoSolicitacaoObrigatorio: PropTypes.bool,
 };

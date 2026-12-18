@@ -3,11 +3,28 @@ import { required } from "src/helpers/fieldValidators";
 import { fimDoCalendario } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
 import moment from "moment";
-import PropTypes from "prop-types";
 import React, { useState } from "react";
 import { Field } from "react-final-form";
 import { getDiasUteis } from "src/services/diasUteis.service";
 
+/**
+ * @typedef {Object} AlterarDiaOuPeriodoProps
+ * @property {Object} values
+ * @property {string} [values.alterar_dia]
+ * @property {string} [values.data_inicial]
+ * @property {string} [values.data_final]
+ * @property {string} [values.motivo]
+ * @property {Function} onAlterarDiaChanged
+ * @property {Function} ehMotivoPorNome
+ * @property {Function} setErro
+ * @property {Date} proximosDoisDiasUteis
+ * @property {Object} form
+ * @property {Function} form.change
+ */
+
+/**
+ * @param {AlterarDiaOuPeriodoProps} props
+ */
 export const AlterarDiaOuPeriodo = ({ ...props }) => {
   const [limiteDataInicial, setLimiteDataInicial] = useState();
   const [limiteDataFinal, setLimiteDataFinal] = useState();
@@ -92,20 +109,4 @@ export const AlterarDiaOuPeriodo = ({ ...props }) => {
       />
     </section>
   );
-};
-
-AlterarDiaOuPeriodo.propTypes = {
-  values: PropTypes.shape({
-    alterar_dia: PropTypes.string,
-    data_inicial: PropTypes.string,
-    data_final: PropTypes.string,
-    motivo: PropTypes.string,
-  }).isRequired,
-  onAlterarDiaChanged: PropTypes.func.isRequired,
-  ehMotivoPorNome: PropTypes.func.isRequired,
-  setErro: PropTypes.func.isRequired,
-  proximosDoisDiasUteis: PropTypes.instanceOf(Date).isRequired,
-  form: PropTypes.shape({
-    change: PropTypes.func.isRequired,
-  }).isRequired,
 };

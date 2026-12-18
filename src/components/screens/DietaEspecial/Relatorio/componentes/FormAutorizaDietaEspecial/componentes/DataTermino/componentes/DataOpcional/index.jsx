@@ -81,7 +81,9 @@ const DataTermino = ({
           className={`form-control ${className} ${
             meta.touched && meta.error && "invalid-field"
           }`}
-          ref={(c) => (_calendar = c)}
+          ref={(c) => {
+            _calendar = c;
+          }}
           onChange={handleChange}
           locale={ptBR}
           minDate={minDate}

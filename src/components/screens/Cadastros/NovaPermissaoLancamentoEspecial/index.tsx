@@ -243,7 +243,10 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
     getInitialValues();
   }, []);
 
-  const onChangeCheckBox = (form: FormApi, e: CheckboxChangeEvent) => {
+  const onChangeCheckBox = (
+    form: FormApi<NovaPermissaoInterface>,
+    e: CheckboxChangeEvent,
+  ) => {
     const listaSelecionados = calcularAlimentacoesSelecionadas(
       e.target.value,
       e.target.checked,

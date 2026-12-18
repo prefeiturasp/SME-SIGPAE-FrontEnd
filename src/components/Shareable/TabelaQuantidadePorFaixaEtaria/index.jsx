@@ -2,14 +2,14 @@ import { maxValue, naoPodeSerZero } from "src/helpers/fieldValidators";
 import { composeValidators } from "src/helpers/utilities";
 import React, { Component } from "react";
 
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 
 import { faixaToString } from "../../../helpers/faixasEtarias";
 import InputText from "../Input/InputText";
 import "./style.scss";
 
 export default class TabelaQuantidadePorFaixaEtaria extends Component {
-  defaultProps = {
+  static defaultProps = {
     escondeTotalAlunos: false,
   };
   render() {
@@ -17,7 +17,7 @@ export default class TabelaQuantidadePorFaixaEtaria extends Component {
       this.props;
     let totalAlunos = 0;
     Object.values(alunosPorFaixaEtaria).forEach(
-      (v) => (totalAlunos += v.count)
+      (v) => (totalAlunos += v.count),
     );
     return (
       <div>
@@ -45,7 +45,7 @@ export default class TabelaQuantidadePorFaixaEtaria extends Component {
                     type="number"
                     validate={composeValidators(
                       naoPodeSerZero,
-                      maxValue(faixa.count)
+                      maxValue(faixa.count),
                     )}
                     step="1"
                     min={0}

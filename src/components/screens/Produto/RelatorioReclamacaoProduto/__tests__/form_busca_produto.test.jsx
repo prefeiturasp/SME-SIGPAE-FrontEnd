@@ -7,7 +7,7 @@ import FormBuscaProduto from "../components/FormBuscaProduto";
 import HTTP_STATUS from "http-status-codes";
 import mock from "src/services/_mock";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 
 const middlewares = [thunk];
 const mockStore = configureStore(middlewares);

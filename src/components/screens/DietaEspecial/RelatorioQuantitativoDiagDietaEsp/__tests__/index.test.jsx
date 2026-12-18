@@ -277,6 +277,7 @@ describe("RelatorioQuantitativoDiagDietaEsp", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText(/Consultar/i)).toBeInTheDocument();
     });
 
@@ -318,6 +319,7 @@ describe("RelatorioQuantitativoDiagDietaEsp", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText(/Consultar/i)).toBeInTheDocument();
     });
 
@@ -351,6 +353,7 @@ describe("RelatorioQuantitativoDiagDietaEsp", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText(/Consultar/i)).toBeInTheDocument();
     });
 
@@ -387,6 +390,7 @@ describe("RelatorioQuantitativoDiagDietaEsp", () => {
     renderComponent();
 
     await waitFor(() => {
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
       expect(screen.getByText(/Consultar/i)).toBeInTheDocument();
     });
 

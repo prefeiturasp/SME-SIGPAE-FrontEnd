@@ -2,13 +2,13 @@ import validate from "../validate";
 
 describe("validate do Cadastro de Produto", () => {
   it("retorna erro global quando especificacoes está ausente", () => {
-    expect(validate({}).especificacoes._error).toBe(
+    expect(validate({}).especificacoes).toBe(
       "Os campos de especificações são obrigatórios",
     );
   });
 
   it("retorna erro global quando especificacoes tem apenas um item vazio", () => {
-    expect(validate({ especificacoes: [{}] }).especificacoes._error).toBe(
+    expect(validate({ especificacoes: [{}] }).especificacoes).toBe(
       "Os campos de especificações são obrigatórios",
     );
   });

@@ -5,7 +5,12 @@ import {
   formatarFluxoDietaEspecial,
 } from "src/components/Shareable/FluxoDeStatus/helper";
 
-const FluxoDeStatusDieta = ({ logs, eh_importado = false }) => {
+const FluxoDeStatusDieta = ({
+  logs,
+  eh_importado = false,
+  dieta_origem,
+  nome_escola_dieta_origem,
+}) => {
   return (
     <div className="row mb-3">
       <div className="col-12">
@@ -14,13 +19,15 @@ const FluxoDeStatusDieta = ({ logs, eh_importado = false }) => {
           fluxo={
             logs.find(
               (log) =>
-                log.status_evento_explicacao === "Escola solicitou cancelamento"
+                log.status_evento_explicacao ===
+                "Escola solicitou cancelamento",
             ) !== undefined
               ? formatarFluxoDietaEspecial()
               : fluxoDietaEspecialPartindoEscola
           }
           eh_importado={eh_importado}
           eh_dieta_especial={true}
+          nome_escola_origem={dieta_origem ? nome_escola_dieta_origem : null}
         />
       </div>
     </div>

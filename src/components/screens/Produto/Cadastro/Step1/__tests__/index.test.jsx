@@ -14,15 +14,31 @@ import {
 } from "src/services/produto.service";
 import Step1 from "../index";
 
-jest.mock("redux-form", () => ({
-  Field: ({ component: Componente, children, ...props }) => {
+jest.mock("react-final-form", () => ({
+  Field: ({ component: Componente, children, name, ...props }) => {
     const React = require("react");
 
-    if (typeof Componente === "string") {
-      return React.createElement(Componente, props, children);
+    if (typeof children === "function") {
+      return children({
+        input: {
+          name,
+          value: "",
+          onChange: jest.fn(),
+          onBlur: jest.fn(),
+        },
+        meta: {},
+      });
     }
 
-    return <Componente {...props}>{children}</Componente>;
+    if (typeof Componente === "string") {
+      return React.createElement(Componente, { name, ...props }, children);
+    }
+
+    return (
+      <Componente name={name} {...props}>
+        {children}
+      </Componente>
+    );
   },
 }));
 
@@ -34,22 +50,24 @@ jest.mock("antd", () => {
 });
 
 jest.mock("src/components/Shareable/MakeField", () => ({
-  ASelect: ({ children, filterOption, name, onBlur, onSelect }) => {
+  ASelect: ({ children, filterOption, input, name, onBlur, onSelect }) => {
     const React = require("react");
     const opcoes = React.Children.toArray(children).filter(Boolean);
+    const fieldName = input?.name ?? name;
+    const handleBlur = input?.onBlur ?? onBlur;
 
     return (
       <>
         <input
-          aria-label={`filtrar-${name}`}
+          aria-label={`filtrar-${fieldName}`}
           onChange={(event) =>
             opcoes.forEach((opcao) => filterOption(event.target.value, opcao))
           }
         />
         <select
-          aria-label={name}
+          aria-label={fieldName}
           defaultValue=""
-          onBlur={onBlur}
+          onBlur={handleBlur}
           onChange={(event) => onSelect(event.target.value)}
         >
           <option value="">Selecione</option>
@@ -69,8 +87,12 @@ jest.mock("src/components/Shareable/MakeField", () => ({
 
 jest.mock("src/components/Shareable/TextArea/TextArea", () => {
   return {
-    TextArea: ({ label, name, onChange }) => (
-      <textarea aria-label={label} name={name} onChange={onChange} />
+    TextArea: ({ input, label, name, onChange }) => (
+      <textarea
+        aria-label={label}
+        name={input?.name ?? name}
+        onChange={input?.onChange ?? onChange}
+      />
     ),
   };
 });

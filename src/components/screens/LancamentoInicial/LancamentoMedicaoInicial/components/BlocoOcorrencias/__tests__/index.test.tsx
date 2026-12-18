@@ -1,9 +1,12 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import React from "react";
+import React, { useState } from "react";
 import { BlocoOcorrencias } from "..";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import { ArquivoFormInterface } from "src/interfaces/imr.interface";
+import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
+import { toastError } from "src/components/Shareable/Toast/dialogs";
 
 const mockNavigate = jest.fn();
 jest.mock("react-router-dom", () => ({
@@ -13,7 +16,7 @@ jest.mock("react-router-dom", () => ({
 
 jest.mock("src/constants/config", () => ({
   ...jest.requireActual("src/constants/config"),
-  ENVIRONMENT: "development",
+  ENVIRONMENT: "homolog",
 }));
 
 jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
@@ -26,6 +29,15 @@ jest.mock(
     excluirOcorrenciasSolicitacaoMedicaoInicial: jest.fn(),
   }),
 );
+
+jest.mock("src/services/medicaoInicial/anexosOcorrencia.service", () => ({
+  baixarAnexoOcorrencia: jest.fn().mockResolvedValue(undefined),
+}));
+
+jest.mock("src/components/Shareable/Toast/dialogs", () => ({
+  ...jest.requireActual("src/components/Shareable/Toast/dialogs"),
+  toastError: jest.fn(),
+}));
 
 const buscarOcorrenciasDiretorMock = buscarOcorrenciasDiretor as jest.Mock;
 const excluirOcorrenciasMock =
@@ -62,6 +74,10 @@ const renderizar = (comOcorrencias: string) => {
         ano="2026"
         mes="09"
         escolaSimples={escolaSimples}
+        logsOcorrencia={[]}
+        arquivos={[]}
+        setArquivos={jest.fn()}
+        statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
         solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
       />
     </MemoryRouter>,
@@ -86,6 +102,466 @@ describe("BlocoOcorrencias", () => {
       data: { count: 0 },
     });
     excluirOcorrenciasMock.mockResolvedValue({ status: 204 });
+  });
+
+  describe("botões em homologação", () => {
+    it("mostra os dois botões habilitados com ocorrências", async () => {
+      renderizar("true");
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeEnabled();
+    });
+
+    it.each([
+      ["sem avaliação", ""],
+      ["com serviço sem ocorrências", "false"],
+    ])("mantém os dois botões desabilitados %s", async (_, avaliacao) => {
+      renderizar(avaliacao);
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+    });
+  });
+
+  describe("pendências dos anexos", () => {
+    const erroPdf = {
+      periodo_escolar: "OCORRENCIAS",
+      erro: "Falta anexar o arquivo em PDF",
+    };
+    const erroExcel = {
+      periodo_escolar: "OCORRENCIAS",
+      erro: "Falta anexar o arquivo em Excel",
+    };
+
+    const renderizarPendencias = () => {
+      const BlocoComPendencias = () => {
+        const [arquivos, setArquivos] = useState<ArquivoFormInterface[]>([]);
+        const [erros, setErros] = useState([erroPdf, erroExcel]);
+
+        return (
+          <BlocoOcorrencias
+            comOcorrencias="true"
+            setComOcorrencias={jest.fn()}
+            errosAoSalvar={erros}
+            setErrosAoSalvar={setErros}
+            ano="2026"
+            mes="09"
+            escolaSimples={escolaSimples}
+            logsOcorrencia={[]}
+            arquivos={arquivos}
+            setArquivos={setArquivos}
+            statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
+            solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+          />
+        );
+      };
+
+      return render(
+        <MemoryRouter>
+          <BlocoComPendencias />
+        </MemoryRouter>,
+      );
+    };
+
+    const anexarArquivo = (arquivo: File) => {
+      fireEvent.change(
+        screen.getByTestId("input-anexar-arquivos-ocorrencias"),
+        { target: { files: [arquivo] } },
+      );
+    };
+
+    const criarPdf = () =>
+      new File(["%PDF-1.4\n%%EOF"], "ocorrencias.pdf", {
+        type: "application/pdf",
+      });
+
+    it("exibe as duas pendências e destaca o bloco quando faltam os anexos", async () => {
+      const { container } = renderizarPendencias();
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(screen.getByText(erroPdf.erro)).toBeInTheDocument();
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+      expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+        "border-danger",
+      );
+    });
+
+    it("remove somente a pendência do PDF ao anexar um PDF", async () => {
+      const { container } = renderizarPendencias();
+
+      anexarArquivo(criarPdf());
+
+      await waitFor(() => {
+        expect(screen.queryByText(erroPdf.erro)).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+      expect(screen.getByText("ocorrencias.pdf")).toBeInTheDocument();
+      expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+        "border-danger",
+      );
+    });
+
+    it.each([
+      ["xls", "application/vnd.ms-excel"],
+      [
+        "xlsx",
+        "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+      ],
+      ["xlsm", "application/vnd.ms-excel.sheet.macroEnabled.12"],
+    ])(
+      "remove somente a pendência do Excel ao anexar um arquivo %s",
+      async (extensao, tipo) => {
+        const { container } = renderizarPendencias();
+        const nome = `ocorrencias.${extensao}`;
+        const arquivo = new File(["Planilha de teste"], nome, { type: tipo });
+
+        anexarArquivo(arquivo);
+
+        await waitFor(() => {
+          expect(screen.queryByText(erroExcel.erro)).not.toBeInTheDocument();
+        });
+
+        expect(screen.getByText(erroPdf.erro)).toBeInTheDocument();
+        expect(screen.getByText(nome)).toBeInTheDocument();
+        expect(container.querySelector(".bloco-ocorrencias .box")).toHaveClass(
+          "border-danger",
+        );
+      },
+    );
+
+    it("preserva o PDF e remove a última pendência ao incluir o Excel", async () => {
+      const { container } = renderizarPendencias();
+
+      anexarArquivo(criarPdf());
+      await screen.findByText("ocorrencias.pdf");
+      expect(screen.getByText(erroExcel.erro)).toBeInTheDocument();
+
+      anexarArquivo(
+        new File(["Planilha de teste"], "ocorrencias.xlsx", {
+          type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        }),
+      );
+
+      await waitFor(() => {
+        expect(screen.queryByText(erroPdf.erro)).not.toBeInTheDocument();
+        expect(screen.queryByText(erroExcel.erro)).not.toBeInTheDocument();
+      });
+
+      expect(screen.getByText("ocorrencias.pdf")).toBeInTheDocument();
+      expect(screen.getByText("ocorrencias.xlsx")).toBeInTheDocument();
+      expect(
+        container.querySelector(".bloco-ocorrencias .box"),
+      ).not.toHaveClass("border-danger");
+    });
+  });
+
+  describe("bloqueio após o envio", () => {
+    const anexosSalvos = [
+      {
+        nome: "ocorrencias.pdf",
+        arquivo_url: "http://localhost:8000/media/ocorrencias.pdf",
+      },
+      {
+        nome: "ocorrencias.xlsx",
+        arquivo_url: "http://localhost:8000/media/ocorrencias.xlsx",
+      },
+    ];
+
+    const renderizarBloqueio = (
+      statusSolicitacao: string,
+      arquivos: ArquivoFormInterface[] = [],
+    ) => {
+      const propriedades = {
+        comOcorrencias: "true",
+        setComOcorrencias: jest.fn(),
+        errosAoSalvar: [],
+        setErrosAoSalvar: jest.fn(),
+        ano: "2026",
+        mes: "09",
+        escolaSimples,
+        logsOcorrencia:
+          statusSolicitacao === "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
+            ? []
+            : [{ anexos: anexosSalvos }],
+        arquivos,
+        setArquivos: jest.fn(),
+        statusSolicitacao,
+        solicitacaoMedicaoInicialUuid: "5ec9304b-544e-4c71-8cd2-2558b479a905",
+      };
+
+      const resultado = render(
+        <MemoryRouter>
+          <BlocoOcorrencias {...propriedades} />
+        </MemoryRouter>,
+      );
+
+      return { ...resultado, propriedades };
+    };
+
+    it.each([
+      "MEDICAO_ENVIADA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PARA_CODAE",
+    ])("desabilita a avaliação e os botões no status %s", async (status) => {
+      renderizarBloqueio(status);
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeChecked();
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("radio", {
+          name: "Serviço prestado sem ocorrências",
+        }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByTestId("input-anexar-arquivos-ocorrencias"),
+      ).toBeDisabled();
+    });
+
+    it("mantém os anexos salvos para consulta sem mostrar a exclusão", async () => {
+      renderizarBloqueio("MEDICAO_ENVIADA_PELA_UE");
+
+      expect(
+        await screen.findByRole("button", {
+          name: "Abrir anexo ocorrencias.pdf",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", {
+          name: "Abrir anexo ocorrencias.xlsx",
+        }),
+      ).toBeVisible();
+      expect(
+        screen.queryByRole("button", { name: /Remover anexo/ }),
+      ).not.toBeInTheDocument();
+      expect(screen.queryByTestId("delete-file-0")).not.toBeInTheDocument();
+      expect(screen.queryByTestId("delete-file-1")).not.toBeInTheDocument();
+    });
+
+    it("bloqueia a edição e remove o X ao mudar de preenchimento para enviada", async () => {
+      const arquivos: ArquivoFormInterface[] = [
+        {
+          nome: "ocorrencias.pdf",
+          base64: "data:application/pdf;base64,JVBERi0xLjQKJSVFT0Y=",
+        },
+      ];
+      const { rerender, propriedades } = renderizarBloqueio(
+        "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
+        arquivos,
+      );
+
+      await waitFor(() => {
+        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
+      });
+
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeEnabled();
+      expect(
+        screen.getByRole("button", { name: "Remover anexo ocorrencias.pdf" }),
+      ).toBeVisible();
+
+      rerender(
+        <MemoryRouter>
+          <BlocoOcorrencias
+            {...propriedades}
+            statusSolicitacao="MEDICAO_ENVIADA_PELA_UE"
+            logsOcorrencia={[{ anexos: anexosSalvos }]}
+          />
+        </MemoryRouter>,
+      );
+
+      expect(
+        screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+      expect(
+        screen.getByRole("radio", { name: "Com ocorrências" }),
+      ).toBeDisabled();
+      expect(
+        screen.queryByRole("button", { name: /Remover anexo/ }),
+      ).not.toBeInTheDocument();
+      expect(
+        screen.getByRole("button", { name: "Abrir anexo ocorrencias.pdf" }),
+      ).toBeVisible();
+      expect(
+        screen.getByRole("button", { name: "Abrir anexo ocorrencias.xlsx" }),
+      ).toBeVisible();
+      expect(propriedades.setArquivos).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("consulta dos anexos do histórico", () => {
+    it.each([false, true])(
+      "consulta os anexos mais recentes com evento posterior vazio: %s",
+      async (possuiEventoSemAnexos) => {
+        const anexosAnteriores = [
+          {
+            nome: "anterior.pdf",
+            arquivo_url: "http://localhost:8000/media/anterior.pdf",
+          },
+          {
+            nome: "anterior.xlsx",
+            arquivo_url: "http://localhost:8000/media/anterior.xlsx",
+          },
+        ];
+        const anexosAtuais = [
+          {
+            nome: "atual.pdf",
+            arquivo_url: "http://localhost:8000/media/atual.pdf",
+          },
+          {
+            nome: "atual.xlsx",
+            arquivo_url: "http://localhost:8000/media/atual.xlsx",
+          },
+        ];
+        const logs = [{ anexos: anexosAnteriores }, { anexos: anexosAtuais }];
+
+        if (possuiEventoSemAnexos) {
+          logs.push({ anexos: [] });
+        }
+
+        render(
+          <MemoryRouter>
+            <BlocoOcorrencias
+              comOcorrencias="true"
+              setComOcorrencias={jest.fn()}
+              errosAoSalvar={[]}
+              setErrosAoSalvar={jest.fn()}
+              ano="2026"
+              mes="09"
+              escolaSimples={escolaSimples}
+              logsOcorrencia={logs}
+              arquivos={[]}
+              setArquivos={jest.fn()}
+              statusSolicitacao="MEDICAO_CORRIGIDA_PELA_UE"
+              solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+            />
+          </MemoryRouter>,
+        );
+
+        const botaoPdf = await screen.findByRole("button", {
+          name: "Abrir anexo atual.pdf",
+        });
+        const botaoExcel = screen.getByRole("button", {
+          name: "Abrir anexo atual.xlsx",
+        });
+
+        expect(botaoPdf).toBeVisible();
+        expect(botaoExcel).toBeVisible();
+        expect(screen.queryByText("anterior.pdf")).not.toBeInTheDocument();
+        expect(screen.queryByText("anterior.xlsx")).not.toBeInTheDocument();
+
+        fireEvent.click(botaoPdf);
+        fireEvent.click(botaoExcel);
+
+        await waitFor(() => {
+          expect(baixarAnexoOcorrencia).toHaveBeenCalledTimes(2);
+        });
+
+        expect(baixarAnexoOcorrencia).toHaveBeenNthCalledWith(1, {
+          nome: "atual.pdf",
+          arquivo: anexosAtuais[0].arquivo_url,
+          base64: "",
+        });
+        expect(baixarAnexoOcorrencia).toHaveBeenNthCalledWith(2, {
+          nome: "atual.xlsx",
+          arquivo: anexosAtuais[1].arquivo_url,
+          base64: "",
+        });
+      },
+    );
+  });
+
+  describe("falha no download dos anexos", () => {
+    it.each(["pdf", "xlsx"])(
+      "informa o erro ao falhar o download do arquivo %s",
+      async (extensao) => {
+        const baixarAnexoMock = baixarAnexoOcorrencia as jest.Mock;
+        baixarAnexoMock.mockRejectedValueOnce(new Error("Falha no download"));
+        const anexos = [
+          {
+            nome: "ocorrencias.pdf",
+            arquivo_url: "http://localhost:8000/media/ocorrencias.pdf",
+          },
+          {
+            nome: "ocorrencias.xlsx",
+            arquivo_url: "http://localhost:8000/media/ocorrencias.xlsx",
+          },
+        ];
+
+        render(
+          <MemoryRouter>
+            <BlocoOcorrencias
+              comOcorrencias="true"
+              setComOcorrencias={jest.fn()}
+              errosAoSalvar={[]}
+              setErrosAoSalvar={jest.fn()}
+              ano="2026"
+              mes="09"
+              escolaSimples={escolaSimples}
+              logsOcorrencia={[{ anexos }]}
+              arquivos={[]}
+              setArquivos={jest.fn()}
+              statusSolicitacao="MEDICAO_ENVIADA_PELA_UE"
+              solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
+            />
+          </MemoryRouter>,
+        );
+
+        const nome = `ocorrencias.${extensao}`;
+        const botao = await screen.findByRole("button", {
+          name: `Abrir anexo ${nome}`,
+        });
+        fireEvent.click(botao);
+
+        await waitFor(() => {
+          expect(toastError).toHaveBeenCalledWith(
+            "Não foi possível baixar o arquivo. Tente novamente.",
+          );
+        });
+
+        expect(baixarAnexoMock).toHaveBeenCalledTimes(1);
+        expect(baixarAnexoMock).toHaveBeenCalledWith({
+          nome,
+          arquivo: `http://localhost:8000/media/${nome}`,
+          base64: "",
+        });
+        expect(botao).toBeVisible();
+      },
+    );
   });
 
   it("seleciona 'Com ocorrências' quando com_ocorrencias é true", () => {
@@ -193,6 +669,10 @@ describe("BlocoOcorrencias", () => {
       setErrosAoSalvar: jest.fn(),
       ano: "2026",
       escolaSimples,
+      logsOcorrencia: [],
+      arquivos: [],
+      setArquivos: jest.fn(),
+      statusSolicitacao: "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
     };
     const { rerender } = render(
       <MemoryRouter>
@@ -317,6 +797,10 @@ describe("BlocoOcorrencias", () => {
             ano="2026"
             mes="10"
             escolaSimples={escolaSimples}
+            logsOcorrencia={[]}
+            arquivos={[]}
+            setArquivos={jest.fn()}
+            statusSolicitacao="MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE"
             solicitacaoMedicaoInicialUuid="5ec9304b-544e-4c71-8cd2-2558b479a905"
             editalMedicaoUuid={editalMedicaoUuid}
           />

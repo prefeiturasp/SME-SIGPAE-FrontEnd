@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import { TextArea } from "../../../../Shareable/TextArea/TextArea";
 import { Select } from "antd";
 import {
@@ -302,25 +302,30 @@ class Step1 extends Component {
             <label className="label-formulario-produto">
               <nav>*</nav>Nome do produto
             </label>
-            <Field
-              component={ASelect}
-              className={"select-form-produto"}
-              showSearch
-              name="nome"
-              filterOption={(inputValue, option) => {
-                return option.props.children
-                  .toString()
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase());
-              }}
-              onSelect={this.setaNomeProduto}
-              defaultValue={defaultNomeDeProdutosEditalStep1}
-              onBlur={(e) => {
-                e.preventDefault();
-              }}
-              validate={required}
-            >
-              {nomeDeProdutosEditalArray}
+            <Field name="nome" validate={required}>
+              {({ input, meta }) => (
+                <ASelect
+                  input={{
+                    ...input,
+                    onBlur: (e) => {
+                      e.preventDefault();
+                    },
+                  }}
+                  meta={meta}
+                  className={"select-form-produto"}
+                  showSearch
+                  filterOption={(inputValue, option) => {
+                    return option.props.children
+                      .toString()
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase());
+                  }}
+                  onSelect={this.setaNomeProduto}
+                  defaultValue={defaultNomeDeProdutosEditalStep1}
+                >
+                  {nomeDeProdutosEditalArray}
+                </ASelect>
+              )}
             </Field>
           </div>
         </div>
@@ -329,48 +334,60 @@ class Step1 extends Component {
             <label className="label-formulario-produto">
               <nav>*</nav>Marca do produto
             </label>
-            <Field
-              component={ASelect}
-              onBlur={(e) => {
-                e.preventDefault();
-              }}
-              className={"select-form-produto"}
-              showSearch
-              filterOption={(inputValue, option) => {
-                return option.props.children
-                  .toString()
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase());
-              }}
-              name="marca"
-              onSelect={this.addMarca}
-              defaultValue={defaultMarcaStep1}
-            >
-              {marcasArray}
+            <Field name="marca">
+              {({ input, meta }) => (
+                <ASelect
+                  input={{
+                    ...input,
+                    onBlur: (e) => {
+                      e.preventDefault();
+                    },
+                  }}
+                  meta={meta}
+                  className={"select-form-produto"}
+                  showSearch
+                  filterOption={(inputValue, option) => {
+                    return option.props.children
+                      .toString()
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase());
+                  }}
+                  onSelect={this.addMarca}
+                  defaultValue={defaultMarcaStep1}
+                >
+                  {marcasArray}
+                </ASelect>
+              )}
             </Field>
           </div>
           <div className="col-4">
             <label className="label-formulario-produto">
               <nav>*</nav>Nome do fabricante
             </label>
-            <Field
-              component={ASelect}
-              onBlur={(e) => {
-                e.preventDefault();
-              }}
-              className={"select-form-produto"}
-              filterOption={(inputValue, option) => {
-                return option.props.children
-                  .toString()
-                  .toLowerCase()
-                  .includes(inputValue.toLowerCase());
-              }}
-              showSearch
-              name="fabricante"
-              onSelect={this.addFabricante}
-              defaultValue={defaultFabricanteStep1}
-            >
-              {fabricantesArray}
+            <Field name="fabricante">
+              {({ input, meta }) => (
+                <ASelect
+                  input={{
+                    ...input,
+                    onBlur: (e) => {
+                      e.preventDefault();
+                    },
+                  }}
+                  meta={meta}
+                  className={"select-form-produto"}
+                  filterOption={(inputValue, option) => {
+                    return option.props.children
+                      .toString()
+                      .toLowerCase()
+                      .includes(inputValue.toLowerCase());
+                  }}
+                  showSearch
+                  onSelect={this.addFabricante}
+                  defaultValue={defaultFabricanteStep1}
+                >
+                  {fabricantesArray}
+                </ASelect>
+              )}
             </Field>
           </div>
           <div className="col-4 adicionar-marca-fornecedor">
@@ -426,18 +443,24 @@ class Step1 extends Component {
         </div>
         <div className="row">
           <div className="col-12 pt-3">
-            <Field
-              component={TextArea}
-              label="Nome dos componentes do produto"
-              name="componentes"
-              type="text"
-              validate={[maxLength5000]}
-              maxLength={5001}
-              onChange={(event) => {
-                this.setaNomeComponentes(event.target.value);
-              }}
-              required
-            />
+            <Field name="componentes" validate={maxLength5000}>
+              {({ input, meta }) => (
+                <TextArea
+                  input={{
+                    ...input,
+                    onChange: (event) => {
+                      input.onChange(event);
+                      this.setaNomeComponentes(event.target.value);
+                    },
+                  }}
+                  meta={meta}
+                  label="Nome dos componentes do produto"
+                  type="text"
+                  maxLength={5001}
+                  required
+                />
+              )}
+            </Field>
           </div>
         </div>
         <div className="link-with-student">
@@ -482,15 +505,22 @@ class Step1 extends Component {
           {renderizaFormAlergenicos && (
             <div className="row">
               <div className="col-12 pb-5">
-                <Field
-                  component={TextArea}
-                  label={"Quais?"}
-                  name="aditivos"
-                  onChange={(event) => {
-                    this.setaCampoDetalheAlergenico(event.target.value);
-                  }}
-                  required
-                />
+                <Field name="aditivos">
+                  {({ input, meta }) => (
+                    <TextArea
+                      input={{
+                        ...input,
+                        onChange: (event) => {
+                          input.onChange(event);
+                          this.setaCampoDetalheAlergenico(event.target.value);
+                        },
+                      }}
+                      meta={meta}
+                      label={"Quais?"}
+                      required
+                    />
+                  )}
+                </Field>
               </div>
             </div>
           )}

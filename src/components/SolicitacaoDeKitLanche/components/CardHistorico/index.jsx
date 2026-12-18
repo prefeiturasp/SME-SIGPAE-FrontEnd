@@ -1,6 +1,5 @@
 import React, { Component } from "react";
-import { connect } from "react-redux";
-import { Field, reduxForm, formValueSelector } from "redux-form";
+import { Form, Field } from "react-final-form";
 import { acionaComEnterOuEspaco } from "src/helpers/utilities";
 import { Collapse } from "react-collapse";
 import { Navigate } from "react-router-dom";
@@ -212,16 +211,18 @@ export class CardHistorico extends Component {
   }
 }
 
-const CardHistoricoForm = reduxForm({
-  form: "cardHistoricoForm",
-  enableReinitialize: true,
-})(CardHistorico);
+const CardHistoricoForm = (props) => (
+  <Form
+    onSubmit={() => {}}
+    render={({ handleSubmit, form, values }) => (
+      <CardHistorico
+        {...props}
+        handleSubmit={handleSubmit}
+        change={form.change}
+        selecionar_todos={values.selecionar_todos}
+      />
+    )}
+  />
+);
 
-const selector = formValueSelector("cardHistoricoForm");
-const mapStateToProps = (state) => {
-  return {
-    selecionar_todos: selector(state, "selecionar_todos"),
-  };
-};
-
-export default connect(mapStateToProps)(CardHistoricoForm);
+export default CardHistoricoForm;

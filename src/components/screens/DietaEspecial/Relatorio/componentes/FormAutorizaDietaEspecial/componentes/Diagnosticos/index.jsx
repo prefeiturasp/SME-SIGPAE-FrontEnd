@@ -1,149 +1,109 @@
-import React, { useState, useEffect } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import { Checkbox, Select } from "antd";
 import { Field } from "react-final-form";
-import { Multiselect } from "multiselect-react-dropdown";
-import $ from "jquery";
 import { slugify } from "../../../../../../helper";
 
-export class MultiselectDiagnosticos extends Multiselect {
-  componentDidUpdate(prevProps) {
-    // sobreescreve o método de update para ajustar
-    // o negrito dos diagnósticos selecionados
-
-    const { options, selectedValues } = this.props;
-    const { options: prevOptions, selectedValues: prevSelectedvalues } =
-      prevProps;
-    if (JSON.stringify(prevOptions) !== JSON.stringify(options)) {
-      this.setState(
-        { options, filteredOptions: options, unfilteredOptions: options },
-        this.initialSetValue,
-      );
-    }
-    if (JSON.stringify(prevSelectedvalues) !== JSON.stringify(selectedValues)) {
-      this.setState(
-        {
-          selectedValues: Object.assign([], selectedValues),
-          preSelectedValues: Object.assign([], selectedValues),
-        },
-        this.initialSetValue,
-      );
-    }
-
-    // Retirada do negrito dos diagnóticos
-    let lis = $(
-      `.optionContainer li:nth-child(-n+${
-        this.state.selectedValues.length + 1
-      })`,
-    );
-    $(lis).each((_, element) => {
-      $(element).css("font-weight", "");
-    });
-
-    // Negrito colocado só nos que estão selecionados
-    lis = $(
-      `.optionContainer li:nth-child(-n+${this.state.selectedValues.length})`,
-    );
-    $(lis).each((index, element) => {
-      if (
-        this.state.selectedValues
-          .map((o) => o.nome)
-          .includes(this.state.options[index].nome)
-      ) {
-        $(element).css("font-weight", "900");
-      }
-    });
-  }
-
-  compare = (a, b) => {
-    return a.nome > b.nome ? 1 : b.nome > a.nome ? -1 : 0;
-  };
-
-  filterOptionsByInput() {
-    // modificação do método de filtragem
-    let { options, filteredOptions, inputValue, selectedValues } = this.state;
-
-    const wordToFilter = slugify(inputValue.toLowerCase());
-    const stateOptions = filteredOptions.filter(
-      (op) => !selectedValues.find((o) => o.uuid === op.uuid),
-    );
-    const orderedNewOptions = selectedValues.sort(this.compare);
-    options = orderedNewOptions
-      .concat(stateOptions.sort(this.compare))
-      .filter(
-        (item) => slugify(item.nome.toLowerCase()).search(wordToFilter) !== -1,
-      );
-
-    this.groupByOptions(options);
-    this.setState({ options });
-  }
-}
+const compararPorNome = (a, b) => {
+  if (a.nome > b.nome) return 1;
+  if (b.nome > a.nome) return -1;
+  return 0;
+};
 
 const Diagnosticos = ({
-  diagnosticos,
+  diagnosticos = [],
   setDiagnosticosSelecionados,
   selectedValues,
   alergiasError,
   setAlergiasError,
 }) => {
-  const [diags, setDiags] = useState(diagnosticos);
-  const [options, setOptions] = useState([]);
+  const [uuidsSelecionados, setUuidsSelecionados] = useState(() =>
+    Array.isArray(selectedValues)
+      ? selectedValues.map((item) => String(item.uuid))
+      : [],
+  );
 
   useEffect(() => {
-    setOptions(diags);
-  }, [diags]);
+    if (Array.isArray(selectedValues)) {
+      setUuidsSelecionados(selectedValues.map((item) => String(item.uuid)));
+    }
+  }, [selectedValues]);
 
-  const compare = (a, b) => {
-    return a.nome > b.nome ? 1 : b.nome > a.nome ? -1 : 0;
-  };
+  const opcoesOrdenadas = useMemo(() => {
+    const selecionadosSet = new Set(uuidsSelecionados);
+    const selecionadas = diagnosticos
+      .filter((op) => selecionadosSet.has(String(op.uuid)))
+      .sort(compararPorNome);
+    const naoSelecionadas = diagnosticos
+      .filter((op) => !selecionadosSet.has(String(op.uuid)))
+      .sort(compararPorNome);
+    return [...selecionadas, ...naoSelecionadas];
+  }, [diagnosticos, uuidsSelecionados]);
 
-  const onSelect = (values) => {
-    if (alergiasError) {
+  const handleAlterarSelecao = (novosUuids, inputOnChange) => {
+    const idsNormalizados = novosUuids.map((id) => String(id));
+    if (alergiasError && idsNormalizados.length > 0) {
       setAlergiasError(false);
     }
-    setDiagnosticosSelecionados(formatarDiagnostico(values));
-    const stateOptions = diagnosticos.filter(
-      (op) => !values.find((o) => o.uuid === op.uuid),
-    );
-    const orderedNewOptions = values.sort(compare);
-    setDiags(orderedNewOptions.concat(stateOptions.sort(compare)));
-  };
-
-  const onRemove = (values) => {
-    setDiagnosticosSelecionados(formatarDiagnostico(values));
-    const stateOptions = diagnosticos.filter(
-      (op) => !values.find((o) => o.uuid === op.uuid),
-    );
-    const orderedNewOptions = values.sort(compare);
-    setDiags(orderedNewOptions.concat(stateOptions.sort(compare)));
-  };
-
-  const formatarDiagnostico = (values) => {
-    return values.map((value) => value.uuid);
+    setUuidsSelecionados(idsNormalizados);
+    setDiagnosticosSelecionados(idsNormalizados);
+    if (inputOnChange) {
+      const objetosSelecionados = diagnosticos.filter((op) =>
+        idsNormalizados.includes(String(op.uuid)),
+      );
+      inputOnChange(objetosSelecionados);
+    }
   };
 
   return (
     <div className="row">
       <div className="col-12 pt-2 input title">
         <span className="required-asterisk">*</span>
-        <label>Relação por Diagnóstico</label>
+        <label htmlFor="diagnosticos-select">Relação por Diagnóstico</label>
       </div>
       <div className="col-12">
-        <Field
-          component={MultiselectDiagnosticos}
-          name="alergias_intolerancias"
-          options={options}
-          onSelect={onSelect}
-          onRemove={onRemove}
-          selectedValues={selectedValues}
-          displayValue="nome"
-          showArrow={true}
-          closeIcon="close"
-          showCheckbox
-          placeholder=""
-          closeOnSelect={false}
-          avoidHighlightFirstOption={true}
-          caseSensitiveSearch={false}
-          emptyRecordMsg="Nenhuma opção encontrada"
-        />
+        <Field name="alergias_intolerancias">
+          {({ input }) => (
+            <Select
+              id="diagnosticos-select"
+              data-testid="diagnosticos-select"
+              mode="multiple"
+              showSearch
+              style={{ width: "100%" }}
+              placeholder=""
+              value={uuidsSelecionados}
+              onChange={(novosUuids) =>
+                handleAlterarSelecao(novosUuids, input.onChange)
+              }
+              notFoundContent="Nenhuma opção encontrada"
+              filterOption={(inputValue, option) => {
+                const termo = slugify((inputValue || "").toLowerCase());
+                const texto = slugify(
+                  String(option?.label || "").toLowerCase(),
+                );
+                return texto.includes(termo);
+              }}
+              optionLabelProp="label"
+              options={opcoesOrdenadas.map((op) => ({
+                value: String(op.uuid),
+                label: op.nome,
+              }))}
+              optionRender={(option) => {
+                const selecionado = uuidsSelecionados.includes(
+                  String(option.value),
+                );
+                return (
+                  <div
+                    className="d-flex align-items-center gap-2"
+                    style={{ fontWeight: selecionado ? 900 : 400 }}
+                  >
+                    <Checkbox checked={selecionado} tabIndex={-1} />
+                    <span>{option.label}</span>
+                  </div>
+                );
+              }}
+            />
+          )}
+        </Field>
         {alergiasError && (
           <p className="mt-2" style={{ color: "#a50e05", fontSize: "12px" }}>
             Campo obrigatório

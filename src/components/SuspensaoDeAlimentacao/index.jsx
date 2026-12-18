@@ -13,6 +13,7 @@ import {
 } from "src/helpers/fieldValidators";
 import {
   acionaComEnterOuEspaco,
+  composeValidators,
   deepCopy,
   escolaEhCEMEI,
   fimDoCalendario,
@@ -20,15 +21,9 @@ import {
   getError,
   usuarioEhEscolaSemAlunosRegulares,
 } from "src/helpers/utilities";
+import { get, isEqual, set } from "lodash";
+import { Form, Field } from "react-final-form";
 import { loadFoodSuspension } from "src/reducers/suspensaoDeAlimentacaoReducer";
-import {
-  Field,
-  FormSection,
-  formValueSelector,
-  reduxForm,
-  stopSubmit,
-  touch,
-} from "redux-form";
 import { getQuantidadeAlunosCEMEIporPeriodoCEIEMEI } from "src/services/aluno.service";
 import {
   createSuspensaoDeAlimentacao,
@@ -57,6 +52,25 @@ import { validateSubmit } from "./validacao";
 import { normalizarData } from "./helper";
 
 const ENTER = 13;
+const INITIAL_VALUES_VAZIO = {};
+
+const validarErrosConflito = (values, errosConflito) => {
+  const erros = {};
+  Object.entries(errosConflito).forEach(([caminho, { mensagem, valor }]) => {
+    if (isEqual(get(values, caminho), valor)) {
+      set(erros, caminho, mensagem);
+    }
+  });
+  return erros;
+};
+
+const comporValidadores = (validadores) => {
+  if (!Array.isArray(validadores) || validadores.length === 0) {
+    return undefined;
+  }
+  return composeValidators(...validadores);
+};
+
 class FoodSuspensionEditor extends Component {
   constructor(props) {
     super(props);
@@ -91,7 +105,25 @@ class FoodSuspensionEditor extends Component {
     this.addDay = this.addDay.bind(this);
     this.refresh = this.refresh.bind(this);
     this.titleRef = React.createRef();
+    this.submitMeta = {};
   }
+
+  handleFormSubmit = (values) => {
+    const meta = this.submitMeta || {};
+    this.submitMeta = {};
+    return this.onSubmit({ ...values, ...meta });
+  };
+
+  sincronizarPeriodosNoForm = () => {
+    const { periodos, formValues, change } = this.props;
+    if (!Array.isArray(periodos)) return;
+    periodos.forEach((period) => {
+      const secao = `suspensoes_${period.nome}`;
+      if (formValues?.[secao]?.periodo !== period.uuid) {
+        change(`${secao}.periodo`, period.uuid);
+      }
+    });
+  };
 
   handleField(field, value, id) {
     this.setState((prevState) => {
@@ -185,6 +217,7 @@ class FoodSuspensionEditor extends Component {
 
   resetForm() {
     this.props.reset("foodSuspension");
+    this.props.setErrosConflito({});
     this.props.loadFoodSuspension(null);
     this.setState({
       status: "SEM STATUS",
@@ -277,6 +310,7 @@ class FoodSuspensionEditor extends Component {
 
   componentDidMount() {
     this.refresh();
+    this.sincronizarPeriodosNoForm();
   }
 
   retornaPeriodosComCombos = (periodosResponse, periodosProps) => {
@@ -460,6 +494,7 @@ class FoodSuspensionEditor extends Component {
         loading: false,
       });
     }
+    this.sincronizarPeriodosNoForm();
   }
 
   refresh() {
@@ -593,20 +628,22 @@ class FoodSuspensionEditor extends Component {
       values.dias_razoes.forEach((dia) => {
         const campoData = `data_${dia.id}`;
         if (normalizarData(dia[campoData]) === conflito.data) {
-          const secao = `dias_razoes_${dia.id}`;
-          erros[secao] = { ...erros[secao], [campoData]: MSG };
-          camposTocados.push(`${secao}.${campoData}`);
+          const caminho = `dias_razoes_${dia.id}.${campoData}`;
+          erros[caminho] = { mensagem: MSG, valor: get(values, caminho) };
+          camposTocados.push(caminho);
         }
       });
 
-      const secaoPeriodo = `suspensoes_${conflito.periodo}`;
-      erros[secaoPeriodo] = { ...erros[secaoPeriodo], tipo_de_refeicao: MSG };
-      camposTocados.push(`${secaoPeriodo}.tipo_de_refeicao`);
+      const caminhoPeriodo = `suspensoes_${conflito.periodo}.tipo_de_refeicao`;
+      erros[caminhoPeriodo] = {
+        mensagem: MSG,
+        valor: get(values, caminhoPeriodo),
+      };
+      camposTocados.push(caminhoPeriodo);
     });
 
-    const { dispatch } = this.props;
-    dispatch(stopSubmit("foodSuspension", erros));
-    dispatch(touch("foodSuspension", ...camposTocados));
+    this.props.setErrosConflito(erros);
+    camposTocados.forEach((campo) => this.props.form.blur(campo));
   };
 
   onCheckInput = (indice) => {
@@ -688,12 +725,7 @@ class FoodSuspensionEditor extends Component {
         {loading ? (
           <div>Carregando...</div>
         ) : (
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
-            onKeyPress={this.onKeyPress}
-          >
+          <form onSubmit={handleSubmit} onKeyPress={this.onKeyPress} noValidate>
             <Field component={"input"} type="hidden" name="uuid" />
             <CardMatriculados
               meusDados={meusDados}
@@ -720,91 +752,120 @@ class FoodSuspensionEditor extends Component {
             <div className="card solicitation mt-3">
               <div className="card-body">
                 <div className="card-title fw-bold">Descrição da Suspensão</div>
-                {dias_razoes.map((dia_motivo, key) => (
-                  <FormSection
-                    key={dia_motivo.id}
-                    name={`dias_razoes_${dia_motivo.id}`}
-                  >
-                    <div className="form-row">
-                      <div className="form-group col-sm-3">
-                        <Field
-                          component={InputComData}
-                          name={`data_${dia_motivo.id}`}
-                          minDate={proximos_dois_dias_uteis}
-                          maxDate={fimDoCalendario()}
-                          onChange={(value) =>
-                            this.handleField(
-                              `data_${dia_motivo.id}`,
-                              value,
-                              dia_motivo.id,
-                            )
-                          }
-                          label="Dia"
-                          required
-                          validate={required}
-                          showMonthDropdown={true}
-                          showYearDropdown={true}
-                        />
-                      </div>
-                      <div className="form-group col-sm-6">
-                        <Field
-                          component={Select}
-                          name={`motivo_${dia_motivo.id}`}
-                          label="Motivo"
-                          options={motivos}
-                          onChange={(event) =>
-                            this.handleField(
-                              `motivo_${dia_motivo.id}`,
-                              event.target.value,
-                              dia_motivo.id,
-                            )
-                          }
-                          required
-                          validate={required}
-                        />
-                      </div>
-                      {key > 0 && (
-                        <Botao
-                          texto="Remover dia"
-                          titulo="remover_dia"
-                          icon={BUTTON_ICON.TRASH}
-                          type={BUTTON_TYPE.BUTTON}
-                          style={BUTTON_STYLE.BLUE_OUTLINE}
-                          className="btn-remover btn-remover-dia"
-                          onClick={() =>
-                            this.removerDiaAdicional(dia_motivo.id)
-                          }
-                        />
-                      )}
-                    </div>
-                    {dia_motivo.outroMotivo && (
+                {dias_razoes.map((dia_motivo, key) => {
+                  const secaoDia = `dias_razoes_${dia_motivo.id}`;
+                  return (
+                    <React.Fragment key={dia_motivo.id}>
                       <div className="form-row">
-                        <div className="form-group col-sm-12">
+                        <div className="form-group col-sm-3">
                           <Field
-                            component={TextArea}
-                            label="Qual o motivo?"
-                            name={`outro_motivo_${dia_motivo.id}`}
-                            onChange={(event) =>
-                              this.handleField(
-                                `outro_motivo_${dia_motivo.id}`,
-                                event.target.value,
-                                dia_motivo.id,
-                              )
-                            }
-                            required
-                            className="form-control"
+                            name={`${secaoDia}.data_${dia_motivo.id}`}
                             validate={required}
-                          />
-                          {this.state.acimaDoLimite.includes(dia_motivo.id) && (
-                            <div className="error-msg">
-                              Limite máximo de 500 caracteres
-                            </div>
-                          )}
+                          >
+                            {({ input, meta }) => (
+                              <InputComData
+                                input={{
+                                  ...input,
+                                  onChange: (value) => {
+                                    input.onChange(value);
+                                    this.handleField(
+                                      `data_${dia_motivo.id}`,
+                                      value,
+                                      dia_motivo.id,
+                                    );
+                                  },
+                                }}
+                                meta={meta}
+                                minDate={proximos_dois_dias_uteis}
+                                maxDate={fimDoCalendario()}
+                                label="Dia"
+                                required
+                                showMonthDropdown={true}
+                                showYearDropdown={true}
+                              />
+                            )}
+                          </Field>
                         </div>
+                        <div className="form-group col-sm-6">
+                          <Field
+                            name={`${secaoDia}.motivo_${dia_motivo.id}`}
+                            validate={required}
+                          >
+                            {({ input, meta }) => (
+                              <Select
+                                input={{
+                                  ...input,
+                                  onChange: (event) => {
+                                    input.onChange(event);
+                                    this.handleField(
+                                      `motivo_${dia_motivo.id}`,
+                                      event.target.value,
+                                      dia_motivo.id,
+                                    );
+                                  },
+                                }}
+                                meta={meta}
+                                label="Motivo"
+                                options={motivos}
+                                required
+                              />
+                            )}
+                          </Field>
+                        </div>
+                        {key > 0 && (
+                          <Botao
+                            texto="Remover dia"
+                            titulo="remover_dia"
+                            icon={BUTTON_ICON.TRASH}
+                            type={BUTTON_TYPE.BUTTON}
+                            style={BUTTON_STYLE.BLUE_OUTLINE}
+                            className="btn-remover btn-remover-dia"
+                            onClick={() =>
+                              this.removerDiaAdicional(dia_motivo.id)
+                            }
+                          />
+                        )}
                       </div>
-                    )}
-                  </FormSection>
-                ))}
+                      {dia_motivo.outroMotivo && (
+                        <div className="form-row">
+                          <div className="form-group col-sm-12">
+                            <Field
+                              name={`${secaoDia}.outro_motivo_${dia_motivo.id}`}
+                              validate={required}
+                            >
+                              {({ input, meta }) => (
+                                <TextArea
+                                  input={{
+                                    ...input,
+                                    onChange: (event) => {
+                                      input.onChange(event);
+                                      this.handleField(
+                                        `outro_motivo_${dia_motivo.id}`,
+                                        event.target.value,
+                                        dia_motivo.id,
+                                      );
+                                    },
+                                  }}
+                                  meta={meta}
+                                  label="Qual o motivo?"
+                                  required
+                                  className="form-control"
+                                />
+                              )}
+                            </Field>
+                            {this.state.acimaDoLimite.includes(
+                              dia_motivo.id,
+                            ) && (
+                              <div className="error-msg">
+                                Limite máximo de 500 caracteres
+                              </div>
+                            )}
+                          </div>
+                        </div>
+                      )}
+                    </React.Fragment>
+                  );
+                })}
                 <Botao
                   texto="Adicionar dia"
                   titulo="Adicionar dia"
@@ -826,14 +887,16 @@ class FoodSuspensionEditor extends Component {
                   </div>
                 </div>
                 {periodos.map((period, key) => {
-                  this.props.change(
-                    `suspensoes_${period.nome}.periodo`,
-                    period.uuid,
-                  );
+                  const secaoPeriodo = `suspensoes_${period.nome}`;
+                  const validadorComposto = comporValidadores(period.validador);
                   return (
-                    <FormSection key={key} name={`suspensoes_${period.nome}`}>
+                    <React.Fragment key={key}>
                       <div className="row">
-                        <Field component={"input"} type="hidden" name="value" />
+                        <Field
+                          component={"input"}
+                          type="hidden"
+                          name={`${secaoPeriodo}.value`}
+                        />
                         <div className={`col-${escolaEhCEMEI() ? "3" : "4"}`}>
                           <div
                             className={`period-quantity number-${key} ps-5 pt-2 pb-2`}
@@ -842,7 +905,7 @@ class FoodSuspensionEditor extends Component {
                               <Field
                                 component={"input"}
                                 type="checkbox"
-                                name="check"
+                                name={`${secaoPeriodo}.check`}
                               />
                               <span
                                 role="checkbox"
@@ -870,31 +933,42 @@ class FoodSuspensionEditor extends Component {
                               }
                             >
                               <Field
-                                component={MultiSelect}
-                                name="alunos_cei_ou_emei"
-                                options={period.alunos || []}
-                                onChange={(values) =>
-                                  this.handleSelectedChangedAlunos(
-                                    values,
-                                    period,
-                                  )
-                                }
-                                disableSearch={true}
-                                overrideStrings={{
-                                  selectSomeItems: "Selecione",
-                                  allItemsAreSelected:
-                                    period.alunos && period.alunos.length === 1
-                                      ? `${period.alunos[0].value}`
-                                      : "Todos os Alunos selecionados",
-                                  selectAll: "Todos",
-                                }}
-                                hasSelectAll={
-                                  period.alunos && period.alunos.length !== 1
-                                }
-                                nomeDoItemNoPlural="Alunos"
-                                required
-                                validate={period.validador}
-                              />
+                                name={`${secaoPeriodo}.alunos_cei_ou_emei`}
+                                validate={validadorComposto}
+                              >
+                                {({ input, meta }) => (
+                                  <MultiSelect
+                                    input={{
+                                      ...input,
+                                      onChange: (values) => {
+                                        input.onChange(values);
+                                        this.handleSelectedChangedAlunos(
+                                          values,
+                                          period,
+                                        );
+                                      },
+                                    }}
+                                    meta={meta}
+                                    options={period.alunos || []}
+                                    disableSearch={true}
+                                    overrideStrings={{
+                                      selectSomeItems: "Selecione",
+                                      allItemsAreSelected:
+                                        period.alunos &&
+                                        period.alunos.length === 1
+                                          ? `${period.alunos[0].value}`
+                                          : "Todos os Alunos selecionados",
+                                      selectAll: "Todos",
+                                    }}
+                                    hasSelectAll={
+                                      period.alunos &&
+                                      period.alunos.length !== 1
+                                    }
+                                    nomeDoItemNoPlural="Alunos"
+                                    required
+                                  />
+                                )}
+                              </Field>
                             </div>
                           </div>
                         )}
@@ -908,7 +982,7 @@ class FoodSuspensionEditor extends Component {
                           >
                             <Field
                               component={MultiSelect}
-                              name="tipo_de_refeicao"
+                              name={`${secaoPeriodo}.tipo_de_refeicao`}
                               selected={options[period.nome] || []}
                               options={this.periodosOptions(period)}
                               onSelectedChanged={(values) =>
@@ -923,7 +997,7 @@ class FoodSuspensionEditor extends Component {
                               }}
                               nomeDoItemNoPlural="Tipos"
                               required={checkMap[period.nome]}
-                              validate={period.validador}
+                              validate={validadorComposto}
                               disabled={
                                 escolaEhCEMEI() && !alunosCEIouEMEI[period.nome]
                               }
@@ -935,22 +1009,21 @@ class FoodSuspensionEditor extends Component {
                             component={InputText}
                             disabled={!checkMap[period.nome]}
                             type="number"
-                            name="numero_de_alunos"
+                            name={`${secaoPeriodo}.numero_de_alunos`}
                             min="0"
                             className="form-control"
                             required={checkMap[period.nome]}
                             validate={
                               !usuarioEhEscolaSemAlunosRegulares()
-                                ? period.validador
-                                : checkMap[period.nome] && [
-                                    naoPodeSerZero,
-                                    required,
-                                  ]
+                                ? validadorComposto
+                                : checkMap[period.nome]
+                                  ? composeValidators(naoPodeSerZero, required)
+                                  : undefined
                             }
                           />
                         </div>
                       </div>
-                    </FormSection>
+                    </React.Fragment>
                   );
                 })}
                 <hr className="w-100" />
@@ -970,11 +1043,9 @@ class FoodSuspensionEditor extends Component {
                     />
                     <Botao
                       texto={this.state.salvarAtualizarLbl}
-                      onClick={handleSubmit((values) =>
-                        this.onSubmit({
-                          ...values,
-                        }),
-                      )}
+                      onClick={() => {
+                        this.submitMeta = {};
+                      }}
                       className="ms-3"
                       type={BUTTON_TYPE.SUBMIT}
                       style={BUTTON_STYLE.GREEN_OUTLINE}
@@ -982,12 +1053,9 @@ class FoodSuspensionEditor extends Component {
                     <Botao
                       texto="Enviar"
                       type={BUTTON_TYPE.SUBMIT}
-                      onClick={handleSubmit((values) =>
-                        this.onSubmit({
-                          ...values,
-                          status: STATUS_DRE_A_VALIDAR,
-                        }),
-                      )}
+                      onClick={() => {
+                        this.submitMeta = { status: STATUS_DRE_A_VALIDAR };
+                      }}
                       style={BUTTON_STYLE.GREEN}
                       className="ms-3"
                     />
@@ -1002,21 +1070,40 @@ class FoodSuspensionEditor extends Component {
   }
 }
 
-const FoodSuspensionEditorForm = reduxForm({
-  form: "foodSuspension",
-  enableReinitialize: true,
-})(FoodSuspensionEditor);
-const selector = formValueSelector("foodSuspension");
+const FoodSuspensionEditorForm = (props) => {
+  const editorRef = React.useRef(null);
+  const [errosConflito, setErrosConflito] = React.useState({});
+  return (
+    <Form
+      initialValues={props.initialValues || INITIAL_VALUES_VAZIO}
+      validate={(values) => validarErrosConflito(values, errosConflito)}
+      onSubmit={(values) => editorRef.current?.handleFormSubmit(values)}
+      render={({ handleSubmit, form, values }) => (
+        <FoodSuspensionEditor
+          ref={editorRef}
+          {...props}
+          form={form}
+          change={form.change}
+          reset={() => form.reset()}
+          handleSubmit={handleSubmit}
+          setErrosConflito={setErrosConflito}
+          formValues={values}
+          observacao={values.observacao}
+          suspensoes_MANHA={values.suspensoes_MANHA}
+          suspensoes_TARDE={values.suspensoes_TARDE}
+          suspensoes_NOITE={values.suspensoes_NOITE}
+          suspensoes_INTEGRAL={values.suspensoes_INTEGRAL}
+          suspensoes_VESPERTINO={values.suspensoes_VESPERTINO}
+          suspensoes_INTERMEDIARIO={values.suspensoes_INTERMEDIARIO}
+        />
+      )}
+    />
+  );
+};
+
 const mapStateToProps = (state) => {
   return {
     initialValues: state.suspensaoDeAlimentacao.data,
-    observacao: selector(state, "observacao"),
-    suspensoes_MANHA: selector(state, "suspensoes_MANHA"),
-    suspensoes_TARDE: selector(state, "suspensoes_TARDE"),
-    suspensoes_NOITE: selector(state, "suspensoes_NOITE"),
-    suspensoes_INTEGRAL: selector(state, "suspensoes_INTEGRAL"),
-    suspensoes_VESPERTINO: selector(state, "suspensoes_VESPERTINO"),
-    suspensoes_INTERMEDIARIO: selector(state, "suspensoes_INTERMEDIARIO"),
   };
 };
 
@@ -1024,7 +1111,6 @@ const mapDispatchToProps = (dispatch) =>
   bindActionCreators(
     {
       loadFoodSuspension,
-      stopSubmit,
     },
     dispatch,
   );

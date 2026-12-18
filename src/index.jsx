@@ -1,3 +1,4 @@
+import "@ant-design/v5-patch-for-react-19";
 import "react-big-calendar/lib/css/react-big-calendar.css";
 import ReactDOM from "react-dom/client";
 import { Provider } from "react-redux";
@@ -8,7 +9,7 @@ import multiModule from "redux-multi";
 // Middleware
 import * as Sentry from "@sentry/browser";
 import promiseModule from "redux-promise";
-import thunkModule from "redux-thunk";
+import { thunk } from "redux-thunk";
 import { ENVIRONMENT } from "src/constants/config";
 import { App } from "./App";
 import reducers from "./reducers";
@@ -52,7 +53,6 @@ if (process.env.NODE_ENV === "development") {
 // multi: para retornar uma lista de ações em vez de 1
 // promise: para poder usar o UNSAFE_componentWillMount no componente
 
-const thunk = thunkModule.default ?? thunkModule;
 const multi = multiModule.default ?? multiModule;
 const promise = promiseModule.default ?? promiseModule;
 

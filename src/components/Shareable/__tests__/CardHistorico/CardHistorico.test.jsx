@@ -1,18 +1,11 @@
 import React from "react";
 import "@testing-library/jest-dom";
 import { render, screen, fireEvent, cleanup } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { createStore, combineReducers } from "redux";
-import { reducer as formReducer } from "redux-form";
 import CardHistorico from "../../CardHistorico/CardHistorico";
 
 afterEach(cleanup);
 
-const renderWithReduxForm = (component, initialState = {}) => {
-  const rootReducer = combineReducers({ form: formReducer });
-  const store = createStore(rootReducer, initialState);
-  return render(<Provider store={store}>{component}</Provider>);
-};
+const renderWithReduxForm = (component) => render(component);
 
 describe("CardHistorico component", () => {
   test("Renderiza título e pedidos corretamente", () => {
@@ -38,7 +31,7 @@ describe("CardHistorico component", () => {
         change={jest.fn()}
         handleSubmit={jest.fn()}
         selecionar_todos={false}
-      />
+      />,
     );
 
     expect(screen.getByText("Histórico de Solicitações")).toBeInTheDocument();
@@ -59,7 +52,7 @@ describe("CardHistorico component", () => {
         change={jest.fn()}
         handleSubmit={jest.fn()}
         selecionar_todos={false}
-      />
+      />,
     );
 
     const toggleIcon = container.querySelector(".toggle-expandir, .ps-5 div");

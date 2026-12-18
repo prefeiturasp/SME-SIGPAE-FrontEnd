@@ -1,5 +1,4 @@
 import { Spin } from "antd";
-import PropTypes from "prop-types";
 import {
   exibeBotaoAprovar,
   exibeBotaoNaoAprovar,
@@ -30,6 +29,28 @@ import { formataDadosTabelaCEMEI } from "../helpers";
 import { CorpoRelatorio } from "./componentes/CorpoRelatorio";
 import "./style.scss";
 
+/**
+ * @typedef {Object} RelatorioProps
+ * @property {Function} [endpointAprovaSolicitacao]
+ * @property {Function} [endpointNaoAprovaSolicitacao]
+ * @property {Function} [endpointQuestionamento]
+ * @property {Array<{ uuid?: string, nome?: string }>} [motivosDREnaoValida]
+ * @property {React.ElementType} [ModalNaoAprova]
+ * @property {React.ElementType} [ModalQuestionamento]
+ * @property {string} [textoBotaoAprova]
+ * @property {string} [textoBotaoNaoAprova]
+ * @property {string} tipoSolicitacao
+ * @property {string} [toastAprovaMensagem]
+ * @property {string} [toastAprovaMensagemErro]
+ * @property {string} [toastNaoAprovaMensagem]
+ * @property {string} [toastNaoAprovaMensagemErro]
+ * @property {React.ElementType} [ModalCODAEAutoriza]
+ * @property {string} visao
+ */
+
+/**
+ * @param {RelatorioProps} props
+ */
 export const Relatorio = ({ ...props }) => {
   const {
     endpointAprovaSolicitacao,
@@ -286,27 +307,4 @@ export const Relatorio = ({ ...props }) => {
       )}
     </Spin>
   );
-};
-
-Relatorio.propTypes = {
-  endpointAprovaSolicitacao: PropTypes.func,
-  endpointNaoAprovaSolicitacao: PropTypes.func,
-  endpointQuestionamento: PropTypes.func,
-  motivosDREnaoValida: PropTypes.arrayOf(
-    PropTypes.shape({
-      uuid: PropTypes.string,
-      nome: PropTypes.string,
-    }),
-  ),
-  ModalNaoAprova: PropTypes.elementType,
-  ModalQuestionamento: PropTypes.elementType,
-  textoBotaoAprova: PropTypes.string,
-  textoBotaoNaoAprova: PropTypes.string,
-  tipoSolicitacao: PropTypes.string.isRequired,
-  toastAprovaMensagem: PropTypes.string,
-  toastAprovaMensagemErro: PropTypes.string,
-  toastNaoAprovaMensagem: PropTypes.string,
-  toastNaoAprovaMensagemErro: PropTypes.string,
-  ModalCODAEAutoriza: PropTypes.elementType,
-  visao: PropTypes.string.isRequired,
 };

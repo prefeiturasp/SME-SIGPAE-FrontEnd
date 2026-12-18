@@ -50,7 +50,7 @@ export default class ModalReclamacaoProduto extends Component {
     };
   }
 
-  UNSAFE_componentWillMount() {
+  componentDidMount() {
     this.carregarDadosIniciais();
   }
 

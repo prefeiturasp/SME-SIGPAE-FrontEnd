@@ -1,5 +1,5 @@
 import React from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import ManagedInputFileField from "../../../../../Shareable/Input/InputFile/ManagedField";
 import CKEditorField from "src/components/Shareable/CKEditorField";
 import { required } from "src/helpers/fieldValidators";
@@ -31,7 +31,7 @@ export default ({ pertence_a_escola }) => {
             texto="Anexar"
             name="anexos"
             accept=".png, .doc, .pdf, .docx, .jpeg, .jpg"
-            validate={[required]}
+            validate={required}
             concatenarNovosArquivos
             toastSuccessMessage={"Laudo incluído com sucesso"}
             disabled={pertence_a_escola !== true}

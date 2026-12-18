@@ -34,8 +34,7 @@ import {
   getError,
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
-import PropTypes from "prop-types";
-import React, { useEffect, useState } from "react";
+import React, { useEffect, useMemo, useState } from "react";
 import { Field, Form } from "react-final-form";
 import { FieldArray } from "react-final-form-arrays";
 import {
@@ -57,6 +56,23 @@ import "./style.scss";
 
 const { SOLICITACAO_CEI } = TIPO_SOLICITACAO;
 
+/**
+ * @typedef {Object} AlteracaoDoTipoDeAlimentacaoCEIProps
+ * @property {Object} meusDados
+ * @property {Object} meusDados.vinculo_atual
+ * @property {Object} meusDados.vinculo_atual.instituicao
+ * @property {string} meusDados.vinculo_atual.instituicao.uuid
+ * @property {number} [meusDados.vinculo_atual.instituicao.quantidade_alunos]
+ * @property {Array<{ uuid: string, nome: string }>} motivos
+ * @property {Array<{ uuid: string, nome: string }>} periodos
+ * @property {Date} proximosCincoDiasUteis
+ * @property {Date} proximosDoisDiasUteis
+ * @property {Array<{ periodo_escolar: { nome: string }, tipos_alimentacao: Array<{ uuid: string, nome: string }> }>} vinculos
+ */
+
+/**
+ * @param {AlteracaoDoTipoDeAlimentacaoCEIProps} props
+ */
 export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
   const {
     meusDados,
@@ -242,7 +258,7 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
   const refresh = (form) => {
     getRascunhos();
     setTimeout(() => {
-      form.reset();
+      form.initialize(initialValues);
     }, 100);
   };
 
@@ -328,9 +344,6 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
   const carregarRascunho = async (solicitacao, form, values) => {
     const substituicoes = deepCopy(values.substituicoes);
     setSolicitacao(solicitacao);
-    await form.change("motivo", solicitacao.motivo.uuid);
-    await form.change("escola", solicitacao.escola.uuid);
-    await form.change("uuid", solicitacao.uuid);
     solicitacao.substituicoes.forEach((substituicao) => {
       const index = substituicoes.findIndex(
         (subs) => subs.uuid === substituicao.periodo_escolar.uuid,
@@ -344,6 +357,20 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
       substituicoes[index].tipos_alimentacao_de_selecionados =
         !solicitacao.motivo.nome.includes("RPL") &&
         substituicao.tipos_alimentacao_de.map((ta) => ta.uuid);
+    });
+    form.initialize({
+      escola: solicitacao.escola.uuid,
+      motivo: solicitacao.motivo.uuid,
+      uuid: solicitacao.uuid,
+      id_externo: solicitacao.id_externo,
+      data: solicitacao.data,
+      observacao: solicitacao.observacao,
+      substituicoes,
+    });
+    solicitacao.substituicoes.forEach((substituicao) => {
+      const index = substituicoes.findIndex(
+        (subs) => subs.uuid === substituicao.periodo_escolar.uuid,
+      );
       substituicao.faixas_etarias.forEach(async (faixa) => {
         await getFaixasEtariasPorPeriodo(
           substituicao.periodo_escolar.uuid,
@@ -356,11 +383,6 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
           faixa.quantidade;
       });
     });
-    await form.change("substituicoes", substituicoes);
-    await form.change("data", solicitacao.data);
-    await form.change("uuid", solicitacao.uuid);
-    await form.change("id_externo", solicitacao.id_externo);
-    await form.change("observacao", solicitacao.observacao);
   };
 
   const removerRascunho = async (id_externo, uuid, form) => {
@@ -446,16 +468,22 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
       </tr>
     ));
 
+  const escolaUuid = meusDados.vinculo_atual.instituicao.uuid;
+  const initialValues = useMemo(
+    () => ({
+      substituicoes: periodos,
+      escola: escolaUuid,
+    }),
+    [periodos, escolaUuid],
+  );
+
   return (
     <>
       {erroAPI && <div>{erroAPI}</div>}
       {!erroAPI && (
         <div className="form-alteracao-cei mt-3">
           <Form
-            initialValues={{
-              substituicoes: periodos,
-              escola: meusDados.vinculo_atual.instituicao.uuid,
-            }}
+            initialValues={initialValues}
             mutators={{
               ...arrayMutators,
             }}
@@ -512,7 +540,7 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
                             const value = e.target.value;
                             if (value) {
                               const data_ = form.getState().values.data;
-                              form.reset();
+                              form.initialize(initialValues);
                               form.change("motivo", value);
                               form.change("data", data_);
                             }
@@ -748,7 +776,7 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
                         <Botao
                           texto="Cancelar"
                           onClick={() => {
-                            form.reset();
+                            form.initialize(initialValues);
                           }}
                           style={BUTTON_STYLE.GREEN_OUTLINE}
                         />
@@ -789,42 +817,4 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
       )}
     </>
   );
-};
-
-AlteracaoDoTipoDeAlimentacaoCEI.propTypes = {
-  meusDados: PropTypes.shape({
-    vinculo_atual: PropTypes.shape({
-      instituicao: PropTypes.shape({
-        uuid: PropTypes.string.isRequired,
-        quantidade_alunos: PropTypes.number,
-      }).isRequired,
-    }).isRequired,
-  }).isRequired,
-  motivos: PropTypes.arrayOf(
-    PropTypes.shape({
-      uuid: PropTypes.string.isRequired,
-      nome: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  periodos: PropTypes.arrayOf(
-    PropTypes.shape({
-      uuid: PropTypes.string.isRequired,
-      nome: PropTypes.string.isRequired,
-    }),
-  ).isRequired,
-  proximosCincoDiasUteis: PropTypes.instanceOf(Date).isRequired,
-  proximosDoisDiasUteis: PropTypes.instanceOf(Date).isRequired,
-  vinculos: PropTypes.arrayOf(
-    PropTypes.shape({
-      periodo_escolar: PropTypes.shape({
-        nome: PropTypes.string.isRequired,
-      }).isRequired,
-      tipos_alimentacao: PropTypes.arrayOf(
-        PropTypes.shape({
-          uuid: PropTypes.string.isRequired,
-          nome: PropTypes.string.isRequired,
-        }),
-      ).isRequired,
-    }),
-  ).isRequired,
 };

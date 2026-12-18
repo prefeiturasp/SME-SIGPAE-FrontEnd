@@ -1,24 +1,41 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
 
-import Step2 from "../index";
+import { Step2 } from "../index";
 
-jest.mock("redux-form", () => ({
-  Field: ({ component: Componente, ...props }) => <Componente {...props} />,
-  reduxForm: () => (Componente) => Componente,
+jest.mock("react-final-form", () => ({
+  Field: ({ component: Componente, children, name, ...props }) => {
+    if (typeof children === "function") {
+      return children({
+        input: {
+          name,
+          value: "",
+          onChange: jest.fn(),
+          onBlur: jest.fn(),
+        },
+        meta: {},
+      });
+    }
+    return <Componente name={name} {...props} />;
+  },
+  Form: ({ render: renderForm }) =>
+    renderForm({ handleSubmit: jest.fn(), form: { change: jest.fn() } }),
 }));
 
 jest.mock("src/components/Shareable/Input/InputText", () => ({
   __esModule: true,
-  default: ({ label, name, onBlur, onChange, placeholder }) => (
-    <input
-      aria-label={label || name}
-      name={name}
-      onBlur={onBlur}
-      onChange={onChange}
-      placeholder={placeholder}
-    />
-  ),
+  default: ({ input, label, name, onBlur, onChange, placeholder }) => {
+    const fieldName = input?.name ?? name;
+    return (
+      <input
+        aria-label={label || fieldName}
+        name={fieldName}
+        onBlur={input?.onBlur ?? onBlur}
+        onChange={input?.onChange ?? onChange}
+        placeholder={placeholder}
+      />
+    );
+  },
 }));
 
 jest.mock("src/components/Shareable/ToggleExpandir", () => ({

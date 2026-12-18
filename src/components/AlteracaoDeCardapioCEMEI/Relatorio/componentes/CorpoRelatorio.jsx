@@ -17,23 +17,39 @@ import {
   justificativaAoNegarSolicitacao,
   prazoDoPedidoMensagem,
 } from "src/helpers/utilities";
-import PropTypes from "prop-types";
 import { useState } from "react";
 import { getRelatorioAlteracaoTipoAlimentacao } from "src/services/relatorios";
 
-const validacaoTiposAlimentacao = PropTypes.arrayOf(
-  PropTypes.shape({
-    nome: PropTypes.string.isRequired,
-  }),
-);
+/**
+ * @typedef {Object} CorpoRelatorioProps
+ * @property {Array<{ nome: string, background?: string, borderColor?: string, substituicoesCEI?: { tipos_alimentacao_de: Array<{ nome: string }>, tipos_alimentacao_para: Array<{ nome: string }>, matriculados_quando_criado?: number, qtd_alunos?: number }, substituicoesEMEI?: { tipos_alimentacao_de: Array<{ nome: string }>, tipos_alimentacao_para: Array<{ nome: string }>, matriculados_quando_criado?: number, qtd_alunos?: number } }>} dadosTabela
+ * @property {Object} solicitacao
+ * @property {string} solicitacao.uuid
+ * @property {string} solicitacao.prioridade
+ * @property {string} solicitacao.id_externo
+ * @property {Object} solicitacao.escola
+ * @property {string} solicitacao.escola.nome
+ * @property {string} solicitacao.escola.codigo_eol
+ * @property {Object} solicitacao.escola.diretoria_regional
+ * @property {string} solicitacao.escola.diretoria_regional.nome
+ * @property {Object} solicitacao.escola.lote
+ * @property {string} solicitacao.escola.lote.nome
+ * @property {Object} solicitacao.escola.tipo_gestao
+ * @property {string} solicitacao.escola.tipo_gestao.nome
+ * @property {Object} [solicitacao.rastro_terceirizada]
+ * @property {string} [solicitacao.rastro_terceirizada.nome_fantasia]
+ * @property {Array<{ status_evento_explicacao?: string, criado_em?: string }>} solicitacao.logs
+ * @property {boolean} [solicitacao.alterar_dia]
+ * @property {Object} solicitacao.motivo
+ * @property {string} solicitacao.motivo.nome
+ * @property {Array<{ data: string, cancelado_justificativa?: string }>} solicitacao.datas_intervalo
+ * @property {Array<{ periodo_escolar: { nome: string }, faixas_etarias: Array<{ faixa_etaria: { __str__: string }, matriculados_quando_criado: number, quantidade: number }> }>} solicitacao.substituicoes_cemei_cei_periodo_escolar
+ * @property {string} [solicitacao.observacao]
+ */
 
-const validacaoSubstituicao = PropTypes.shape({
-  tipos_alimentacao_de: validacaoTiposAlimentacao.isRequired,
-  tipos_alimentacao_para: validacaoTiposAlimentacao.isRequired,
-  matriculados_quando_criado: PropTypes.number,
-  qtd_alunos: PropTypes.number,
-});
-
+/**
+ * @param {CorpoRelatorioProps} props
+ */
 export const CorpoRelatorio = ({ ...props }) => {
   let totalMatriculados = 0;
   let totalQuantidadeAlunos = 0;
@@ -437,70 +453,4 @@ export const CorpoRelatorio = ({ ...props }) => {
       <RelatorioHistoricoQuestionamento solicitacao={solicitacao} />
     </>
   );
-};
-
-CorpoRelatorio.propTypes = {
-  dadosTabela: PropTypes.arrayOf(
-    PropTypes.shape({
-      nome: PropTypes.string.isRequired,
-      background: PropTypes.string,
-      borderColor: PropTypes.string,
-      substituicoesCEI: validacaoSubstituicao,
-      substituicoesEMEI: validacaoSubstituicao,
-    }),
-  ).isRequired,
-  solicitacao: PropTypes.shape({
-    uuid: PropTypes.string.isRequired,
-    prioridade: PropTypes.string.isRequired,
-    id_externo: PropTypes.string.isRequired,
-    escola: PropTypes.shape({
-      nome: PropTypes.string.isRequired,
-      codigo_eol: PropTypes.string.isRequired,
-      diretoria_regional: PropTypes.shape({
-        nome: PropTypes.string.isRequired,
-      }).isRequired,
-      lote: PropTypes.shape({
-        nome: PropTypes.string.isRequired,
-      }).isRequired,
-      tipo_gestao: PropTypes.shape({
-        nome: PropTypes.string.isRequired,
-      }).isRequired,
-    }).isRequired,
-    rastro_terceirizada: PropTypes.shape({
-      nome_fantasia: PropTypes.string,
-    }),
-    logs: PropTypes.arrayOf(
-      PropTypes.shape({
-        status_evento_explicacao: PropTypes.string,
-        criado_em: PropTypes.string,
-      }),
-    ).isRequired,
-    alterar_dia: PropTypes.bool,
-    motivo: PropTypes.shape({
-      nome: PropTypes.string.isRequired,
-    }).isRequired,
-    datas_intervalo: PropTypes.arrayOf(
-      PropTypes.shape({
-        data: PropTypes.string.isRequired,
-        cancelado_justificativa: PropTypes.string,
-      }),
-    ).isRequired,
-    substituicoes_cemei_cei_periodo_escolar: PropTypes.arrayOf(
-      PropTypes.shape({
-        periodo_escolar: PropTypes.shape({
-          nome: PropTypes.string.isRequired,
-        }).isRequired,
-        faixas_etarias: PropTypes.arrayOf(
-          PropTypes.shape({
-            faixa_etaria: PropTypes.shape({
-              __str__: PropTypes.string.isRequired,
-            }).isRequired,
-            matriculados_quando_criado: PropTypes.number.isRequired,
-            quantidade: PropTypes.number.isRequired,
-          }),
-        ).isRequired,
-      }),
-    ).isRequired,
-    observacao: PropTypes.string,
-  }).isRequired,
 };
