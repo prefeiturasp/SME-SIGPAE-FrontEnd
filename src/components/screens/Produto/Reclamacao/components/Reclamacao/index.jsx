@@ -17,6 +17,14 @@ const {
   ANALISE_SENSORIAL_RESPONDIDA,
 } = RECLAMACAO_PRODUTO_STATUS_EXPLICACAO;
 
+const formataLoteDRE = (escola) =>
+  [escola?.lote?.nome, escola?.diretoria_regional?.nome]
+    .filter(Boolean)
+    .join(" - ") || "-";
+
+const getNomeEmpresaTerceirizada = (escola) =>
+  escola?.lote?.terceirizada?.nome_fantasia || "-";
+
 const anexosDoLog = (log) => {
   return (
     log.anexos &&
@@ -333,16 +341,24 @@ const Reclamacao = ({ reclamacao }) => {
             {reclamacao.reclamante_registro_funcional}
           </div>
         </div>
+        <div className="col-5">
+          <div className="campo-alinhado-direita">
+            <div className="label-item">Empresa</div>
+            <div className="value-item value-uppercase valor-quebra-linha">
+              {getNomeEmpresaTerceirizada(reclamacao.escola)}
+            </div>
+          </div>
+        </div>
       </div>
       <div className="row item-horizontal mt-3 mb-3">
         <div className="col-5">
-          <div className="label-item">DRE</div>
-          <div className="value-item">
-            {reclamacao.escola.diretoria_regional.nome}
+          <div className="label-item">DRE/Lote</div>
+          <div className="value-item value-uppercase valor-quebra-linha">
+            {formataLoteDRE(reclamacao.escola)}
           </div>
         </div>
         <div className="col-5">
-          <div className="label-item">Nome Escola</div>
+          <div className="label-item">Nome Unidade Educacional</div>
           <div className="value-item">{reclamacao.escola.nome}</div>
         </div>
         <div className="col-2">
