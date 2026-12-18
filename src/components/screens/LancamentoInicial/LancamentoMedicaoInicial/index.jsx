@@ -1086,6 +1086,7 @@ export default () => {
     setNaoPodeFinalizar(true);
     setErrosAoSalvar([]);
     setComOcorrencias("");
+    setArquivo([]);
     setOpen(false);
     setLoadingSolicitacaoMedicaoInicial(true);
     const opcaoMedicaoDividida = objectoPeriodos.find(
@@ -1215,7 +1216,11 @@ export default () => {
       data.append("com_ocorrencias", String(false));
     }
 
-    if (!opcaoSelecionada) {
+    const deveEnviarAnexos = ehIMR
+      ? comOcorrencias === "true"
+      : !opcaoSelecionada;
+
+    if (deveEnviarAnexos) {
       let payloadAnexos = [];
       arquivo.forEach((element) => {
         payloadAnexos.push({
@@ -1237,8 +1242,18 @@ export default () => {
       data,
     );
     if (response.status === HTTP_STATUS.OK) {
-      toastSuccess("Medição Inicial finalizada com sucesso!");
+      toastSuccess(
+        ehIMR
+          ? "Medição enviada com sucesso!"
+          : "Medição Inicial finalizada com sucesso!",
+      );
       setObjSolicitacaoMIFinalizada(response.data);
+      if (ehIMR) {
+        setSolicitacaoMedicaoInicial((solicitacao) => ({
+          ...solicitacao,
+          status: response.data.status,
+        }));
+      }
       setFinalizandoMedicao(false);
       setErrosAoSalvar([]);
     } else {
@@ -1257,7 +1272,9 @@ export default () => {
         toastError("Não foi possível finalizar as alterações!");
       }
     }
-    onClickInfoBasicas();
+    if (!ehIMR || response.status === HTTP_STATUS.OK) {
+      onClickInfoBasicas();
+    }
   };
 
   return (

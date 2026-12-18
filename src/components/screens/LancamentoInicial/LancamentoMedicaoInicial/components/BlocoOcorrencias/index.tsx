@@ -25,9 +25,15 @@ import { ENVIRONMENT } from "src/constants/config";
 import { EscolaSimplesInterface } from "src/interfaces/escola.interface";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
+import InputFile from "src/components/Shareable/Input/InputFile";
+import { ArquivoFormInterface } from "src/interfaces/imr.interface";
+import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
 
-const EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS =
-  !ENVIRONMENT.includes("production");
+const EXIBIR_REGISTRO_OCORRENCIAS = !ENVIRONMENT.includes("production");
+
+type LogOcorrenciaType = {
+  anexos: Array<{ nome: string; arquivo_url: string }>;
+};
 
 type BlocoOcorrenciasType = {
   comOcorrencias: string;
@@ -40,7 +46,11 @@ type BlocoOcorrenciasType = {
   mes: string;
   escolaSimples: EscolaSimplesInterface;
   solicitacaoMedicaoInicialUuid: string;
+  statusSolicitacao: string;
+  logsOcorrencia: LogOcorrenciaType[];
   editalMedicaoUuid?: string | null;
+  arquivos: ArquivoFormInterface[];
+  setArquivos: (_arquivos: ArquivoFormInterface[]) => void;
 };
 
 export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
@@ -53,8 +63,31 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     mes,
     escolaSimples,
     solicitacaoMedicaoInicialUuid,
+    statusSolicitacao,
+    logsOcorrencia,
     editalMedicaoUuid,
+    arquivos,
+    setArquivos,
   } = props;
+
+  const permiteEditar =
+    statusSolicitacao === "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE";
+
+  const ultimoLogComAnexos = logsOcorrencia
+    .slice()
+    .reverse()
+    .find((log) => log.anexos.length > 0);
+
+  const arquivosSalvos: ArquivoFormInterface[] = (
+    ultimoLogComAnexos?.anexos || []
+  ).map((anexo) => ({
+    nome: anexo.nome,
+    arquivo: anexo.arquivo_url,
+    base64: "",
+  }));
+
+  const arquivosExibidos =
+    permiteEditar || arquivosSalvos.length === 0 ? arquivos : arquivosSalvos;
 
   const obterEditalUuid = (): string =>
     editalMedicaoUuid ||
@@ -92,6 +125,10 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   const onChangeSemOcorrencias = async () => {
+    if (!permiteEditar) {
+      return;
+    }
+
     if (comOcorrencias !== "true") {
       aplicarServicoSemOcorrencias();
       return;
@@ -114,6 +151,10 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   const confirmarAlteracaoAvaliacao = async () => {
+    if (!permiteEditar) {
+      return;
+    }
+
     setExcluindoOcorrencias(true);
     const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
       solicitacaoMedicaoInicialUuid,
@@ -134,7 +175,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   };
 
   useEffect(() => {
-    if (!EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS) return;
+    if (!EXIBIR_REGISTRO_OCORRENCIAS) return;
 
     possuiOcorrenciasRegistradas().then((possuiOcorrencias) => {
       if (possuiOcorrencias === null) {
@@ -147,23 +188,80 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
     });
   }, [solicitacaoMedicaoInicialUuid]);
 
+  const baixarArquivo = async (
+    arquivo: ArquivoFormInterface,
+  ): Promise<void> => {
+    try {
+      await baixarAnexoOcorrencia(arquivo);
+    } catch {
+      toastError("Não foi possível baixar o arquivo. Tente novamente.");
+    }
+  };
+
+  const obterExtensao = (nome: string): string => {
+    return nome.split(".").pop()?.toLowerCase() || "";
+  };
+
+  const atualizarArquivos = (arquivos: ArquivoFormInterface[]): void => {
+    if (!permiteEditar) {
+      return;
+    }
+
+    setArquivos(arquivos);
+
+    const possuiPdf = arquivos.some(
+      (anexo) => obterExtensao(anexo.nome) === "pdf",
+    );
+
+    const possuiExcel = arquivos.some((anexo) =>
+      ["xls", "xlsx", "xlsm"].includes(obterExtensao(anexo.nome)),
+    );
+
+    const errosAtualizados = errosAoSalvar.filter((erro) => {
+      if (erro.periodo_escolar !== "OCORRENCIAS") {
+        return true;
+      }
+
+      if (erro.erro === "Falta anexar o arquivo em PDF" && possuiPdf) {
+        return false;
+      }
+
+      if (erro.erro === "Falta anexar o arquivo em Excel" && possuiExcel) {
+        return false;
+      }
+
+      return true;
+    });
+
+    setErrosAoSalvar(errosAtualizados);
+  };
+
+  const removerArquivo = (indice: number): void => {
+    const arquivosRestantes = arquivos.filter(
+      (_, indiceArquivo) => indiceArquivo !== indice,
+    );
+
+    atualizarArquivos(arquivosRestantes);
+  };
+
   return (
     <div className="bloco-ocorrencias mb-3">
       <div className="pb-3">
         <b className="section-title">Ocorrências</b>
       </div>
       <div
-        className={`box row ${
+        className={`box ${
           errosAoSalvar &&
           errosAoSalvar.find((erro) => erro.periodo_escolar === "OCORRENCIAS")
             ? "border-danger"
             : ""
         }`}
       >
-        <div className="col-12 col-xl-8 my-auto">
+        <div className="avaliacao-servico">
           <span className="me-3">Avaliação do Serviço: </span>
           <input
             name="com_ocorrencias"
+            disabled={!permiteEditar}
             checked={comOcorrencias === "false"}
             onChange={onChangeSemOcorrencias}
             type="radio"
@@ -177,6 +275,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           <input
             name="com_ocorrencias"
             className="ms-3"
+            disabled={!permiteEditar}
             checked={comOcorrencias === "true"}
             onChange={() => {
               setComOcorrencias("true");
@@ -191,39 +290,68 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             Com ocorrências
           </label>
         </div>
-        <div className="col-12 col-xl-4 mt-3 mt-xl-0 text-end">
-          {errosAoSalvar &&
-            errosAoSalvar
-              .filter((obj) => obj.periodo_escolar === "OCORRENCIAS")
-              .map((obj, idxErros) => {
-                return (
-                  <span className="mt-auto mensagem-erro" key={idxErros}>
-                    {obj.erro}
-                  </span>
-                );
-              })}
-          <Botao
-            className="botao-ocorrencias"
-            texto={
-              EXIBIR_TEXTO_OCORRENCIAS_REGISTRADAS && temOcorrenciasRegistradas
-                ? "Visualizar/ Registrar Ocorrências"
-                : "Registrar Ocorrências"
+        {EXIBIR_REGISTRO_OCORRENCIAS && (
+          <div className="registro-ocorrencias">
+            <Botao
+              className="botao-ocorrencias"
+              texto={
+                temOcorrenciasRegistradas
+                  ? "Visualizar/ Registrar Ocorrências"
+                  : "Registrar Ocorrências"
+              }
+              onClick={() =>
+                navigate({
+                  pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
+                  search: createSearchParams({
+                    ano,
+                    mes,
+                    editalUuid: obterEditalUuid(),
+                    solicitacaoMedicaoInicialUuid,
+                  }).toString(),
+                })
+              }
+              disabled={!permiteEditar || comOcorrencias !== "true"}
+              type={BUTTON_TYPE.BUTTON}
+              style={BUTTON_STYLE.RED_OUTLINE}
+            />
+          </div>
+        )}
+        <div className="anexos-ocorrencias">
+          <InputFile
+            key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}-${comOcorrencias}`}
+            input={{ name: "anexosOcorrencia" }}
+            name="anexosOcorrencia"
+            className="inputfile"
+            dataTestId="input-anexar-arquivos-ocorrencias"
+            texto="Anexar arquivos"
+            accept=".pdf,.xls,.xlsx,.xlsm"
+            alignLeft={true}
+            arquivosPreCarregados={
+              comOcorrencias === "true" ? arquivosExibidos : []
             }
-            onClick={() =>
-              navigate({
-                pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
-                search: createSearchParams({
-                  ano,
-                  mes,
-                  editalUuid: obterEditalUuid(),
-                  solicitacaoMedicaoInicialUuid,
-                }).toString(),
-              })
+            setFiles={atualizarArquivos}
+            onAbrirArquivo={baixarArquivo}
+            removeFile={removerArquivo}
+            permiteExcluir={permiteEditar && comOcorrencias === "true"}
+            concatenarNovosArquivos={true}
+            quantidadeMaximaArquivos={2}
+            ehPlanilhaMedicaoInicial={true}
+            validationFile={{ touched: false }}
+            toastSuccess="Arquivos anexados com sucesso!"
+            disabled={
+              !permiteEditar ||
+              comOcorrencias !== "true" ||
+              arquivos.length >= 2
             }
-            disabled={comOcorrencias !== "true"}
-            type={BUTTON_TYPE.BUTTON}
-            style={BUTTON_STYLE.RED_OUTLINE}
           />
+
+          {errosAoSalvar
+            .filter((erro) => erro.periodo_escolar === "OCORRENCIAS")
+            .map((erro, indice) => (
+              <div className="mensagem-erro" key={indice}>
+                {erro.erro}
+              </div>
+            ))}
         </div>
       </div>
       <ModalPadraoSimNao
@@ -243,7 +371,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
           </div>
         }
         funcaoSim={confirmarAlteracaoAvaliacao}
-        desabilitaSim={excluindoOcorrencias}
+        desabilitaSim={excluindoOcorrencias || !permiteEditar}
       />
     </div>
   );

@@ -98,6 +98,9 @@ const validarArquivoGenerico = (
  * @property {string} [className]
  * @property {string} [customHelpTextClassName]
  * @property {boolean} [concatenarNovosArquivos]
+ * @property {number} [quantidadeMaximaArquivos]
+ * @property {boolean} [permiteExcluir]
+ * @property {Function} [onAbrirArquivo]
  * @property {boolean} [disabled]
  * @property {boolean} [esconderAsterisco]
  * @property {string} [helpText]
@@ -141,6 +144,10 @@ const InputFile = forwardRef((props, ref) => {
   }, [props.submitted]);
 
   const deleteFile = (index) => {
+    if (props.permiteExcluir === false) {
+      return;
+    }
+
     let newFiles = [...files];
     newFiles.splice(index, 1);
     props.removeFile(index);
@@ -152,6 +159,20 @@ const InputFile = forwardRef((props, ref) => {
     let valido = true;
     const lista_extensoes = obterListaExtensoes(props.accept);
     const QUANTIDADE_ARQUIVOS = event.target.files.length;
+
+    const quantidadeAtual = props.concatenarNovosArquivos ? files.length : 0;
+    const quantidadeTotal = quantidadeAtual + QUANTIDADE_ARQUIVOS;
+
+    if (
+      props.quantidadeMaximaArquivos !== undefined &&
+      quantidadeTotal > props.quantidadeMaximaArquivos
+    ) {
+      toastError(
+        `Quantidade máxima de arquivos: ${props.quantidadeMaximaArquivos}`,
+      );
+      event.target.value = "";
+      return;
+    }
 
     const hasPDF = files.some((file) => file.nome.includes("pdf"));
     const hasXLS = files.some(
@@ -209,6 +230,8 @@ const InputFile = forwardRef((props, ref) => {
     className = "",
     customHelpTextClassName = "",
     disabled = false,
+    permiteExcluir = true,
+    onAbrirArquivo = openFile,
     helpText = "",
     icone,
     input = {},
@@ -286,11 +309,11 @@ const InputFile = forwardRef((props, ref) => {
               <div className="file-name-container">
                 <i className="fas fa-paperclip" />
                 <span
-                  onClick={() => openFile(file)}
+                  onClick={() => onAbrirArquivo(file)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      openFile(file);
+                      onAbrirArquivo(file);
                     }
                   }}
                   role="button"
@@ -300,22 +323,24 @@ const InputFile = forwardRef((props, ref) => {
                 >
                   {truncarString(file.nome, 40)}
                 </span>
-                <i
-                  onClick={() => deleteFile(key)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      deleteFile(key);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Remover anexo ${file.nome}`}
-                  data-testid={`delete-file-${key}`}
-                  className={`fas ${
-                    ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
-                  } exclude-icon`}
-                />
+                {permiteExcluir && (
+                  <i
+                    onClick={() => deleteFile(key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        deleteFile(key);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Remover anexo ${file.nome}`}
+                    data-testid={`delete-file-${key}`}
+                    className={`fas ${
+                      ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
+                    } exclude-icon`}
+                  />
+                )}
               </div>
             </div>
           );
@@ -350,5 +375,24 @@ const InputFile = forwardRef((props, ref) => {
     </>
   );
 });
+
+InputFile.defaultProps = {
+  accept: "",
+  className: "",
+  customHelpTextClassName: "",
+  concatenarNovosArquivos: false,
+  disabled: false,
+  esconderAsterisco: false,
+  helpText: "",
+  input: {},
+  label: "",
+  labelClassName: "",
+  meta: {},
+  name: "",
+  placeholder: "",
+  required: false,
+  type: "text",
+  validationFile: { touched: false },
+};
 
 export default InputFile;
