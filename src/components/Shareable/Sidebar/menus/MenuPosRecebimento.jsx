@@ -1,12 +1,14 @@
 import React from "react";
 import { Menu, LeafItem } from "./shared";
 import {
+  ANALISE_MEMORANDO_OCORRENCIAS,
   MEMORANDO_OCORRENCIAS,
   POS_RECEBIMENTO,
   TERMO_RECEBIMENTO_PROVISORIO,
   PAINEL_ASSINATURA_TERMOS_RECEBIMENTO,
 } from "src/configs/constants";
 import {
+  exibirAnaliseMemorandoOcorrencias,
   usuarioEhDilogQualidade,
   usuarioEhEscola,
 } from "src/helpers/utilities";
@@ -42,6 +44,14 @@ const MenuPosRecebimento = () => {
           >
             Termo de Recebimento Provisório
           </LeafItem>
+          {exibirAnaliseMemorandoOcorrencias() && (
+            <LeafItem
+              to={`/${POS_RECEBIMENTO}/${ANALISE_MEMORANDO_OCORRENCIAS}`}
+              dataTestId="analise-memorando-ocorrencias"
+            >
+              Análise de Memorando de Ocorrências
+            </LeafItem>
+          )}
         </>
       )}
     </Menu>
