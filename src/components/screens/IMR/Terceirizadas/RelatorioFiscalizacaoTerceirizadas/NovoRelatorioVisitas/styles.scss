@@ -27,6 +27,11 @@ div.novo-relatorio-visitas {
         min-width: 185px;
         margin-top: 31px;
         white-space: nowrap;
+
+        i.fa-spin {
+          padding-right: 0;
+          margin-right: 8px;
+        }
       }
 
       @media (max-width: 575px) {
