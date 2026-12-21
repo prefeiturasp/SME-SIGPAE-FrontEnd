@@ -1,7 +1,15 @@
-import PropTypes from "prop-types";
 import React from "react";
 import { PainelPedidos } from ".";
 
+/**
+ * @typedef {Object} ContainerProps
+ * @property {Object} [filtros]
+ * @property {string} [filtros.lote]
+ */
+
+/**
+ * @param {ContainerProps} props
+ */
 const Container = ({ ...props }) => {
   const { filtros } = props;
 
@@ -12,12 +20,6 @@ const Container = ({ ...props }) => {
       filtrosProps={filtros}
     />
   );
-};
-
-Container.propTypes = {
-  filtros: PropTypes.shape({
-    lote: PropTypes.string,
-  }),
 };
 
 export default Container;

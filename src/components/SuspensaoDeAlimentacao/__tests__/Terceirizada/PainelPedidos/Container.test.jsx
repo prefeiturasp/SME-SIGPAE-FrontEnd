@@ -27,7 +27,7 @@ describe("Container - Suspensão de Alimentação Terceirizada", () => {
       expect.objectContaining({
         visaoPorCombo: visaoPorComboSomenteDatas,
       }),
-      {},
+      undefined,
     );
   });
 });

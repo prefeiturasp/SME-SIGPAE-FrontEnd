@@ -2,7 +2,6 @@ import React, { useCallback, useEffect, useRef, useState } from "react";
 import { Spin } from "antd";
 
 import { Paginacao } from "src/components/Shareable/Paginacao";
-import { gerarParametrosConsulta } from "src/helpers/utilities";
 import {
   getOpcoesMemorandoOcorrencia,
   listarMemorandosOcorrencia,
@@ -23,9 +22,10 @@ const OPCOES_INICIAIS = {
 const MENSAGEM_SEM_OCORRENCIAS =
   "Ainda não existe nenhum memorando de ocorrência registrado.";
 const MENSAGEM_SEM_RESULTADO_FILTRO =
-  "Nenhum memorando de ocorrência encontrado para os filtros informados.";
+  "Nenhum Memorando de Ocorrências encontrado para os filtros informados.";
 
-const MemorandoOcorrencias = () => {
+const MemorandoOcorrencias = ({ modo }) => {
+  const ehAnalise = modo === "analise";
   const [opcoesMemorando, setOpcoesMemorando] = useState(OPCOES_INICIAIS);
   const [filtros, setFiltros] = useState({});
   const [memorandos, setMemorandos] = useState([]);
@@ -40,11 +40,10 @@ const MemorandoOcorrencias = () => {
     const idRequisicao = requisicaoAtualRef.current + 1;
     requisicaoAtualRef.current = idRequisicao;
     setCarregando(true);
-    const params = gerarParametrosConsulta({
+    const response = await listarMemorandosOcorrencia({
       page: pageNumber,
       ...filtrosConsulta,
     });
-    const response = await listarMemorandosOcorrencia(params);
 
     if (idRequisicao !== requisicaoAtualRef.current) {
       return;
@@ -84,13 +83,15 @@ const MemorandoOcorrencias = () => {
     };
 
     carregarOpcoes();
-    buscarResultados(1, {});
+    if (!ehAnalise) {
+      buscarResultados(1, {});
+    }
 
     return () => {
       ativo = false;
       requisicaoAtualRef.current += 1;
     };
-  }, [buscarResultados]);
+  }, [buscarResultados, ehAnalise]);
 
   const handleFiltrar = useCallback(
     (novosFiltros) => {
@@ -104,8 +105,14 @@ const MemorandoOcorrencias = () => {
   const handleLimparFiltros = useCallback(() => {
     setFiltros({});
     setPage(1);
+    if (ehAnalise) {
+      setMemorandos([]);
+      setTotalResultados(0);
+      setConsultaRealizada(false);
+      return;
+    }
     buscarResultados(1, {});
-  }, [buscarResultados]);
+  }, [buscarResultados, ehAnalise]);
 
   const nextPage = useCallback(
     (novaPagina) => {
@@ -129,10 +136,15 @@ const MemorandoOcorrencias = () => {
             opcoesMemorando={opcoesMemorando}
             onFiltrar={handleFiltrar}
             onLimpar={handleLimparFiltros}
+            modo={modo}
           />
           {consultaRealizada && (
             <>
-              <Listagem objetos={memorandos} mensagemVazia={mensagemVazia} />
+              <Listagem
+                objetos={memorandos}
+                mensagemVazia={mensagemVazia}
+                modo={modo}
+              />
               {memorandos.length > 0 && (
                 <div className="row">
                   <div className="col">

@@ -136,6 +136,53 @@
 div.bloco-ocorrencias {
   font-size: 14px;
 
+  .avaliacao-servico {
+    grid-column: 1;
+    grid-row: 1;
+    white-space: nowrap;
+  }
+
+  .anexos-ocorrencias {
+    display: contents;
+  }
+
+  .registro-ocorrencias {
+    grid-column: 2;
+    grid-row: 1;
+  }
+
+  .anexos-ocorrencias > .input-file {
+    grid-column: 1 / -1;
+    margin: 0 !important;
+    width: 100%;
+    text-align: right !important;
+  }
+
+  .anexos-ocorrencias > .input-file:first-child {
+    grid-column: 3;
+    grid-row: 1;
+    display: flex;
+    align-items: center;
+    align-self: center;
+    width: max-content;
+    min-width: max-content;
+    max-width: none;
+    padding: 0;
+  }
+
+  .anexos-ocorrencias .upload-button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: max-content;
+    height: 38px;
+    white-space: nowrap;
+  }
+
+  .anexos-ocorrencias > .input-file:nth-child(2) {
+    display: none;
+  }
+
   button.botao-ocorrencias {
     height: auto;
     min-height: 38px;
@@ -150,6 +197,11 @@ div.bloco-ocorrencias {
   }
 
   div.box {
+    display: grid;
+    grid-template-columns: minmax(max-content, 1fr) max-content max-content;
+    align-items: center;
+    column-gap: 16px;
+    overflow-x: auto;
     padding: 1em !important;
     border: 1px solid $grayDisabled;
     border-radius: 5px;
@@ -159,7 +211,10 @@ div.bloco-ocorrencias {
     }
 
     .mensagem-erro {
-      font-size: 11px;
+      grid-column: 1 / -1;
+      text-align: right;
+      font-size: 16px;
+      line-height: 1.5;
       color: $red;
     }
   }

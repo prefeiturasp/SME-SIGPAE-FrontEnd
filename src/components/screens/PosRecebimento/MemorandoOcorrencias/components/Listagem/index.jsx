@@ -2,7 +2,9 @@ import React from "react";
 
 import "./styles.scss";
 
-const Listagem = ({ objetos, mensagemVazia }) => {
+const Listagem = ({ objetos, mensagemVazia, modo }) => {
+  const ehAnalise = modo === "analise";
+
   const renderizarAcoes = () => (
     <div className="d-flex align-items-center acoes-memorando">
       <button
@@ -29,7 +31,9 @@ const Listagem = ({ objetos, mensagemVazia }) => {
   );
 
   return (
-    <div className="listagem-memorando-ocorrencias">
+    <div
+      className={`listagem-memorando-ocorrencias${ehAnalise ? " modo-analise" : ""}`}
+    >
       <header>
         <div className="row mt-2">
           <div className="col-12 px-0">
@@ -40,13 +44,28 @@ const Listagem = ({ objetos, mensagemVazia }) => {
 
       <article>
         <div className="grid-table header-table">
-          <div>Nº da Ocorrência</div>
-          <div>Categoria</div>
-          <div>Produto</div>
-          <div>Tipo de Ocorrência</div>
-          <div>Data do Registro</div>
-          <div>Status</div>
-          <div>Ações</div>
+          {ehAnalise ? (
+            <>
+              <div>Nº do Memorando</div>
+              <div>DRE</div>
+              <div>UE</div>
+              <div>Categoria</div>
+              <div>Produto</div>
+              <div>Tipo de Ocorrência</div>
+              <div>Status</div>
+              <div>Ações</div>
+            </>
+          ) : (
+            <>
+              <div>Nº da Ocorrência</div>
+              <div>Categoria</div>
+              <div>Produto</div>
+              <div>Tipo de Ocorrência</div>
+              <div>Data do Registro</div>
+              <div>Status</div>
+              <div>Ações</div>
+            </>
+          )}
         </div>
 
         {objetos.length === 0 ? (
@@ -60,15 +79,30 @@ const Listagem = ({ objetos, mensagemVazia }) => {
               className="grid-table body-table"
               data-testid={`linha-memorando-${objeto.uuid}`}
             >
-              <div>{objeto.numero}</div>
-              <div>{(objeto.categorias || []).join("; ")}</div>
-              <div>{(objeto.produtos || []).join("; ")}</div>
-              <div>{(objeto.tipos_ocorrencia || []).join("; ")}</div>
-              <div>{objeto.data_registro}</div>
-              <div>{objeto.status_display}</div>
-              <div className="p-0 justify-content-center">
-                {renderizarAcoes()}
-              </div>
+              {ehAnalise ? (
+                <>
+                  <div>{objeto.numero}</div>
+                  <div>{objeto.dre}</div>
+                  <div>{objeto.ue}</div>
+                  <div>{(objeto.categorias || []).join("; ")}</div>
+                  <div>{(objeto.produtos || []).join("; ")}</div>
+                  <div>{(objeto.tipos_ocorrencia || []).join("; ")}</div>
+                  <div>{objeto.status_display}</div>
+                  <div className="p-0 justify-content-center" />
+                </>
+              ) : (
+                <>
+                  <div>{objeto.numero}</div>
+                  <div>{(objeto.categorias || []).join("; ")}</div>
+                  <div>{(objeto.produtos || []).join("; ")}</div>
+                  <div>{(objeto.tipos_ocorrencia || []).join("; ")}</div>
+                  <div>{objeto.data_registro}</div>
+                  <div>{objeto.status_display}</div>
+                  <div className="p-0 justify-content-center">
+                    {renderizarAcoes()}
+                  </div>
+                </>
+              )}
             </div>
           ))
         )}

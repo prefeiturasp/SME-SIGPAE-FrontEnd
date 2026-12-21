@@ -1,4 +1,3 @@
-import PropTypes from "prop-types";
 import { Fragment } from "react";
 import { HeaderCorpoRelatorio } from "src/components/GestaoDeAlimentacao/Relatorios/RelatorioGenerico/components/HeaderCorpoRelatorio";
 import { existeLogDeQuestionamentoDaCODAE } from "src/components/Shareable/RelatorioHistoricoQuestionamento/helper";
@@ -11,15 +10,25 @@ import {
 import { getRelatorioAlteracaoCardapio } from "src/services/relatorios";
 import "./style.scss";
 
+/**
+ * @typedef {Object} CorpoRelatorioProps
+ * @property {Object} solicitacao
+ * @property {string} prazoDoPedidoMensagem
+ * @property {string} tipoSolicitacao
+ */
+
+/**
+ * @param {CorpoRelatorioProps} props
+ */
 export const CorpoRelatorio = (props) => {
   const { solicitacao, tipoSolicitacao } = props;
 
   const justificativaNegacao = justificativaAoNegarSolicitacao(
-    solicitacao.logs
+    solicitacao.logs,
   );
 
   const justificativaAprovacao = justificativaAoAprovarSolicitacao(
-    solicitacao.logs
+    solicitacao.logs,
   );
 
   const EXIBIR_HISTORICO =
@@ -101,10 +110,10 @@ export const CorpoRelatorio = (props) => {
               qtd_alunos,
               faixas_etarias,
             },
-            index
+            index,
           ) => {
             let alimentos = tipos_alimentacao_de.map(
-              (alimento) => alimento.nome
+              (alimento) => alimento.nome,
             );
             let tipos_alimentos_formatados = "";
             for (let i = 0; i < alimentos.length; i++) {
@@ -119,7 +128,7 @@ export const CorpoRelatorio = (props) => {
               substitutos_formatados = tipo_alimentacao_para.nome;
             } else {
               let substitutos = tipos_alimentacao_para.map(
-                (substituto) => substituto.nome
+                (substituto) => substituto.nome,
               );
 
               for (let i = 0; i < substitutos.length; i++) {
@@ -148,7 +157,7 @@ export const CorpoRelatorio = (props) => {
                 )}
               </Fragment>
             );
-          }
+          },
         )}
       </table>
       <table className="table-periods">
@@ -168,7 +177,7 @@ export const CorpoRelatorio = (props) => {
       </table>
       {!ehInclusaoCei(tipoSolicitacao) &&
         solicitacao.datas_intervalo.find(
-          (data_intervalo) => data_intervalo.cancelado_justificativa
+          (data_intervalo) => data_intervalo.cancelado_justificativa,
         ) && (
           <>
             <hr />
@@ -176,7 +185,7 @@ export const CorpoRelatorio = (props) => {
               <strong>Histórico de cancelamento</strong>
               {solicitacao.datas_intervalo
                 .filter(
-                  (data_intervalo) => data_intervalo.cancelado_justificativa
+                  (data_intervalo) => data_intervalo.cancelado_justificativa,
                 )
                 .map((data_intervalo) => {
                   return (
@@ -217,7 +226,7 @@ export const CorpoRelatorio = (props) => {
           <tr>
             <th>{`${
               solicitacao.logs.find(
-                (log) => log.status_evento_explicacao === "CODAE autorizou"
+                (log) => log.status_evento_explicacao === "CODAE autorizou",
               ).criado_em
             } - Informações da CODAE`}</th>
           </tr>
@@ -235,12 +244,6 @@ export const CorpoRelatorio = (props) => {
       )}
     </div>
   );
-};
-
-CorpoRelatorio.propTypes = {
-  solicitacao: PropTypes.object.isRequired,
-  prazoDoPedidoMensagem: PropTypes.string.isRequired,
-  tipoSolicitacao: PropTypes.string.isRequired,
 };
 
 export default CorpoRelatorio;

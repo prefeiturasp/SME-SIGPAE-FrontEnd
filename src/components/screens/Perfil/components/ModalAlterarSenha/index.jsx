@@ -1,5 +1,5 @@
 import React, { Component } from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import { Modal } from "react-bootstrap";
 import {
   BUTTON_TYPE,
@@ -21,7 +21,7 @@ export class ModalAlterarSenha extends Component {
     };
   }
 
-  onSenhaChanged(value) {
+  onSenhaChanged(value = "") {
     const numbers = /[0-9]/g;
     const letters = /[a-zA-Z]/g;
     this.setState({
@@ -49,29 +49,39 @@ export class ModalAlterarSenha extends Component {
                     component={InputText}
                     label="Senha Atual"
                     name="senha_atual"
+                    dataTestId="field-senha_atual"
                     type="password"
                     required
                     validate={required}
                   />
                 </div>
                 <div className="form-group col-12">
-                  <Field
-                    component={InputText}
-                    label="Nova Senha"
-                    name="senha"
-                    type="password"
-                    onChange={(event) =>
-                      this.onSenhaChanged(event.target.value)
-                    }
-                    required
-                    validate={required}
-                  />
+                  <Field name="senha" validate={required}>
+                    {({ input, meta }) => (
+                      <InputText
+                        input={{
+                          ...input,
+                          onChange: (event) => {
+                            input.onChange(event);
+                            this.onSenhaChanged(event.target.value);
+                          },
+                        }}
+                        meta={meta}
+                        label="Nova Senha"
+                        name="senha"
+                        dataTestId="field-senha"
+                        type="password"
+                        required
+                      />
+                    )}
+                  </Field>
                 </div>
                 <div className="form-group col-12">
                   <Field
                     component={InputText}
                     label="Confirmação da Nova Senha"
                     name="confirmar_senha"
+                    dataTestId="field-confirmar_senha"
                     type="password"
                     required
                     validate={required}

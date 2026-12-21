@@ -8,7 +8,7 @@ import {
 import React from "react";
 import { Provider } from "react-redux";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import {
   submitProduto,
   updateProduto,
@@ -99,23 +99,14 @@ describe("CadastroProduto - Submit", () => {
           numero_registro: "123456",
           componentes: "Componente A, B, C",
           tem_gluten: "0",
-          especificacoes: [{}],
-        },
-      },
-      form: {
-        cadastroProduto: {
-          values: {
-            nome: "Produto Teste",
-            tipo: "tipo_teste",
-            embalagem: "embalagem_teste",
-            prazo_validade: "30 dias",
-            info_armazenamento: "Local seco",
-            outras_informacoes: "Nenhuma",
-            numero_registro: "123456",
-            componentes: "Componente A",
-            tem_gluten: "0",
-            especificacoes: [{}],
-          },
+          especificacoes: [
+            {
+              volume: "1",
+              unidade_de_medida: "u1",
+              embalagem_produto: "e1",
+            },
+          ],
+          anexos: [{ nome: "img.png", base64: "abc" }],
         },
       },
     });

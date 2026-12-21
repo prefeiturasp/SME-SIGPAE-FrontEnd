@@ -274,12 +274,14 @@ describe("ListaOcorrencias", () => {
 
       render(<ListaOcorrencias />);
 
-      await waitFor(() => expect(toastError).toHaveBeenCalledWith(mensagem));
+      await waitFor(() => {
+        expect(toastError).toHaveBeenCalledWith(mensagem);
+        expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
+      });
 
       expect(toastError).toHaveBeenCalledTimes(1);
       expect(screen.queryByRole("table")).not.toBeInTheDocument();
       expect(screen.queryByText(MENSAGEM_LISTA_VAZIA)).not.toBeInTheDocument();
-      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
     },
   );
 
@@ -290,15 +292,15 @@ describe("ListaOcorrencias", () => {
 
     render(<ListaOcorrencias />);
 
-    await waitFor(() =>
+    await waitFor(() => {
       expect(toastError).toHaveBeenCalledWith(
         "Não foi possível carregar as ocorrências.",
-      ),
-    );
+      );
+      expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
+    });
 
     expect(screen.queryByRole("table")).not.toBeInTheDocument();
     expect(screen.queryByText(MENSAGEM_LISTA_VAZIA)).not.toBeInTheDocument();
-    expect(screen.queryByText("Carregando...")).not.toBeInTheDocument();
   });
 
   it("desconsidera uma resposta atrasada de outra medição", async () => {

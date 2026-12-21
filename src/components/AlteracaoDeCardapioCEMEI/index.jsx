@@ -25,7 +25,7 @@ import {
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
 import moment from "moment";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Field, Form } from "react-final-form";
 import {
   createAlteracaoCardapioCEMEI,
@@ -460,6 +460,17 @@ export const AlteracaoDeCardapioCEMEI = ({ ...props }) => {
       setShowModalLancheEmergencial(true);
   };
 
+  const criadoPor = meusDados.uuid;
+  const escolaUuid = meusDados.vinculo_atual.instituicao.uuid;
+  const initialValues = useMemo(
+    () => ({
+      criado_por: criadoPor,
+      escola: escolaUuid,
+      substituicoes: [],
+    }),
+    [criadoPor, escolaUuid],
+  );
+
   return (
     <div>
       <div className="mt-3">
@@ -480,11 +491,7 @@ export const AlteracaoDeCardapioCEMEI = ({ ...props }) => {
         mutators={{
           ...arrayMutators,
         }}
-        initialValues={{
-          criado_por: meusDados.uuid,
-          escola: meusDados.vinculo_atual.instituicao.uuid,
-          substituicoes: [],
-        }}
+        initialValues={initialValues}
         onSubmit={onSubmit}
       >
         {({ handleSubmit, submitting, form, values }) => (

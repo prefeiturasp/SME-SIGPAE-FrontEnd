@@ -221,7 +221,7 @@ export const AcompanhamentoDeLancamentos = () => {
     }
 
     const nomeMes = `${MESES[parseInt(mesAnoObj.mes, 10) - 1]} - ${mesAnoObj.ano}`;
-    return mesAnoObj.terceirizada
+    return mesAnoObj.terceirizada && !usuarioEhEmpresaTerceirizada()
       ? `${nomeMes} (${mesAnoObj.terceirizada.nome_fantasia})`
       : nomeMes;
   };
@@ -639,7 +639,9 @@ export const AcompanhamentoDeLancamentos = () => {
   };
 
   const getDiretoriasRegionaisAsync = async () => {
-    const response = await getDiretoriaregionalSimplissima();
+    const response = await getDiretoriaregionalSimplissima({
+      com_medicoes: true,
+    });
     if (response.status === HTTP_STATUS.OK) {
       const { Option } = SelectAntd;
       const dres = formatarOpcoesDRE(response.data.results).map((dre) => {
@@ -828,10 +830,14 @@ export const AcompanhamentoDeLancamentos = () => {
     const dre = usuarioEhDRE()
       ? meusDados && meusDados.vinculo_atual.instituicao.uuid
       : diretoriaRegional;
-    const { mesAno: mesAnoSelecionado } = extrairFiltrosMesReferencia(
-      values.mes_ano,
-    );
+    const {
+      mesAno: mesAnoSelecionado,
+      terceirizadaMedicaoDividida: terceirizadaSelecionadaDoValor,
+    } = extrairFiltrosMesReferencia(values.mes_ano);
     const [mes, ano] = mesAnoSelecionado ? mesAnoSelecionado.split("_") : [];
+    const terceirizadaMedicaoDivididaSelecionada = values.mes_ano
+      ? terceirizadaSelecionadaDoValor
+      : terceirizadaMedicaoDividida;
 
     const lotes = values.lotes_selecionados;
     const dataInicialFormatada = data_inicial
@@ -852,6 +858,11 @@ export const AcompanhamentoDeLancamentos = () => {
       data_final: dataFinalFormatada,
       recreio_uuid: recreioNasFerias,
     };
+
+    if (terceirizadaMedicaoDivididaSelecionada) {
+      payload.terceirizada_medicao_dividida =
+        terceirizadaMedicaoDivididaSelecionada;
+    }
 
     const funcExportarRelatorio = {
       "Relatório Unificado": relatorioUnificadoMedicaoInicialPDF,

@@ -1,8 +1,5 @@
 import "@testing-library/jest-dom";
 import React from "react";
-import { Provider } from "react-redux";
-import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import {
   act,
   render,
@@ -243,33 +240,21 @@ describe("PainelPedidos", () => {
     };
   };
 
-  const createTestStore = (initialState = {}) =>
-    createStore(
-      combineReducers({
-        form: formReducer,
-      }),
-      initialState,
-    );
-
-  const renderPainelPedidos = ({ props = {}, initialState = {} } = {}) => {
-    const store = createTestStore(initialState);
-
+  const renderPainelPedidos = ({ props = {} } = {}) => {
     return render(
-      <Provider store={store}>
-        <PainelPedidos
-          visaoPorCombo={[
-            {
-              value: FiltroEnum.SEM_FILTRO,
-              label: "Sem filtro",
-            },
-            {
-              value: "outro_filtro",
-              label: "Outro filtro",
-            },
-          ]}
-          {...props}
-        />
-      </Provider>,
+      <PainelPedidos
+        visaoPorCombo={[
+          {
+            value: FiltroEnum.SEM_FILTRO,
+            label: "Sem filtro",
+          },
+          {
+            value: "outro_filtro",
+            label: "Outro filtro",
+          },
+        ]}
+        {...props}
+      />,
     );
   };
 

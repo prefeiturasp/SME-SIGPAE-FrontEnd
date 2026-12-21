@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from "react";
-import { Field } from "redux-form";
+import { Field } from "react-final-form";
 import InputText from "src/components/Shareable/Input/InputText";
 import Botao from "src/components/Shareable/Botao";
 import {
@@ -50,7 +50,7 @@ const Especificaoes = ({
       if (
         opcoesUnidadesDeMedida &&
         opcoesEmbalagens &&
-        fields.length === 0 &&
+        !fields.length &&
         ([null, undefined].includes(especificacoesIniciais) ||
           especificacoesIniciais.length === 0)
       ) {

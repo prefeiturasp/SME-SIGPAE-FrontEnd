@@ -11,7 +11,7 @@ import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { ToastContainer } from "react-toastify";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import GestaoRequisicaoEntrega from "src/components/screens/Logistica/GestaoRequisicaoEntrega";
 import { CentralDeDownloadContext } from "src/context/CentralDeDownloads";
 import { mockGetSolicitacoesDisponibilizadas } from "src/mocks/services/disponibilizacaoDeSolicitacoes.service/mockGetSolicitacoesDisponibilizadas";

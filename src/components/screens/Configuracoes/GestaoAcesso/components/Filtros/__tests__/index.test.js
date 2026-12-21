@@ -1,7 +1,7 @@
 import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import { Provider } from "react-redux";
 import Filtros from "../index.jsx";
 
@@ -30,7 +30,7 @@ describe("Filtros - GestaoAcesso", () => {
           qtdLimiteCadastro={5}
           somenteLeitura={false}
         />
-      </Provider>
+      </Provider>,
     );
 
     const inputID = screen.getByPlaceholderText("Digite o ID do Usuário");
@@ -42,7 +42,7 @@ describe("Filtros - GestaoAcesso", () => {
     expect(setFiltros).toHaveBeenCalledWith(
       expect.objectContaining({
         usuario: "5059151",
-      })
+      }),
     );
 
     const botaoLimpar = screen.getByRole("button", { name: /limpar/i });
@@ -68,7 +68,7 @@ describe("Filtros - GestaoAcesso", () => {
           qtdLimiteCadastro={5}
           somenteLeitura={false}
         />
-      </Provider>
+      </Provider>,
     );
 
     const inputNome = screen.getByPlaceholderText("Digite o Nome do Usuário");
@@ -82,7 +82,7 @@ describe("Filtros - GestaoAcesso", () => {
     expect(setFiltros).toHaveBeenCalledWith(
       expect.objectContaining({
         nome: "SONIA MARIA FERRARO GARCIA",
-      })
+      }),
     );
 
     const botaoLimpar = screen.getByRole("button", { name: /limpar/i });

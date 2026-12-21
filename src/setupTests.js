@@ -1,5 +1,6 @@
 /* eslint-env jest */
 
+import "@ant-design/v5-patch-for-react-19";
 import "@testing-library/jest-dom";
 import { configure } from "@testing-library/react";
 import { Blob } from "buffer";

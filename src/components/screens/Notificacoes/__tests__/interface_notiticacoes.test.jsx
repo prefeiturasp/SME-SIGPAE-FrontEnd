@@ -16,7 +16,7 @@ import { mockMeusDadosCODAEGA } from "src/mocks/meusDados/CODAE-GA";
 import { mockGetNotificacoes } from "src/mocks/services/notificacoes.service/mockGetNotificacoes";
 import NotificacoesPage from "src/pages/Notificacoes/NotificacoesPage";
 import mock from "src/services/_mock";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 
 const middlewares = [thunk];
 const mockStore = configureStore(middlewares);
@@ -36,11 +36,11 @@ describe("Testes da interface Notificações - Usuário CODAE", () => {
     Object.defineProperty(global, "localStorage", { value: localStorageMock });
     localStorage.setItem(
       "perfil",
-      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA
+      PERFIL.COORDENADOR_GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
     localStorage.setItem(
       "tipo_perfil",
-      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+      TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA,
     );
 
     store = mockStore({
@@ -65,7 +65,7 @@ describe("Testes da interface Notificações - Usuário CODAE", () => {
               <NotificacoesPage />
             </MeusDadosContext.Provider>
           </Provider>
-        </MemoryRouter>
+        </MemoryRouter>,
       );
     });
   });
@@ -92,7 +92,7 @@ describe("Testes da interface Notificações - Usuário CODAE", () => {
       expect(screen.queryAllByText("Aviso")).toHaveLength(2);
       expect(screen.queryAllByText("Notificação de teste")).toHaveLength(2);
       expect(
-        screen.queryAllByText("Descrição da notificação de teste")
+        screen.queryAllByText("Descrição da notificação de teste"),
       ).toHaveLength(2);
     });
   });

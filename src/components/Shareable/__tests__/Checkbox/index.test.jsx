@@ -2,12 +2,6 @@ import React from "react";
 import { render, screen, fireEvent } from "@testing-library/react";
 import { Checkbox } from "src/components/Shareable/Checkbox/index";
 
-jest.mock("redux-form", () => ({
-  Field: jest.fn((props) => (
-    <input data-testid="field-checkbox" type="checkbox" {...props} />
-  )),
-}));
-
 describe("Checkbox Component", () => {
   const mockInput = {
     name: "testCheckbox",

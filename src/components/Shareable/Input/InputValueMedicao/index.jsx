@@ -1,6 +1,5 @@
 import React from "react";
 import { Tooltip } from "antd";
-import PropTypes from "prop-types";
 import "../style.scss";
 
 const WARNING_LANCHE_EMERGENCIAL_AUTORIZADO =
@@ -8,6 +7,29 @@ const WARNING_LANCHE_EMERGENCIAL_AUTORIZADO =
 
 const LABELS_MES_ANTERIOR_POSTERIOR = ["Mês anterior", "Mês posterior"];
 
+/**
+ * @typedef {Object} InputTextProps
+ * @property {string} [className]
+ * @property {string} [classNameToNextInput]
+ * @property {string} [classNameToPrevInput]
+ * @property {boolean} [disabled]
+ * @property {boolean} [esconderAsterisco]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {string} [step]
+ * @property {string} [labelClassName]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {string} [placeholder]
+ * @property {boolean} [required]
+ * @property {string} [type]
+ * @property {number} [contador]
+ */
+
+/**
+ * @param {InputTextProps} props
+ */
 export const InputText = (props) => {
   const {
     classNameToNextInput,
@@ -564,25 +586,6 @@ export const InputText = (props) => {
       />
     </div>
   );
-};
-
-InputText.propTypes = {
-  className: PropTypes.string,
-  classNameToNextInput: PropTypes.string,
-  classNameToPrevInput: PropTypes.string,
-  disabled: PropTypes.bool,
-  esconderAsterisco: PropTypes.bool,
-  helpText: PropTypes.string,
-  input: PropTypes.object,
-  label: PropTypes.string,
-  step: PropTypes.string,
-  labelClassName: PropTypes.string,
-  meta: PropTypes.object,
-  name: PropTypes.string,
-  placeholder: PropTypes.string,
-  required: PropTypes.bool,
-  type: PropTypes.string,
-  contador: PropTypes.number,
 };
 
 export default InputText;

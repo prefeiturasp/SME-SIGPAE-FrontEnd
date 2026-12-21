@@ -1,8 +1,5 @@
 import "@testing-library/jest-dom";
 import React from "react";
-import { Provider } from "react-redux";
-import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import {
   act,
   fireEvent,
@@ -144,14 +141,11 @@ describe("PainelPedidos DRE", () => {
   };
 
   const renderPainelPedidos = () => {
-    const store = createStore(combineReducers({ form: formReducer }));
     return render(
-      <Provider store={store}>
-        <PainelPedidos
-          visaoPorCombo={[{ nome: "Escola", uuid: "escola" }]}
-          filtros={{ lote: undefined }}
-        />
-      </Provider>,
+      <PainelPedidos
+        visaoPorCombo={[{ nome: "Escola", uuid: "escola" }]}
+        filtros={{ lote: undefined }}
+      />,
     );
   };
 

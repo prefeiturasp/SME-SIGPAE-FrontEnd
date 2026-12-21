@@ -1,7 +1,6 @@
 import React, { Component } from "react";
 import HTTP_STATUS from "http-status-codes";
-import { Field, reduxForm, stopSubmit, touch } from "redux-form";
-import { connect } from "react-redux";
+import { Form, Field } from "react-final-form";
 import { Rascunhos } from "./Rascunhos";
 import CKEditorField from "src/components/Shareable/CKEditorField";
 import { Select } from "../Shareable/Select";
@@ -41,7 +40,14 @@ class SuspensaoAlimentacaoDeCEI extends Component {
 
     this.OnEditButtonClicked = this.OnEditButtonClicked.bind(this);
     this.OnDeleteButtonClicked = this.OnDeleteButtonClicked.bind(this);
+    this.submitMeta = { status: null };
   }
+
+  handleFormSubmit = (values) => {
+    const meta = this.submitMeta || { status: null };
+    this.submitMeta = { status: null };
+    return this.onSubmit({ ...values, ...meta });
+  };
 
   componentDidMount() {
     const { periodos } = this.props;
@@ -146,11 +152,11 @@ class SuspensaoAlimentacaoDeCEI extends Component {
   trataErroSolicitacao = (res, mensagemPadrao) => {
     const mensagem = this.extraiMensagemErro(res);
     if (mensagem) {
-      const form = "suspensaoAlimentacaoFormCEI";
-      this.props.dispatch(
-        stopSubmit(form, { data: "Conflito com outra solicitação" }),
-      );
-      this.props.dispatch(touch(form, "data"));
+      this.props.setErroConflitoData({
+        mensagem: "Conflito com outra solicitação",
+        valor: this.props.formValues?.data,
+      });
+      this.props.form.blur("data");
       toastError(mensagem);
     } else {
       toastError(mensagemPadrao);
@@ -206,6 +212,7 @@ class SuspensaoAlimentacaoDeCEI extends Component {
       erroData: null,
     });
 
+    this.props.setErroConflitoData(null);
     this.props.change("motivo", null);
     this.props.change("data", null);
     this.props.reset("suspensaoAlimentacaoFormCEI");
@@ -313,12 +320,7 @@ class SuspensaoAlimentacaoDeCEI extends Component {
     return (
       suspensoesDeAlimentacaoList && (
         <section className="section-main-form">
-          <form
-            onSubmit={(e) => {
-              e.preventDefault();
-            }}
-            onKeyPress={this.onKeyPress}
-          >
+          <form onSubmit={handleSubmit} onKeyPress={this.onKeyPress} noValidate>
             <CardMatriculados
               meusDados={meusDados}
               numeroAlunos={
@@ -356,16 +358,22 @@ class SuspensaoAlimentacaoDeCEI extends Component {
                   </div>
                 </section>
                 <section className="section-motivo-data">
-                  <Field
-                    component={Select}
-                    name={`motivo`}
-                    options={motivos}
-                    required
-                    validate={required}
-                    onChange={(event) => {
-                      this.ehOutroMotivo(event.target.value);
-                    }}
-                  />
+                  <Field name="motivo" validate={required}>
+                    {({ input, meta }) => (
+                      <Select
+                        input={{
+                          ...input,
+                          onChange: (event) => {
+                            input.onChange(event);
+                            this.ehOutroMotivo(event.target.value);
+                          },
+                        }}
+                        meta={meta}
+                        options={motivos}
+                        required
+                      />
+                    )}
+                  </Field>
                   <Field
                     component={InputComData}
                     name="data"
@@ -428,12 +436,9 @@ class SuspensaoAlimentacaoDeCEI extends Component {
                   />
                   <Botao
                     texto={salvarAtualizarLbl}
-                    onClick={handleSubmit((values) =>
-                      this.onSubmit({
-                        ...values,
-                        status: null,
-                      }),
-                    )}
+                    onClick={() => {
+                      this.submitMeta = { status: null };
+                    }}
                     className="ms-3"
                     type={BUTTON_TYPE.SUBMIT}
                     style={BUTTON_STYLE.GREEN_OUTLINE}
@@ -441,12 +446,9 @@ class SuspensaoAlimentacaoDeCEI extends Component {
                   <Botao
                     texto="Enviar"
                     type={BUTTON_TYPE.SUBMIT}
-                    onClick={handleSubmit((values) =>
-                      this.onSubmit({
-                        ...values,
-                        status: STATUS_INFORMA_TERCEIRIZADA,
-                      }),
-                    )}
+                    onClick={() => {
+                      this.submitMeta = { status: STATUS_INFORMA_TERCEIRIZADA };
+                    }}
                     style={BUTTON_STYLE.GREEN}
                     className="ms-3"
                   />
@@ -460,9 +462,31 @@ class SuspensaoAlimentacaoDeCEI extends Component {
   }
 }
 
-const SuspensaoAlimentacaoDeCEIForm = reduxForm({
-  form: "suspensaoAlimentacaoFormCEI",
-  enableReinitialize: true,
-})(SuspensaoAlimentacaoDeCEI);
+const SuspensaoAlimentacaoDeCEIForm = (props) => {
+  const formRef = React.useRef(null);
+  const [erroConflitoData, setErroConflitoData] = React.useState(null);
+  return (
+    <Form
+      validate={(values) =>
+        erroConflitoData && values.data === erroConflitoData.valor
+          ? { data: erroConflitoData.mensagem }
+          : {}
+      }
+      onSubmit={(values) => formRef.current?.handleFormSubmit(values)}
+      render={({ handleSubmit, form, values }) => (
+        <SuspensaoAlimentacaoDeCEI
+          ref={formRef}
+          {...props}
+          form={form}
+          change={form.change}
+          reset={() => form.reset()}
+          handleSubmit={handleSubmit}
+          formValues={values}
+          setErroConflitoData={setErroConflitoData}
+        />
+      )}
+    />
+  );
+};
 
-export default connect(null)(SuspensaoAlimentacaoDeCEIForm);
+export default SuspensaoAlimentacaoDeCEIForm;

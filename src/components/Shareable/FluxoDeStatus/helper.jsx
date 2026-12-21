@@ -127,6 +127,7 @@ export const tipoDeStatus = (status) => {
     case "CODAE autorizou a Alteração de UE":
     case "Escola alterou":
     case "CODAE manteve o produto suspenso":
+    case "Transferida automaticamente":
       return "prosseguiu";
 
     case "CODAE pediu correção":

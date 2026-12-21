@@ -1,6 +1,6 @@
 import HTTP_STATUS from "http-status-codes";
 import { Component } from "react";
-import { reduxForm } from "redux-form";
+import { Form } from "react-final-form";
 import Botao from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -321,79 +321,77 @@ class CadastroHorarioComboAlimentacao extends Component {
     const exibirSalvar = emEdicao || horarios.some((horario) => !horario.uuid);
 
     return (
-      <form
-        className="card mt-3"
-        onSubmit={this.props.handleSubmit(this.abrirConfirmacao)}
-      >
-        <article className="grid-box cadastro-horarios-novo">
-          <div className="cabecalho-periodos">
-            <header className="titulo-verde">Períodos</header>
-            <section className="acoes-periodos">
-              {exibirHistorico && (
-                <Botao
-                  texto="Histórico"
-                  disabled={salvando || this.state.carregandoHistorico}
-                  type={BUTTON_TYPE.BUTTON}
-                  style={BUTTON_STYLE.GREEN_OUTLINE}
-                  onClick={this.abrirHistorico}
+      <Form
+        onSubmit={this.abrirConfirmacao}
+        render={({ handleSubmit }) => (
+          <form className="card mt-3" onSubmit={handleSubmit}>
+            <article className="grid-box cadastro-horarios-novo">
+              <div className="cabecalho-periodos">
+                <header className="titulo-verde">Períodos</header>
+                <section className="acoes-periodos">
+                  {exibirHistorico && (
+                    <Botao
+                      texto="Histórico"
+                      disabled={salvando || this.state.carregandoHistorico}
+                      type={BUTTON_TYPE.BUTTON}
+                      style={BUTTON_STYLE.GREEN_OUTLINE}
+                      onClick={this.abrirHistorico}
+                    />
+                  )}
+                  {exibirSalvar && (
+                    <Botao
+                      texto="Salvar"
+                      disabled={
+                        salvando ||
+                        this.state.carregandoHistorico ||
+                        !this.horariosValidos()
+                      }
+                      type={BUTTON_TYPE.SUBMIT}
+                      style={BUTTON_STYLE.GREEN_OUTLINE}
+                    />
+                  )}
+                </section>
+              </div>
+              {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
+                <CartaoPeriodo
+                  key={vinculo.periodo_escolar.uuid}
+                  vinculo={vinculo}
+                  indicePeriodo={indicePeriodo}
+                  salvando={salvando}
+                  aoEditar={this.abrirConfirmacaoEdicao}
+                  aoAlterarHoraInicio={this.obterHoraInicio}
+                  aoAlterarHoraFim={this.obterHoraFim}
                 />
-              )}
-              {exibirSalvar && (
-                <Botao
-                  texto="Salvar"
-                  disabled={
-                    salvando ||
-                    this.state.carregandoHistorico ||
-                    !this.horariosValidos()
-                  }
-                  type={BUTTON_TYPE.SUBMIT}
-                  style={BUTTON_STYLE.GREEN_OUTLINE}
-                />
-              )}
-            </section>
-          </div>
-          {vinculosDeHorarios.map((vinculo, indicePeriodo) => (
-            <CartaoPeriodo
-              key={vinculo.periodo_escolar.uuid}
-              vinculo={vinculo}
-              indicePeriodo={indicePeriodo}
-              salvando={salvando}
-              aoEditar={this.abrirConfirmacaoEdicao}
-              aoAlterarHoraInicio={this.obterHoraInicio}
-              aoAlterarHoraFim={this.obterHoraFim}
+              ))}
+            </article>
+            <ModalHistoricoHorarioDeFornecimentoDeAlimentacao
+              exibir={this.state.exibirModalHistorico}
+              historico={this.state.historico}
+              aoFechar={this.fecharHistorico}
             />
-          ))}
-        </article>
-        <ModalHistoricoHorarioDeFornecimentoDeAlimentacao
-          exibir={this.state.exibirModalHistorico}
-          historico={this.state.historico}
-          aoFechar={this.fecharHistorico}
-        />
-        <ModalPadraoSimNao
-          showModal={exibirModalConfirmacao}
-          closeModal={this.fecharConfirmacao}
-          tituloModal="Salvar"
-          descricaoModal="Deseja Salvar as informações de Horário de Fornecimento de Alimentação?"
-          funcaoSim={this.enviarHorarios}
-          desabilitaSim={salvando}
-        />
-        <ModalPadraoSimNao
-          showModal={exibirModalEdicao}
-          closeModal={this.fecharConfirmacaoEdicao}
-          tituloModal="Editar Horário de Fornecimento de Alimentação"
-          descricaoModal={
-            <p className="mb-0">Deseja continuar com a edição?</p>
-          }
-          funcaoSim={this.confirmarEdicao}
-          desabilitaSim={salvando}
-        />
-      </form>
+            <ModalPadraoSimNao
+              showModal={exibirModalConfirmacao}
+              closeModal={this.fecharConfirmacao}
+              tituloModal="Salvar"
+              descricaoModal="Deseja Salvar as informações de Horário de Fornecimento de Alimentação?"
+              funcaoSim={this.enviarHorarios}
+              desabilitaSim={salvando}
+            />
+            <ModalPadraoSimNao
+              showModal={exibirModalEdicao}
+              closeModal={this.fecharConfirmacaoEdicao}
+              tituloModal="Editar Horário de Fornecimento de Alimentação"
+              descricaoModal={
+                <p className="mb-0">Deseja continuar com a edição?</p>
+              }
+              funcaoSim={this.confirmarEdicao}
+              desabilitaSim={salvando}
+            />
+          </form>
+        )}
+      />
     );
   }
 }
-
-CadastroHorarioComboAlimentacao = reduxForm({
-  form: "cadastroHorarioCombosAlimentacao",
-})(CadastroHorarioComboAlimentacao);
 
 export default CadastroHorarioComboAlimentacao;

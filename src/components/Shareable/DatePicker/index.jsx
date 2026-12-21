@@ -1,6 +1,5 @@
 import { ptBR } from "date-fns/locale/pt-BR";
 import moment from "moment";
-import PropTypes from "prop-types";
 import { Component } from "react";
 import DatePicker, { registerLocale } from "react-datepicker";
 import "react-datepicker/dist/react-datepicker.css";
@@ -21,32 +20,31 @@ registerLocale("pt-BR", ptBR);
 const isValidDate = (value) =>
   value instanceof Date && !Number.isNaN(value.getTime());
 
+/**
+ * @typedef {Object} InputComDataProps
+ * @property {Object} input
+ * @property {Function} input.onChange
+ * @property {(string | Date)} [input.value]
+ * @property {Object} [meta]
+ * @property {boolean} [meta.touched]
+ * @property {(boolean | string)} [meta.error]
+ * @property {string} [placeholder]
+ * @property {string} [label]
+ * @property {string} [dateFormat]
+ * @property {string} [dateFormatPicker]
+ * @property {string} [tooltipText]
+ * @property {boolean} [writable]
+ * @property {Date} [minDate]
+ * @property {Date} [maxDate]
+ * @property {Date} [openToDate]
+ */
+
+/**
+ * @extends {React.Component<InputComDataProps>}
+ */
 export class InputComData extends Component {
   // Thanks community :D
   // https://github.com/Hacker0x01/react-datepicker/issues/543
-
-  static propTypes = {
-    input: PropTypes.shape({
-      onChange: PropTypes.func.isRequired,
-      value: PropTypes.oneOfType([
-        PropTypes.string.isRequired,
-        PropTypes.instanceOf(Date).isRequired,
-      ]),
-    }).isRequired,
-    meta: PropTypes.shape({
-      touched: PropTypes.bool,
-      error: PropTypes.oneOfType([PropTypes.bool, PropTypes.string]),
-    }),
-    placeholder: PropTypes.string,
-    label: PropTypes.string,
-    dateFormat: PropTypes.string,
-    dateFormatPicker: PropTypes.string,
-    tooltipText: PropTypes.string,
-    writable: PropTypes.bool,
-    minDate: PropTypes.instanceOf(Date),
-    maxDate: PropTypes.instanceOf(Date),
-    openToDate: PropTypes.instanceOf(Date),
-  };
 
   static defaultProps = {
     placeholder: "",
@@ -239,7 +237,9 @@ export class InputComData extends Component {
               meta.error &&
               "invalid-field"
             }`}
-            ref={(c) => (this._calendar = c)}
+            ref={(c) => {
+              this._calendar = c;
+            }}
             onChange={this.handleChange}
             locale="pt-BR"
             name={name}

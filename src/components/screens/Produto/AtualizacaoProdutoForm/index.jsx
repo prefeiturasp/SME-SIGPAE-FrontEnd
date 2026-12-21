@@ -1,5 +1,4 @@
 import React, { Component, Fragment } from "react";
-import PropTypes from "prop-types";
 import { Select, Spin } from "antd";
 import Botao from "../../../Shareable/Botao";
 import ModalHistorico from "../../../Shareable/ModalHistorico";
@@ -16,6 +15,8 @@ import WizardFormPrimeiraPagina from "./components/WizardFormPrimeiraPagina";
 import WizardFormSegundaPagina from "./components/WizardFormSegundaPagina";
 import WizardFormTerceiraPagina from "./components/WizardFormTerceiraPagina";
 import Wizard from "src/components/Shareable/Wizard";
+import arrayMutators from "final-form-arrays";
+import { Form } from "react-final-form";
 import {
   getHomologacao,
   getMarcasProdutos,
@@ -23,8 +24,6 @@ import {
   getInformacoesGrupo,
   TerceirizadaCancelaSoliticaoCorrecao,
 } from "../../../../services/produto.service";
-import { connect } from "react-redux";
-import { destroy, getFormValues } from "redux-form";
 import MotivoEvento from "src/components/Shareable/MotivoEvento";
 import MotivoHomologacao from "../../../Shareable/MotivoHomologacao";
 import InformativoReclamacao from "src/components/Shareable/InformativoReclamacao";
@@ -32,6 +31,16 @@ import { ModalPadrao } from "src/components/Shareable/ModalPadrao";
 
 const { Option } = Select;
 
+/**
+ * @typedef {Object} AtualizacaoProdutoFormProps
+ * @property {Function} [onSubmit]
+ * @property {string} [uuid]
+ * @property {Function} dispatch
+ */
+
+/**
+ * @extends {React.Component<AtualizacaoProdutoFormProps>}
+ */
 class AtualizacaoProdutoForm extends Component {
   constructor(props) {
     super(props);
@@ -40,6 +49,7 @@ class AtualizacaoProdutoForm extends Component {
     this.passouPrimeiroStep = this.passouPrimeiroStep.bind(this);
     this.passouSegundoStep = this.passouSegundoStep.bind(this);
     this.passouTerceiroStep = this.passouTerceiroStep.bind(this);
+    this.terceiraPaginaRef = React.createRef();
     this.state = {
       arrayMarcas: [],
       arrayFabricantes: [],
@@ -152,17 +162,8 @@ class AtualizacaoProdutoForm extends Component {
   };
 
   componentDidMount() {
-    this.limparFormulario();
     this.carregarDadosIniciais();
   }
-
-  componentWillUnmount() {
-    this.limparFormulario();
-  }
-
-  limparFormulario = () => {
-    this.props.dispatch(destroy("atualizacaoProduto"));
-  };
 
   carregarDadosIniciais = async () => {
     let { produto, homologacao, informacoesNutricionais, logs } = this.state;
@@ -235,7 +236,7 @@ class AtualizacaoProdutoForm extends Component {
   };
 
   render() {
-    const { onSubmit, values } = this.props;
+    const { onSubmit } = this.props;
     const {
       page,
       wizardSteps,
@@ -253,6 +254,7 @@ class AtualizacaoProdutoForm extends Component {
       valoresterceiroForm,
       terceiroStep,
       logs,
+      uuid,
     } = this.state;
     const status = produto ? produto.homologacao.status : null;
 
@@ -350,47 +352,75 @@ class AtualizacaoProdutoForm extends Component {
                 outerParam="step"
                 nameItem="nome"
               />
-              {page === 0 && (
-                <WizardFormPrimeiraPagina
-                  onSubmit={this.nextPage}
-                  passouPrimeiroStep={this.passouPrimeiroStep}
-                  arrayMarcas={arrayMarcas}
-                  arrayFabricantes={arrayFabricantes}
-                  produto={produto}
-                  loading={loading}
-                  primeiroStep={primeiroStep}
-                  valoresPrimeiroForm={valoresPrimeiroForm}
-                  valuesForm={values}
-                  showModal={this.showModal}
-                />
-              )}
-              {page === 1 && (
-                <WizardFormSegundaPagina
-                  previousPage={this.previousPage}
-                  onSubmit={this.nextPage}
-                  valuesForm={values}
-                  produto={produto}
-                  informacoes={informacoesNutricionais}
-                  valoresSegundoForm={valoresSegundoForm}
-                  segundoStep={segundoStep}
-                  passouSegundoStep={this.passouSegundoStep}
-                  showModal={this.showModal}
-                />
-              )}
-              {page === 2 && (
-                <WizardFormTerceiraPagina
-                  previousPage={this.previousPage}
-                  onSubmit={onSubmit}
-                  valuesForm={values}
-                  produto={produto}
-                  homologacao={homologacao}
-                  valoresSegundoForm={valoresSegundoForm}
-                  valoresterceiroForm={valoresterceiroForm}
-                  terceiroStep={terceiroStep}
-                  passouTerceiroStep={this.passouTerceiroStep}
-                  showModal={this.showModal}
-                />
-              )}
+              <Form
+                key={uuid || "atualizacao-produto"}
+                mutators={{ ...arrayMutators }}
+                onSubmit={(values) => {
+                  if (page === 0 || page === 1) {
+                    this.nextPage();
+                  } else if (page === 2) {
+                    this.terceiraPaginaRef.current?.onSubmit({ ...values });
+                  }
+                }}
+                render={({
+                  handleSubmit,
+                  form,
+                  pristine,
+                  submitting,
+                  values,
+                }) => (
+                  <>
+                    {page === 0 && (
+                      <WizardFormPrimeiraPagina
+                        handleSubmit={handleSubmit}
+                        change={form.change}
+                        passouPrimeiroStep={this.passouPrimeiroStep}
+                        arrayMarcas={arrayMarcas}
+                        arrayFabricantes={arrayFabricantes}
+                        produto={produto}
+                        loading={loading}
+                        primeiroStep={primeiroStep}
+                        valoresPrimeiroForm={valoresPrimeiroForm}
+                        valuesForm={values}
+                        showModal={this.showModal}
+                      />
+                    )}
+                    {page === 1 && (
+                      <WizardFormSegundaPagina
+                        previousPage={this.previousPage}
+                        handleSubmit={handleSubmit}
+                        change={form.change}
+                        valuesForm={values}
+                        produto={produto}
+                        informacoes={informacoesNutricionais}
+                        valoresSegundoForm={valoresSegundoForm}
+                        segundoStep={segundoStep}
+                        passouSegundoStep={this.passouSegundoStep}
+                        showModal={this.showModal}
+                      />
+                    )}
+                    {page === 2 && (
+                      <WizardFormTerceiraPagina
+                        innerRef={this.terceiraPaginaRef}
+                        previousPage={this.previousPage}
+                        handleSubmit={handleSubmit}
+                        change={form.change}
+                        pristine={pristine}
+                        submitting={submitting}
+                        onSubmit={onSubmit}
+                        valuesForm={values}
+                        produto={produto}
+                        homologacao={homologacao}
+                        valoresSegundoForm={valoresSegundoForm}
+                        valoresterceiroForm={valoresterceiroForm}
+                        terceiroStep={terceiroStep}
+                        passouTerceiroStep={this.passouTerceiroStep}
+                        showModal={this.showModal}
+                      />
+                    )}
+                  </>
+                )}
+              />
             </Fragment>
           ) : !erro ? (
             <div className="carregando-conteudo">
@@ -405,14 +435,4 @@ class AtualizacaoProdutoForm extends Component {
   }
 }
 
-AtualizacaoProdutoForm.propTypes = {
-  onSubmit: PropTypes.func,
-  uuid: PropTypes.string,
-  dispatch: PropTypes.func.isRequired,
-};
-
-const mapStateToProps = (state) => ({
-  values: getFormValues("atualizacaoProduto")(state) || {},
-});
-
-export default connect(mapStateToProps)(AtualizacaoProdutoForm);
+export default AtualizacaoProdutoForm;
