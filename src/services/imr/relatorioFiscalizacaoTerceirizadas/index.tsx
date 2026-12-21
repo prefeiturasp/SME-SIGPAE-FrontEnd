@@ -11,6 +11,7 @@ import {
   ResponseInsumoInterface,
   ResponseMobiliarioInterface,
   ResponsePeriodosDeVisitaInterface,
+  RespostaMaiorFrequenciaMedicaoInterface,
   ResponseReparoEAdaptacaoInterface,
   ResponseUtensilioCozinhaInterface,
   ResponseUtensilioMesaInterface,
@@ -338,5 +339,16 @@ export const exportarPDFRelatorioNotificacao = async (uuid: string) => {
   if (response) {
     const data = { data: response.data, status: response.status };
     return data;
+  }
+};
+
+export const buscarMaiorFrequenciaMedicao = async (escolaUuid: string) => {
+  const url = `${API_URL}/imr/formulario-supervisao/maior-frequencia/`;
+  const resposta: RespostaMaiorFrequenciaMedicaoInterface = await axios
+    .get(url, { params: { escola_uuid: escolaUuid } })
+    .catch(ErrorHandlerFunction);
+  if (resposta) {
+    const dados = { data: resposta.data, status: resposta.status };
+    return dados;
   }
 };

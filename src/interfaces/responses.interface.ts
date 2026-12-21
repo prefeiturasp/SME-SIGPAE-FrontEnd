@@ -28,6 +28,7 @@ import { EditalContratoInterface } from "src/components/screens/Cadastros/Editai
 import { FichaRecebimento, ReposicaoCronograma } from "./recebimento.interface";
 import {
   EquipamentoInterface,
+  MaiorFrequenciaMedicaoInterface,
   InsumoInterface,
   MesAnoRelatorioSupervisaoInterface,
   MobiliarioInterface,
@@ -305,4 +306,9 @@ export interface ResponseExportarPDFAssincronoInterface
 
 export interface ResponseReposicaoCronograma extends ResponseInterface {
   data: { results: ReposicaoCronograma[] };
+}
+
+export interface RespostaMaiorFrequenciaMedicaoInterface {
+  data: MaiorFrequenciaMedicaoInterface;
+  status: number;
 }
