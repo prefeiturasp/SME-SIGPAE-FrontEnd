@@ -830,10 +830,14 @@ export const AcompanhamentoDeLancamentos = () => {
     const dre = usuarioEhDRE()
       ? meusDados && meusDados.vinculo_atual.instituicao.uuid
       : diretoriaRegional;
-    const { mesAno: mesAnoSelecionado } = extrairFiltrosMesReferencia(
-      values.mes_ano,
-    );
+    const {
+      mesAno: mesAnoSelecionado,
+      terceirizadaMedicaoDividida: terceirizadaSelecionadaDoValor,
+    } = extrairFiltrosMesReferencia(values.mes_ano);
     const [mes, ano] = mesAnoSelecionado ? mesAnoSelecionado.split("_") : [];
+    const terceirizadaMedicaoDivididaSelecionada = values.mes_ano
+      ? terceirizadaSelecionadaDoValor
+      : terceirizadaMedicaoDividida;
 
     const lotes = values.lotes_selecionados;
     const dataInicialFormatada = data_inicial
@@ -854,6 +858,11 @@ export const AcompanhamentoDeLancamentos = () => {
       data_final: dataFinalFormatada,
       recreio_uuid: recreioNasFerias,
     };
+
+    if (terceirizadaMedicaoDivididaSelecionada) {
+      payload.terceirizada_medicao_dividida =
+        terceirizadaMedicaoDivididaSelecionada;
+    }
 
     const funcExportarRelatorio = {
       "Relatório Unificado": relatorioUnificadoMedicaoInicialPDF,
