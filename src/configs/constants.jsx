@@ -340,6 +340,7 @@ export const ASSINADO_CODAE = "assinado-codae";
 export const RECEBIMENTO = "recebimento";
 export const POS_RECEBIMENTO = "pos-recebimento";
 export const MEMORANDO_OCORRENCIAS = "memorando-ocorrencias";
+export const ANALISE_MEMORANDO_OCORRENCIAS = "analise-memorando-ocorrencias";
 export const REGISTRAR_MEMORANDO_OCORRENCIA = "registrar-memorando-ocorrencia";
 export const TERMO_RECEBIMENTO_PROVISORIO = "termo-recebimento-provisorio";
 export const CADASTRO_TERMO_RECEBIMENTO_PROVISORIO =

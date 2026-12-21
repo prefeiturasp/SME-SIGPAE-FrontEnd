@@ -1276,6 +1276,16 @@ export const exibirMemorandoOcorrencias = () => {
   return !["production"].includes(ENVIRONMENT) && usuarioEhEscola();
 };
 
+export const exibirAnaliseMemorandoOcorrencias = () => {
+  const perfil = localStorage.getItem("perfil");
+  return (
+    !["production"].includes(ENVIRONMENT) &&
+    [PERFIL.DILOG_QUALIDADE, PERFIL.COORDENADOR_CODAE_DILOG_LOGISTICA].includes(
+      perfil,
+    )
+  );
+};
+
 export const exibirRelatorioAlimentacoesServidas = () => {
   return (
     !["production"].includes(ENVIRONMENT) &&

@@ -1,4 +1,5 @@
-import React, { useMemo } from "react";
+import React, { useEffect, useMemo, useState } from "react";
+import HTTP_STATUS from "http-status-codes";
 import moment from "moment";
 import { Field } from "react-final-form";
 import { useNavigate } from "react-router-dom";
@@ -12,11 +13,15 @@ import CollapseFiltros from "src/components/Shareable/CollapseFiltros";
 import { InputComData } from "src/components/Shareable/DatePicker";
 import MultiSelect from "src/components/Shareable/FinalForm/MultiSelect";
 import { InputText } from "src/components/Shareable/Input/InputText";
+import Select from "src/components/Shareable/Select";
+import { toastError } from "src/components/Shareable/Toast/dialogs";
 import {
   MEMORANDO_OCORRENCIAS,
   POS_RECEBIMENTO,
   REGISTRAR_MEMORANDO_OCORRENCIA,
 } from "src/configs/constants";
+import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
+import { getEscolasParaFiltros } from "src/services/escola.service";
 
 import "./styles.scss";
 
@@ -54,6 +59,29 @@ export const obterTiposPermitidosPorCategorias = (
   return permitidos;
 };
 
+const CAMPOS_OPCIONAIS = [
+  "categoria",
+  "produto",
+  "tipo_ocorrencia",
+  "status",
+  "data_inicial",
+  "data_final",
+];
+
+const limparCamposOpcionais = (form) => {
+  CAMPOS_OPCIONAIS.forEach((campo) => form.change(campo, undefined));
+};
+
+const validarObrigatorio = (valor) => {
+  if (valor === undefined || valor === null || valor === "") {
+    return "Campo obrigatório";
+  }
+  if (Array.isArray(valor) && valor.flat().filter(Boolean).length === 0) {
+    return "Campo obrigatório";
+  }
+  return undefined;
+};
+
 export const parsearDataFiltro = (valor) => {
   if (!valor) {
     return null;
@@ -64,6 +92,15 @@ export const parsearDataFiltro = (valor) => {
 
 export const normalizarFiltrosSubmetidos = (values = {}) => {
   const filtros = {};
+
+  if (values.dre) {
+    filtros.dre = values.dre;
+  }
+
+  const unidades = normalizarListaSelecionada(values.unidades_educacionais);
+  if (unidades.length > 0) {
+    filtros.unidades_educacionais = unidades;
+  }
 
   const categoria = normalizarListaSelecionada(values.categoria);
   if (categoria.length > 0) {
@@ -96,8 +133,56 @@ export const normalizarFiltrosSubmetidos = (values = {}) => {
   return filtros;
 };
 
-const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
+const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar, modo }) => {
   const navigate = useNavigate();
+  const ehAnalise = modo === "analise";
+
+  const [diretoriasRegionais, setDiretoriasRegionais] = useState([]);
+  const [unidadesEducacionais, setUnidadesEducacionais] = useState([]);
+  const [carregandoUEs, setCarregandoUEs] = useState(false);
+
+  useEffect(() => {
+    if (!ehAnalise) return undefined;
+    let ativo = true;
+    (async () => {
+      const resp = await getDiretoriaregionalSimplissima();
+      if (!ativo) return;
+      if (resp?.status === HTTP_STATUS.OK) {
+        const ordenadas = [...resp.data.results].sort((a, b) =>
+          a.nome.localeCompare(b.nome, "pt-BR"),
+        );
+        setDiretoriasRegionais(ordenadas);
+      } else {
+        toastError(
+          "Não foi possível carregar as Diretorias Regionais de Educação.",
+        );
+      }
+    })();
+    return () => {
+      ativo = false;
+    };
+  }, [ehAnalise]);
+
+  const carregarUEsPorDre = async (dreUuid) => {
+    setUnidadesEducacionais([]);
+    if (!dreUuid) return;
+    setCarregandoUEs(true);
+    const response = await getEscolasParaFiltros({
+      diretoria_regional__uuid: dreUuid,
+    });
+    const results =
+      response?.status === HTTP_STATUS.OK && Array.isArray(response.data)
+        ? response.data
+        : [];
+    const ordenadas = [...results]
+      .sort((a, b) => a.nome.localeCompare(b.nome, "pt-BR"))
+      .map((ue) => ({
+        value: ue.uuid,
+        label: ue.codigo_eol ? `${ue.codigo_eol} - ${ue.nome}` : ue.nome,
+      }));
+    setUnidadesEducacionais(ordenadas);
+    setCarregandoUEs(false);
+  };
 
   const opcoesCategoria = useMemo(
     () => mapearOpcoesMultiSelect(opcoesMemorando.categorias),
@@ -121,7 +206,9 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
   return (
     <div className="filtros-memorando-ocorrencias">
       <CollapseFiltros
-        titulo="Filtrar Ocorrências"
+        titulo={
+          ehAnalise ? "Filtrar Memorando de Ocorrências" : "Filtrar Ocorrências"
+        }
         onSubmit={onSubmit}
         onClear={onLimpar}
       >
@@ -153,8 +240,68 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
             }
           };
 
+          const uesSelecionadas = normalizarListaSelecionada(
+            values.unidades_educacionais,
+          );
+          const demaisFiltrosHabilitados =
+            !ehAnalise || (Boolean(values.dre) && uesSelecionadas.length > 0);
+
           return (
             <>
+              {ehAnalise && (
+                <div className="row">
+                  <div className="col-6 mt-2">
+                    <Field
+                      component={Select}
+                      name="dre"
+                      label="Filtrar por DRE"
+                      placeholder="Selecione uma DRE"
+                      naoDesabilitarPrimeiraOpcao
+                      required
+                      validate={validarObrigatorio}
+                      usarDirty
+                      options={[
+                        { nome: "Selecione uma DRE", uuid: "" },
+                        ...diretoriasRegionais,
+                      ]}
+                      onChangeEffect={(e) => {
+                        const novaDre = e.target.value;
+                        form.change("unidades_educacionais", undefined);
+                        form.resetFieldState("unidades_educacionais");
+                        limparCamposOpcionais(form);
+                        carregarUEsPorDre(novaDre);
+                      }}
+                    />
+                  </div>
+
+                  <div className="col-6 mt-2">
+                    <Field
+                      component={MultiSelect}
+                      options={unidadesEducacionais}
+                      label="Filtrar por UE"
+                      name="unidades_educacionais"
+                      nomeDoItemNoPlural="Unidades Educacionais"
+                      pluralFeminino
+                      placeholder={
+                        carregandoUEs
+                          ? "Carregando Unidades..."
+                          : "Selecione as Unidades"
+                      }
+                      required
+                      validate={validarObrigatorio}
+                      disabled={!values.dre || carregandoUEs}
+                      onChangeEffect={(selecionadas) => {
+                        const total =
+                          normalizarListaSelecionada(selecionadas).length;
+                        if (total === 0) {
+                          limparCamposOpcionais(form);
+                        }
+                      }}
+                    />
+                  </div>
+                </div>
+              )}
+
               <div className="row">
                 <div className="col-6 mt-2">
                   <Field
@@ -167,6 +314,7 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     pluralFeminino
                     placeholder="Selecione uma Categoria"
                     onChangeEffect={handleAlterarCategoria}
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
 
@@ -178,6 +326,7 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     dataTestId="filtro-produto"
                     placeholder="Digite aqui o Nome do Produto"
                     className="input-busca-memorando"
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
               </div>
@@ -192,6 +341,7 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     name="tipo_ocorrencia"
                     nomeDoItemNoPlural="Tipos de Ocorrência"
                     placeholder="Selecione um Tipo de Ocorrência"
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
 
@@ -204,6 +354,7 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     name="status"
                     nomeDoItemNoPlural="Status"
                     placeholder="Selecione os Status"
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
               </div>
@@ -217,7 +368,11 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     className="data-field-memorando"
                     placeholder="De"
                     minDate={null}
-                    maxDate={parsearDataFiltro(values.data_final)}
+                    maxDate={
+                      parsearDataFiltro(values.data_final) ||
+                      (ehAnalise ? new Date() : null)
+                    }
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
 
@@ -230,7 +385,8 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
                     popperPlacement="bottom-end"
                     placeholder="Até"
                     minDate={parsearDataFiltro(values.data_inicial)}
-                    maxDate={null}
+                    maxDate={ehAnalise ? new Date() : null}
+                    disabled={!demaisFiltrosHabilitados}
                   />
                 </div>
               </div>
@@ -239,19 +395,21 @@ const Filtros = ({ opcoesMemorando, onFiltrar, onLimpar }) => {
         }}
       </CollapseFiltros>
 
-      <div className="pt-4 pb-3 d-flex justify-content-start">
-        <Botao
-          texto="Registrar Ocorrência"
-          type={BUTTON_TYPE.BUTTON}
-          style={BUTTON_STYLE.GREEN}
-          dataTestId="registrar-ocorrencia"
-          onClick={() =>
-            navigate(
-              `/${POS_RECEBIMENTO}/${MEMORANDO_OCORRENCIAS}/${REGISTRAR_MEMORANDO_OCORRENCIA}`,
-            )
-          }
-        />
-      </div>
+      {!ehAnalise && (
+        <div className="pt-4 pb-3 d-flex justify-content-start">
+          <Botao
+            texto="Registrar Ocorrência"
+            type={BUTTON_TYPE.BUTTON}
+            style={BUTTON_STYLE.GREEN}
+            dataTestId="registrar-ocorrencia"
+            onClick={() =>
+              navigate(
+                `/${POS_RECEBIMENTO}/${MEMORANDO_OCORRENCIAS}/${REGISTRAR_MEMORANDO_OCORRENCIA}`,
+              )
+            }
+          />
+        </div>
+      )}
     </div>
   );
 };

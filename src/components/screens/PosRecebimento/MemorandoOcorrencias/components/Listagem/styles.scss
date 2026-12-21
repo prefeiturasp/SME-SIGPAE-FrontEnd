@@ -100,4 +100,21 @@
       font-size: 14px;
     }
   }
+
+  &.modo-analise {
+    article {
+      .grid-table {
+        min-width: 900px;
+        grid-template-columns:
+          minmax(96px, 1fr)
+          minmax(120px, 1.4fr)
+          minmax(140px, 1.6fr)
+          minmax(120px, 1.4fr)
+          minmax(140px, 1.8fr)
+          minmax(140px, 1.6fr)
+          minmax(108px, 1.2fr)
+          minmax(68px, 0.7fr);
+      }
+    }
+  }
 }
