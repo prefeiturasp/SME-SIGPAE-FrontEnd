@@ -2,6 +2,7 @@ import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AutoCompleteField from "src/components/Shareable/AutoCompleteField";
 import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
+import { InputText } from "src/components/Shareable/Input/InputText";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
   getEscolaSimples,
@@ -78,7 +79,7 @@ jest.mock("src/components/Shareable/DatePicker", () => ({
 }));
 
 jest.mock("src/components/Shareable/Input/InputText", () => ({
-  InputText: () => null,
+  InputText: jest.fn(() => null),
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
@@ -107,7 +108,13 @@ jest.mock("src/components/Shareable/Toast/dialogs", () => ({
 }));
 
 jest.mock("src/helpers/utilities", () => ({
-  composeValidators: jest.fn(() => jest.fn()),
+  composeValidators:
+    (...validadores) =>
+    (valor, ...args) =>
+      validadores.reduce(
+        (erro, validar) => erro || validar(valor, ...args),
+        undefined,
+      ),
   converterDDMMYYYYparaYYYYMMDD: jest.fn(() => "2026-08-20"),
 }));
 
@@ -230,6 +237,32 @@ describe("Cabecalho", () => {
     expect(
       await screen.findByTestId("botao-buscar-frequencia"),
     ).toHaveAttribute("aria-label", "Buscar Frequência");
+  });
+
+  it("valida a frequência em relação ao total de matriculados", async () => {
+    renderizarComponente({
+      values: { total_matriculados_por_data: 300 },
+    });
+
+    await waitFor(() => {
+      expect(InputText).toHaveBeenCalled();
+    });
+
+    const campo = InputText.mock.calls
+      .map(([propriedades]) => propriedades)
+      .find(
+        (propriedades) => propriedades.name === "maior_frequencia_no_periodo",
+      );
+
+    expect(
+      campo.validate(176, { total_matriculados_por_data: 300 }),
+    ).toBeUndefined();
+    expect(
+      campo.validate(300, { total_matriculados_por_data: 300 }),
+    ).toBeUndefined();
+    expect(campo.validate(301, { total_matriculados_por_data: 300 })).toBe(
+      "Não pode ser maior que o Nº de matriculados",
+    );
   });
 
   describe("busca da frequência", () => {
