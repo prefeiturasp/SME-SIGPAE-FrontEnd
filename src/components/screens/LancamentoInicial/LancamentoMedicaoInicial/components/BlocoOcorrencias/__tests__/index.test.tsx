@@ -60,13 +60,31 @@ const escolaSimples = {
   },
 } as any;
 
+const BlocoComModo = (props: React.ComponentProps<typeof BlocoOcorrencias>) => {
+  const [modoOcorrencias, setModoOcorrencias] = useState<"anexos" | "registro">(
+    "anexos",
+  );
+
+  return (
+    <BlocoOcorrencias
+      {...props}
+      modoOcorrencias={modoOcorrencias}
+      setModoOcorrencias={setModoOcorrencias}
+    />
+  );
+};
+
+const selecionarRegistro = () => {
+  fireEvent.click(screen.getByRole("radio", { name: "Registro" }));
+};
+
 const renderizar = (comOcorrencias: string) => {
   const setComOcorrencias = jest.fn();
   const setErrosAoSalvar = jest.fn();
 
   render(
     <MemoryRouter>
-      <BlocoOcorrencias
+      <BlocoComModo
         comOcorrencias={comOcorrencias}
         setComOcorrencias={setComOcorrencias}
         errosAoSalvar={[]}
@@ -104,37 +122,40 @@ describe("BlocoOcorrencias", () => {
     excluirOcorrenciasMock.mockResolvedValue({ status: 204 });
   });
 
-  describe("botões em homologação", () => {
-    it("mostra os dois botões habilitados com ocorrências", async () => {
+  describe("modos em homologação", () => {
+    it("mostra apenas o botão do modo selecionado", async () => {
       renderizar("true");
 
-      await waitFor(() => {
-        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
-      });
-
-      expect(
-        screen.getByRole("button", { name: "Registrar Ocorrências" }),
-      ).toBeEnabled();
+      expect(screen.getByRole("radio", { name: "Anexos" })).toBeChecked();
       expect(
         screen.getByRole("button", { name: "Anexar arquivos" }),
       ).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Registrar Ocorrências" }),
+      ).not.toBeInTheDocument();
+
+      selecionarRegistro();
+
+      expect(
+        await screen.findByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeEnabled();
+      expect(
+        screen.queryByRole("button", { name: "Anexar arquivos" }),
+      ).not.toBeInTheDocument();
     });
 
     it.each([
       ["sem avaliação", ""],
       ["com serviço sem ocorrências", "false"],
-    ])("mantém os dois botões desabilitados %s", async (_, avaliacao) => {
+    ])("desabilita as ações %s", async (_, avaliacao) => {
       renderizar(avaliacao);
 
-      await waitFor(() => {
-        expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
-      });
-
-      expect(
-        screen.getByRole("button", { name: "Registrar Ocorrências" }),
-      ).toBeDisabled();
       expect(
         screen.getByRole("button", { name: "Anexar arquivos" }),
+      ).toBeDisabled();
+      selecionarRegistro();
+      expect(
+        await screen.findByRole("button", { name: "Registrar Ocorrências" }),
       ).toBeDisabled();
     });
   });
@@ -341,8 +362,8 @@ describe("BlocoOcorrencias", () => {
         }),
       ).toBeDisabled();
       expect(
-        screen.getByRole("button", { name: "Registrar Ocorrências" }),
-      ).toBeDisabled();
+        screen.queryByRole("button", { name: "Registrar Ocorrências" }),
+      ).not.toBeInTheDocument();
       expect(
         screen.getByRole("button", { name: "Anexar arquivos" }),
       ).toBeDisabled();
@@ -610,6 +631,7 @@ describe("BlocoOcorrencias", () => {
 
   it("mostra Registrar Ocorrências quando não há registros", async () => {
     renderizar("true");
+    selecionarRegistro();
 
     await waitFor(() => {
       expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(1);
@@ -637,6 +659,7 @@ describe("BlocoOcorrencias", () => {
       data: { count: 1 },
     });
     renderizar("true");
+    selecionarRegistro();
 
     const botao = await screen.findByRole("button", {
       name: "Visualizar/ Registrar Ocorrências",
@@ -673,6 +696,7 @@ describe("BlocoOcorrencias", () => {
       arquivos: [],
       setArquivos: jest.fn(),
       statusSolicitacao: "MEDICAO_EM_ABERTO_PARA_PREENCHIMENTO_UE",
+      modoOcorrencias: "registro" as const,
     };
     const { rerender } = render(
       <MemoryRouter>
@@ -699,9 +723,11 @@ describe("BlocoOcorrencias", () => {
       </MemoryRouter>,
     );
 
-    expect(
-      await screen.findByRole("button", { name: "Registrar Ocorrências" }),
-    ).toBeEnabled();
+    await waitFor(() => {
+      expect(
+        screen.getByRole("button", { name: "Registrar Ocorrências" }),
+      ).toBeEnabled();
+    });
     expect(buscarOcorrenciasDiretorMock).toHaveBeenCalledTimes(2);
     expect(buscarOcorrenciasDiretorMock).toHaveBeenNthCalledWith(1, {
       solicitacao_medicao_inicial: primeiraMedicao,
@@ -790,6 +816,7 @@ describe("BlocoOcorrencias", () => {
       render(
         <MemoryRouter>
           <BlocoOcorrencias
+            modoOcorrencias="registro"
             comOcorrencias="true"
             setComOcorrencias={jest.fn()}
             errosAoSalvar={[]}
