@@ -4,6 +4,7 @@ import AutoCompleteField from "src/components/Shareable/AutoCompleteField";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
+  getEscolaSimples,
   getEscolasTercTotal,
   getQuantidadeAlunosMatriculadosPorData,
 } from "src/services/escola.service";
@@ -80,13 +81,13 @@ jest.mock("src/components/Shareable/Input/InputText", () => ({
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
-  Botao: ({ onClick }) => (
+  Botao: ({ onClick, texto }) => (
     <button
-      aria-label="Exportar relatório em PDF"
+      aria-label={texto || "Exportar relatório em PDF"}
       onClick={onClick}
       type="button"
     >
-      Exportar PDF
+      {texto}
     </button>
   ),
 }));
@@ -111,6 +112,7 @@ jest.mock("src/services/diretoriaRegional.service", () => ({
 }));
 
 jest.mock("src/services/escola.service", () => ({
+  getEscolaSimples: jest.fn(),
   getEscolasTercTotal: jest.fn(),
   getQuantidadeAlunosMatriculadosPorData: jest.fn(),
 }));
@@ -201,6 +203,14 @@ describe("Cabecalho", () => {
       status: 200,
     });
     getEscolasTercTotal.mockResolvedValue({ data: [escola], status: 200 });
+    getEscolaSimples.mockResolvedValue({
+      data: {
+        ...escola,
+        quantidade_alunos: 300,
+        tipo_unidade: { iniciais: "EMEF" },
+      },
+      status: 200,
+    });
     getQuantidadeAlunosMatriculadosPorData.mockResolvedValue({
       data: 300,
       status: 200,
