@@ -105,6 +105,9 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   const navigate: NavigateFunction = useNavigate();
   const [showModalAlterarAvaliacao, setShowModalAlterarAvaliacao] =
     useState(false);
+  const [modoPendente, setModoPendente] = useState<ModoOcorrencias | null>(
+    null,
+  );
   const [excluindoOcorrencias, setExcluindoOcorrencias] = useState(false);
 
   const removerErroDeOcorrencias = () => {
@@ -115,6 +118,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
 
   const aplicarServicoSemOcorrencias = () => {
     setComOcorrencias("false");
+    setArquivos([]);
     removerErroDeOcorrencias();
   };
 
@@ -161,23 +165,62 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
       return;
     }
 
-    setExcluindoOcorrencias(true);
-    const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
-      solicitacaoMedicaoInicialUuid,
-    );
-    setExcluindoOcorrencias(false);
-
-    if (resposta?.status !== HTTP_STATUS.NO_CONTENT) {
-      toastError(
-        "Não foi possível excluir as ocorrências. Tente novamente mais tarde.",
+    if (modoPendente === "registro") {
+      setArquivos([]);
+    } else {
+      setExcluindoOcorrencias(true);
+      const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
+        solicitacaoMedicaoInicialUuid,
       );
-      return;
+      setExcluindoOcorrencias(false);
+
+      if (resposta?.status !== HTTP_STATUS.NO_CONTENT) {
+        toastError(
+          "Não foi possível excluir as ocorrências. Tente novamente mais tarde.",
+        );
+        return;
+      }
+
+      setTemOcorrenciasRegistradas(false);
+      toastSuccess("Ocorrências excluídas com sucesso!");
     }
 
     setShowModalAlterarAvaliacao(false);
-    aplicarServicoSemOcorrencias();
-    toastSuccess("Ocorrências excluídas com sucesso!");
-    setTemOcorrenciasRegistradas(false);
+    if (modoPendente) {
+      setModoOcorrencias?.(modoPendente);
+      removerErroDeOcorrencias();
+      setModoPendente(null);
+    } else {
+      aplicarServicoSemOcorrencias();
+    }
+  };
+
+  const alterarModo = async (modo: ModoOcorrencias) => {
+    if (modo === modoOcorrencias) return;
+
+    if (modo === "registro" && arquivos.length > 0) {
+      setModoPendente(modo);
+      setShowModalAlterarAvaliacao(true);
+      return;
+    }
+
+    if (modo === "anexos") {
+      const possuiOcorrencias = await possuiOcorrenciasRegistradas();
+      if (possuiOcorrencias === null) {
+        toastError(
+          "Não foi possível verificar as ocorrências registradas. Tente novamente.",
+        );
+        return;
+      }
+      if (possuiOcorrencias) {
+        setModoPendente(modo);
+        setShowModalAlterarAvaliacao(true);
+        return;
+      }
+    }
+
+    setModoOcorrencias?.(modo);
+    removerErroDeOcorrencias();
   };
 
   useEffect(() => {
@@ -261,10 +304,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             aria-label="Modo de ocorrências"
             size="sm"
             value={modoOcorrencias}
-            onChange={(modo: ModoOcorrencias) => {
-              setModoOcorrencias?.(modo);
-              removerErroDeOcorrencias();
-            }}
+            onChange={alterarModo}
           >
             <ToggleButton
               id="modo-anexos"
@@ -404,19 +444,30 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
       </div>
       <ModalPadraoSimNao
         showModal={showModalAlterarAvaliacao}
-        closeModal={() => setShowModalAlterarAvaliacao(false)}
+        closeModal={() => {
+          setShowModalAlterarAvaliacao(false);
+          setModoPendente(null);
+        }}
         tituloModal="Alterar Avaliação do Serviço"
         descricaoModal={
-          <div>
+          modoPendente ? (
             <p>
-              Deseja alterar a avaliação do serviço para &apos;Serviço prestado
-              sem ocorrências&apos;?
+              {modoPendente === "registro"
+                ? "Deseja remover os arquivos selecionados e mudar para Registro?"
+                : "Deseja excluir as ocorrências registradas e mudar para Anexos?"}
             </p>
-            <p>
-              Ao confirmar esta alteração, todas as ocorrências registradas para
-              este período de medição serão excluídas permanentemente.
-            </p>
-          </div>
+          ) : (
+            <div>
+              <p>
+                Deseja alterar a avaliação do serviço para &apos;Serviço
+                prestado sem ocorrências&apos;?
+              </p>
+              <p>
+                Ao confirmar esta alteração, todas as ocorrências registradas
+                para este período de medição serão excluídas permanentemente.
+              </p>
+            </div>
+          )
         }
         funcaoSim={confirmarAlteracaoAvaliacao}
         desabilitaSim={excluindoOcorrencias || !permiteEditar}
