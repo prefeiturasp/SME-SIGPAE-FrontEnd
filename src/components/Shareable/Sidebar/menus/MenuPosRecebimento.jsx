@@ -49,7 +49,7 @@ const MenuPosRecebimento = () => {
               to={`/${POS_RECEBIMENTO}/${ANALISE_MEMORANDO_OCORRENCIAS}`}
               dataTestId="analise-memorando-ocorrencias"
             >
-              Análise de Memorando de Ocorrências
+              Memorando de Ocorrências
             </LeafItem>
           )}
         </>
