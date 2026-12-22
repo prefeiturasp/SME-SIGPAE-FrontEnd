@@ -22,6 +22,18 @@ jest.mock("antd", () => ({
 
 jest.mock("react-final-form", () => ({
   Field: ({ component: Componente, ...props }) => {
+    const [valor, setValor] = require("react").useState("");
+    if (props.name === "maior_frequencia_no_periodo") {
+      return (
+        <Componente
+          {...props}
+          input={{
+            value: valor,
+            onChange: (evento) => setValor(evento.target.value),
+          }}
+        />
+      );
+    }
     if (Componente === "input") {
       const propriedadesCampo = { ...props };
       delete propriedadesCampo.validate;
@@ -79,7 +91,17 @@ jest.mock("src/components/Shareable/DatePicker", () => ({
 }));
 
 jest.mock("src/components/Shareable/Input/InputText", () => ({
-  InputText: jest.fn(() => null),
+  InputText: jest.fn((propriedades) =>
+    propriedades.name === "maior_frequencia_no_periodo" ? (
+      <input
+        aria-label={propriedades.label}
+        type="number"
+        disabled={propriedades.disabled}
+        value={propriedades.input?.value || ""}
+        onChange={propriedades.input?.onChange}
+      />
+    ) : null,
+  ),
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
@@ -266,6 +288,23 @@ describe("Cabecalho", () => {
   });
 
   describe("busca da frequência", () => {
+    it("permite editar manualmente a frequência", async () => {
+      renderizarComponente({
+        values: {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+          total_matriculados_por_data: 300,
+        },
+      });
+
+      const campo = await screen.findByRole("spinbutton", {
+        name: "Maior Nº de Frequentes no Período",
+      });
+      expect(campo).toBeEnabled();
+      fireEvent.change(campo, { target: { value: "150" } });
+      expect(campo).toHaveValue(150);
+    });
+
     it("limpa a frequência ao alterar a escola", async () => {
       const { form } = renderizarComponente();
       fireEvent.change(
