@@ -9,6 +9,7 @@ import {
   getQuantidadeAlunosMatriculadosPorData,
 } from "src/services/escola.service";
 import {
+  buscarMaiorFrequenciaMedicao,
   exportarPDFRelatorioFiscalizacao,
   getPeriodosVisita,
 } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
@@ -120,6 +121,7 @@ jest.mock("src/services/escola.service", () => ({
 }));
 
 jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
+  buscarMaiorFrequenciaMedicao: jest.fn(),
   exportarPDFRelatorioFiscalizacao: jest.fn(),
   getPeriodosVisita: jest.fn(),
 }));
@@ -153,9 +155,9 @@ const escolaFormatada = {
   value: "123456 - EMEF Teste",
 };
 
-const criarFormulario = (initialValues) => ({
+const criarFormulario = (initialValues, values) => ({
   change: jest.fn(),
-  getState: jest.fn(() => ({ initialValues })),
+  getState: jest.fn(() => ({ initialValues, values })),
 });
 
 const renderizarComponente = ({
@@ -229,6 +231,73 @@ describe("Cabecalho", () => {
     ).toHaveAttribute("aria-label", "Buscar Frequência");
   });
 
+  describe("busca da frequência", () => {
+    it("consulta a escola selecionada e preenche a maior frequência", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      const form = criarFormulario(undefined, values);
+      buscarMaiorFrequenciaMedicao.mockResolvedValue({
+        status: 200,
+        data: { maior_frequencia_no_periodo: 176 },
+      });
+      renderizarComponente({ form, values });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        ),
+      );
+      expect(buscarMaiorFrequenciaMedicao).toHaveBeenCalledWith(UUID_ESCOLA);
+    });
+
+    it("atualiza a frequência ao buscar novamente", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      const form = criarFormulario(undefined, values);
+      buscarMaiorFrequenciaMedicao
+        .mockResolvedValueOnce({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 176 },
+        })
+        .mockResolvedValueOnce({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 190 },
+        });
+      renderizarComponente({ form, values });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          190,
+        ),
+      );
+    });
+  });
+
   describe("habilitação da busca de frequência", () => {
     it("habilita a busca após selecionar escola e período de visita", async () => {
       renderizarComponente({
@@ -246,8 +315,9 @@ describe("Cabecalho", () => {
     ])("desabilita a busca %s", async (_, values, escolaSelecionada) => {
       renderizarComponente({ values, escolaSelecionada });
 
-      await screen.findByTestId("botao-buscar-frequencia");
-      expect(screen.getByTestId("botao-buscar-frequencia")).toBeDisabled();
+      expect(
+        await screen.findByTestId("botao-buscar-frequencia"),
+      ).toBeDisabled();
     });
 
     it.each([
@@ -272,7 +342,9 @@ describe("Cabecalho", () => {
       await waitFor(() =>
         expect(getEscolaSimples).toHaveBeenCalledWith(UUID_ESCOLA),
       );
-      expect(screen.getByTestId("botao-buscar-frequencia")).toBeDisabled();
+      expect(
+        await screen.findByTestId("botao-buscar-frequencia"),
+      ).toBeDisabled();
     });
   });
 
