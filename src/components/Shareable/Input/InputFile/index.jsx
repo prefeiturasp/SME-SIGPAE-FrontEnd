@@ -101,6 +101,8 @@ const validarArquivoGenerico = (
  * @property {number} [quantidadeMaximaArquivos]
  * @property {boolean} [permiteExcluir]
  * @property {Function} [onAbrirArquivo]
+ * @property {string} [iconeRemover]
+ * @property {boolean} [multiple]
  * @property {boolean} [disabled]
  * @property {boolean} [esconderAsterisco]
  * @property {string} [helpText]
@@ -156,9 +158,13 @@ const InputFile = forwardRef((props, ref) => {
   };
 
   const onInputChange = async (event) => {
-    let valido = true;
     const lista_extensoes = obterListaExtensoes(props.accept);
-    const QUANTIDADE_ARQUIVOS = event.target.files.length;
+    const arquivosSelecionados = Array.from(event.target.files || []);
+    const QUANTIDADE_ARQUIVOS = arquivosSelecionados.length;
+
+    if (!QUANTIDADE_ARQUIVOS) {
+      return;
+    }
 
     const quantidadeAtual = props.concatenarNovosArquivos ? files.length : 0;
     const quantidadeTotal = quantidadeAtual + QUANTIDADE_ARQUIVOS;
@@ -181,25 +187,39 @@ const InputFile = forwardRef((props, ref) => {
         file.base64.includes("application/vnd.ms-excel"),
     );
 
-    Array.from(event.target.files).forEach((file) => {
-      const nameParts = file.name.split(".");
-      const extensao = nameParts[nameParts.length - 1].toLowerCase();
-
-      const arquivoValido = props.ehPlanilhaMedicaoInicial
-        ? validarArquivoPlanilhaMedicao(file, extensao, hasPDF, hasXLS)
-        : validarArquivoGenerico(
-            file,
-            extensao,
-            lista_extensoes,
-            props.limiteTamanho,
-          );
-      if (!arquivoValido) {
-        valido = false;
+    let arquivosParaLer = [];
+    if (props.ehPlanilhaMedicaoInicial) {
+      let valido = true;
+      arquivosSelecionados.forEach((file) => {
+        const nameParts = file.name.split(".");
+        const extensao = nameParts[nameParts.length - 1].toLowerCase();
+        if (!validarArquivoPlanilhaMedicao(file, extensao, hasPDF, hasXLS)) {
+          valido = false;
+        }
+      });
+      if (valido) {
+        arquivosParaLer = arquivosSelecionados;
       }
-    });
-    if (valido) {
+    } else {
+      arquivosParaLer = arquivosSelecionados.filter((file) => {
+        const nameParts = file.name.split(".");
+        const extensao = nameParts[nameParts.length - 1].toLowerCase();
+        return validarArquivoGenerico(
+          file,
+          extensao,
+          lista_extensoes,
+          props.limiteTamanho,
+        );
+      });
+    }
+
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+
+    if (arquivosParaLer.length > 0) {
       let localFiles = [];
-      Array.from(event.target.files).forEach((file) => {
+      arquivosParaLer.forEach((file) => {
         readerFile(file)
           .then((anexo) => {
             localFiles.push({
@@ -209,7 +229,7 @@ const InputFile = forwardRef((props, ref) => {
             });
           })
           .then(() => {
-            if (localFiles.length === QUANTIDADE_ARQUIVOS) {
+            if (localFiles.length === arquivosParaLer.length) {
               toastSuccess(
                 props.toastSuccess || "Laudo(s) incluso(s) com sucesso",
               );
@@ -232,6 +252,8 @@ const InputFile = forwardRef((props, ref) => {
     disabled = false,
     permiteExcluir = true,
     onAbrirArquivo = openFile,
+    iconeRemover,
+    multiple,
     helpText = "",
     icone,
     input = {},
@@ -337,7 +359,8 @@ const InputFile = forwardRef((props, ref) => {
                     aria-label={`Remover anexo ${file.nome}`}
                     data-testid={`delete-file-${key}`}
                     className={`fas ${
-                      ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
+                      iconeRemover ||
+                      (ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt")
                     } exclude-icon`}
                   />
                 )}
@@ -368,7 +391,9 @@ const InputFile = forwardRef((props, ref) => {
           data-cy={input.name}
           required={required}
           type="file"
-          multiple={ehPlanilhaMedicaoInicial ? true : input.multiple}
+          multiple={
+            ehPlanilhaMedicaoInicial ? true : (multiple ?? input.multiple)
+          }
           title={title}
         />
       </div>
