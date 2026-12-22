@@ -59,29 +59,30 @@ export const tiposAlimentacaoRecreio = (
   colaboradores = false,
 ) => {
   const recreio = recreioNasFeriasDaMedicao(solicitacaoMedicaoInicial);
-  const tipos = recreio.unidades_participantes[0].tipos_alimentacao;
+  const tipos = recreio.unidades_participantes[0].tipos_alimentacao ?? {};
   const ordenacao = (a, b) =>
     (ORDEM_ALIMENTACAO_RECREIO[a.nome] ?? 999) -
     (ORDEM_ALIMENTACAO_RECREIO[b.nome] ?? 999);
 
   if (!ehEscolaTipoCEMEI(escolaInstituicao)) {
-    return [...(colaboradores ? tipos.colaboradores : tipos.inscritos)].sort(
-      ordenacao,
-    );
+    const tipos_selecionados = colaboradores
+      ? tipos.colaboradores
+      : tipos.inscritos;
+    return [...(tipos_selecionados ?? [])].sort(ordenacao);
   }
 
-  if (colaboradores) return [...tipos.colaboradores].sort(ordenacao);
+  if (colaboradores) return [...(tipos.colaboradores ?? [])].sort(ordenacao);
 
   const tipoUnidade = recreioNasFeriasDaMedicaoEMEIdaCEMEI(
     solicitacaoMedicaoInicial,
   )
     ? "EMEI"
     : "CEI";
-  const tipos_alimentacao = recreio.unidades_participantes.find(
-    (up) => up.cei_ou_emei === tipoUnidade,
-  )?.tipos_alimentacao;
+  const tipos_alimentacao =
+    recreio.unidades_participantes.find((up) => up.cei_ou_emei === tipoUnidade)
+      ?.tipos_alimentacao ?? {};
 
   return tipoUnidade === "CEI"
-    ? [...tipos_alimentacao.inscritos].sort(ordenacao)
-    : [...tipos_alimentacao.infantil].sort(ordenacao);
+    ? [...(tipos_alimentacao.inscritos ?? [])].sort(ordenacao)
+    : [...(tipos_alimentacao.infantil ?? [])].sort(ordenacao);
 };

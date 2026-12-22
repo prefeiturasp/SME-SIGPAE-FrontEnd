@@ -547,8 +547,8 @@ export const LancamentoPorPeriodo = ({
     onClickFinalizarMedicao();
   };
 
-  const ordenarTiposAlimentacao = (tipos) =>
-    [...tipos].sort(
+  const ordenarTiposAlimentacao = (tipos = []) =>
+    [...(tipos ?? [])].sort(
       (a, b) =>
         (ORDEM_ALIMENTACAO_RECREIO[a.nome] ?? 999) -
         (ORDEM_ALIMENTACAO_RECREIO[b.nome] ?? 999),

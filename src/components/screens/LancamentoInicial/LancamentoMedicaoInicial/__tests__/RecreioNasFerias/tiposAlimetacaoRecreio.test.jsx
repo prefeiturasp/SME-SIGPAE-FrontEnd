@@ -117,4 +117,21 @@ describe("tiposAlimentacaoRecreio", () => {
       expect(result.map((item) => item.nome)).toEqual(["Lanche", "Sobremesa"]);
     });
   });
+
+  describe("Recreio sem tipos alimentação configurados", () => {
+    beforeEach(() => {
+      ehEscolaTipoCEMEI.mockReturnValue(false);
+      recreioNasFeriasDaMedicao.mockReturnValue({
+        unidades_participantes: [{ tipos_alimentacao: {} }],
+      });
+    });
+
+    it("retorna lista vazia para inscritos", () => {
+      expect(tiposAlimentacaoRecreio(solicitacao, escola)).toEqual([]);
+    });
+
+    it("retorna lista vazia para colaboradores", () => {
+      expect(tiposAlimentacaoRecreio(solicitacao, escola, true)).toEqual([]);
+    });
+  });
 });
