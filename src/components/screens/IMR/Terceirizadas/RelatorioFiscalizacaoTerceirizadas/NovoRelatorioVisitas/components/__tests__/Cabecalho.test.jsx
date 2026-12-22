@@ -233,6 +233,57 @@ describe("Cabecalho", () => {
   });
 
   describe("busca da frequência", () => {
+    it("limpa a frequência ao alterar a escola", async () => {
+      const { form } = renderizarComponente();
+      fireEvent.change(
+        await screen.findByLabelText("Diretoria Regional de Educação"),
+        {
+          target: { value: UUID_DRE },
+        },
+      );
+      await screen.findByText(escolaFormatada.label);
+      fireEvent.change(screen.getByLabelText("Unidade Educacional"), {
+        target: { value: escolaFormatada.value },
+      });
+      expect(form.change).toHaveBeenCalledWith(
+        "maior_frequencia_no_periodo",
+        undefined,
+      );
+    });
+
+    it.each(["escola", "periodo_visita"])(
+      "ignora a resposta quando %s muda durante a busca",
+      async (campo) => {
+        const values = {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+        };
+        const form = criarFormulario(undefined, values);
+        let resolverBusca;
+        buscarMaiorFrequenciaMedicao.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolverBusca = resolve;
+          }),
+        );
+        renderizarComponente({ form, values });
+        const botao = await screen.findByTestId("botao-buscar-frequencia");
+        await waitFor(() => expect(botao).toBeEnabled());
+        fireEvent.click(botao);
+
+        values[campo] = "alterado";
+        resolverBusca({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 176 },
+        });
+
+        await waitFor(() => expect(botao).toBeEnabled());
+        expect(form.change).not.toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        );
+      },
+    );
+
     it.each([
       [
         "sem medição aprovada",
