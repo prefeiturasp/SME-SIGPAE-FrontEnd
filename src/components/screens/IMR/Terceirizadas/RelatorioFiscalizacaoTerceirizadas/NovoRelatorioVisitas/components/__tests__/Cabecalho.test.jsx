@@ -160,6 +160,7 @@ const criarFormulario = (initialValues) => ({
 
 const renderizarComponente = ({
   form = criarFormulario(),
+  escolaSelecionada = escolaFormatada,
   values = {
     acompanhou_visita: "nao",
     data: "20/08/2026",
@@ -175,7 +176,7 @@ const renderizarComponente = ({
 
   render(
     <Cabecalho
-      escolaSelecionada={escolaFormatada}
+      escolaSelecionada={escolaSelecionada}
       form={form}
       getTiposOcorrenciaPorEditalNutrisupervisaoAsync={
         getTiposOcorrenciaPorEditalNutrisupervisaoAsync
@@ -226,6 +227,53 @@ describe("Cabecalho", () => {
     expect(
       await screen.findByTestId("botao-buscar-frequencia"),
     ).toHaveAttribute("aria-label", "Buscar Frequência");
+  });
+
+  describe("habilitação da busca de frequência", () => {
+    it("habilita a busca após selecionar escola e período de visita", async () => {
+      renderizarComponente({
+        values: { escola: escolaFormatada.value, periodo_visita: UUID_PERIODO },
+      });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+    });
+
+    it.each([
+      ["sem escola", { periodo_visita: UUID_PERIODO }, null],
+      ["sem período", { escola: escolaFormatada.value }, escolaFormatada],
+    ])("desabilita a busca %s", async (_, values, escolaSelecionada) => {
+      renderizarComponente({ values, escolaSelecionada });
+
+      await screen.findByTestId("botao-buscar-frequencia");
+      expect(screen.getByTestId("botao-buscar-frequencia")).toBeDisabled();
+    });
+
+    it.each([
+      ["CEMEI", 300],
+      ["CEU CEMEI", 300],
+      ["EMEBS", 300],
+      ["CEU GESTÃO", 0],
+    ])("desabilita a busca para %s", async (tipo, quantidadeAlunos) => {
+      getEscolaSimples.mockResolvedValue({
+        status: 200,
+        data: {
+          ...escola,
+          quantidade_alunos: quantidadeAlunos,
+          tipo_unidade: { iniciais: tipo },
+        },
+      });
+
+      renderizarComponente({
+        values: { escola: escolaFormatada.value, periodo_visita: UUID_PERIODO },
+      });
+
+      await waitFor(() =>
+        expect(getEscolaSimples).toHaveBeenCalledWith(UUID_ESCOLA),
+      );
+      expect(screen.getByTestId("botao-buscar-frequencia")).toBeDisabled();
+    });
   });
 
   it("oculta Buscar Frequência em produção", async () => {
