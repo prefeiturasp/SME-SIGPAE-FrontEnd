@@ -1,7 +1,7 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AutoCompleteField from "src/components/Shareable/AutoCompleteField";
-import { toastError } from "src/components/Shareable/Toast/dialogs";
+import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
   getEscolaSimples,
@@ -103,6 +103,7 @@ jest.mock("src/components/Shareable/ModalSolicitacaoDownload", () =>
 
 jest.mock("src/components/Shareable/Toast/dialogs", () => ({
   toastError: jest.fn(),
+  toastInfo: jest.fn(),
 }));
 
 jest.mock("src/helpers/utilities", () => ({
@@ -232,6 +233,52 @@ describe("Cabecalho", () => {
   });
 
   describe("busca da frequência", () => {
+    it.each([
+      [
+        "sem medição aprovada",
+        {
+          status: 200,
+          data: {
+            maior_frequencia_no_periodo: null,
+            mensagem:
+              "Não foi localizada Medição Inicial aprovada pela CODAE para esta Unidade Educacional.",
+          },
+        },
+        "informativa",
+      ],
+      ["com erro na consulta", { status: 500 }, "erro"],
+    ])(
+      "exibe mensagem %s e mantém o preenchimento manual",
+      async (_, resposta, tipo) => {
+        const values = {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+        };
+        const form = criarFormulario(undefined, values);
+        buscarMaiorFrequenciaMedicao.mockResolvedValue(resposta);
+        renderizarComponente({ form, values });
+
+        const botao = await screen.findByTestId("botao-buscar-frequencia");
+        await waitFor(() => expect(botao).toBeEnabled());
+        fireEvent.click(botao);
+
+        await waitFor(() => {
+          if (tipo === "informativa") {
+            expect(toastInfo).toHaveBeenCalledWith(resposta.data.mensagem);
+          } else {
+            expect(toastError).toHaveBeenCalledWith(
+              "Não foi possível buscar a frequência. Tente novamente.",
+            );
+          }
+        });
+        expect(form.change).not.toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          expect.anything(),
+        );
+        await waitFor(() => expect(botao).toBeEnabled());
+      },
+    );
+
     it("mostra o carregamento e desabilita o botão durante a busca", async () => {
       const values = {
         escola: escolaFormatada.value,
