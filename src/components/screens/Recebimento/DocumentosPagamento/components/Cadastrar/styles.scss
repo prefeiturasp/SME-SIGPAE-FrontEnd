@@ -1,0 +1,53 @@
+.card-cadastro-documento-pagamento {
+  .autocomplete-select {
+    height: 38px;
+  }
+
+  .subtitulo {
+    color: #0c6b45;
+    font-size: 16px;
+    font-weight: bold;
+    margin-bottom: 8px;
+  }
+
+  .label-imagem {
+    font-size: 12px;
+    margin: 4px 0 0 !important;
+  }
+
+  .divisor-nota-adicional {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    margin: 16px 0 8px;
+
+    hr {
+      margin: 0;
+    }
+
+    .btn-excluir-nota {
+      background: transparent;
+      border: none;
+      color: #0c6b45;
+      font-size: 18px;
+      padding: 4px 6px;
+      cursor: pointer;
+
+      &:hover {
+        color: #c82333;
+      }
+    }
+  }
+
+  .acoes-adicionar-nf {
+    display: flex;
+    justify-content: center;
+    margin: 16px 0;
+  }
+
+  .acoes-formulario {
+    display: flex;
+    justify-content: flex-end;
+    gap: 12px;
+  }
+}

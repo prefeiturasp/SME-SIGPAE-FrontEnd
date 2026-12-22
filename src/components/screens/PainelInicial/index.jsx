@@ -11,6 +11,7 @@ import { IconeSupervisaoTerceirizadas } from "./components/IconeSupervisaoTercei
 import { IconeCronogramaEntrega } from "src/components/Shareable/Icones/IconeCronogramaEntrega";
 import { IconeFichaTecnica } from "src/components/Shareable/Icones/IconeFichaTecnica";
 import { IconeDocumentosRecebimento } from "src/components/Shareable/Icones/IconeDocumentosRecebimento";
+import { IconeDocumentosPagamento } from "src/components/Shareable/Icones/IconeDocumentosPagamento";
 import { IconeAlteracoesCronograma } from "src/components/Shareable/Icones/IconeAlteracoesCronograma";
 import { IconeLayoutEmbalagem } from "src/components/Shareable/Icones/IconeLayoutEmbalagem";
 import { IconeCalendarioCronograma } from "src/components/Shareable/Icones/iconeCalendarioCronograma";
@@ -23,6 +24,7 @@ import { IconeCalendarioPontoAPonto } from "src/components/Shareable/Icones/Icon
 import {
   ACOMPANHAMENTO_DE_LANCAMENTOS,
   CRONOGRAMA_ENTREGA,
+  DOCUMENTOS_PAGAMENTO,
   DOCUMENTOS_RECEBIMENTO,
   FICHA_TECNICA,
   LAYOUT_EMBALAGEM,
@@ -284,6 +286,14 @@ const PainelInicial = () => {
               onClick={() => navigate(`${PRE_RECEBIMENTO}/${FICHA_TECNICA}`)}
             >
               <IconeFichaTecnica />
+            </CardLogo>
+          </Col>
+          <Col xs={24} sm={24} md={12} lg={8} xl={8}>
+            <CardLogo
+              titulo={"Documentos de Pagamento"}
+              onClick={() => navigate(`${RECEBIMENTO}/${DOCUMENTOS_PAGAMENTO}`)}
+            >
+              <IconeDocumentosPagamento />
             </CardLogo>
           </Col>
         </>
