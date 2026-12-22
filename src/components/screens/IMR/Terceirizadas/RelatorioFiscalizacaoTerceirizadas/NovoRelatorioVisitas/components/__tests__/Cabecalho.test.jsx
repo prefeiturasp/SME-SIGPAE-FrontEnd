@@ -232,6 +232,41 @@ describe("Cabecalho", () => {
   });
 
   describe("busca da frequência", () => {
+    it("mostra o carregamento e desabilita o botão durante a busca", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      let resolverBusca;
+      buscarMaiorFrequenciaMedicao.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverBusca = resolve;
+        }),
+      );
+      renderizarComponente({
+        form: criarFormulario(undefined, values),
+        values,
+      });
+
+      const botao = await screen.findByTestId("botao-buscar-frequencia");
+      await waitFor(() => expect(botao).toBeEnabled());
+      fireEvent.click(botao);
+
+      expect(botao).toBeDisabled();
+      expect(botao).toHaveTextContent("Buscando...");
+      fireEvent.click(botao);
+      expect(buscarMaiorFrequenciaMedicao).toHaveBeenCalledTimes(1);
+
+      resolverBusca({
+        status: 200,
+        data: { maior_frequencia_no_periodo: 176 },
+      });
+      await waitFor(() => {
+        expect(botao).toBeEnabled();
+        expect(botao).toHaveTextContent("Buscar Frequência");
+      });
+    });
+
     it("consulta a escola selecionada e preenche a maior frequência", async () => {
       const values = {
         escola: escolaFormatada.value,
