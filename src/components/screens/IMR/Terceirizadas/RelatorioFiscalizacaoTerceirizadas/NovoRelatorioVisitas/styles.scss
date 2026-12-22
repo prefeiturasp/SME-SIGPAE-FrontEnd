@@ -12,6 +12,42 @@ div.novo-relatorio-visitas {
   }
 
   div.cabecalho {
+    .busca-frequencia {
+      display: flex;
+      align-items: flex-start;
+      gap: 16px;
+
+      .campo-frequencia {
+        flex: 1;
+        min-width: 0;
+      }
+
+      .botao-buscar-frequencia {
+        flex-shrink: 0;
+        min-width: 185px;
+        margin-top: 31px;
+        white-space: nowrap;
+
+        i.fa-spin {
+          padding-right: 0;
+          margin-right: 8px;
+        }
+      }
+
+      @media (max-width: 575px) {
+        flex-direction: column;
+
+        .campo-frequencia {
+          width: 100%;
+        }
+
+        .botao-buscar-frequencia {
+          margin-top: 0;
+          margin-bottom: 16px;
+        }
+      }
+    }
+
     .ant-select-selection-placeholder {
       font-weight: normal !important;
     }
