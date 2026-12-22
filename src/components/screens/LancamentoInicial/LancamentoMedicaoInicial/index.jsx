@@ -64,6 +64,7 @@ import InformacoesMedicaoInicial from "./components/InformacoesMedicaoInicial";
 import { InformacoesMedicaoInicialCEI } from "./components/InformacoesMedicaoInicialCEI";
 import { LancamentoPorPeriodo } from "./components/LancamentoPorPeriodo";
 import { LancamentoPorPeriodoCEI } from "./components/LancamentoPorPeriodoCEI";
+import { obterModoOcorrencias } from "./components/BlocoOcorrencias/modoOcorrencias";
 import Ocorrencias from "./components/Ocorrencias";
 import { BUTTON_STYLE } from "src/components/Shareable/Botao/constants";
 import Botao from "src/components/Shareable/Botao";
@@ -116,6 +117,7 @@ export default () => {
 
   const [errosAoSalvar, setErrosAoSalvar] = useState([]);
   const [comOcorrencias, setComOcorrencias] = useState("");
+  const [modoOcorrencias, setModoOcorrencias] = useState(obterModoOcorrencias);
   const [opcaoSelecionada, setOpcaoSelecionada] = useState(null);
   const [arquivo, setArquivo] = useState([]);
   const [historicoEscola, setHistoricoEscola] = useState();
@@ -1216,8 +1218,12 @@ export default () => {
       data.append("com_ocorrencias", String(false));
     }
 
+    const usarRegistro =
+      ehIMR && comOcorrencias === "true" && modoOcorrencias === "registro";
+    if (usarRegistro) data.append("modo_ocorrencias", "registro");
+
     const deveEnviarAnexos = ehIMR
-      ? comOcorrencias === "true"
+      ? comOcorrencias === "true" && !usarRegistro
       : !opcaoSelecionada;
 
     if (deveEnviarAnexos) {
@@ -1469,6 +1475,8 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                modoOcorrencias={modoOcorrencias}
+                setModoOcorrencias={setModoOcorrencias}
                 escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />
@@ -1508,6 +1516,8 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                modoOcorrencias={modoOcorrencias}
+                setModoOcorrencias={setModoOcorrencias}
                 escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />
