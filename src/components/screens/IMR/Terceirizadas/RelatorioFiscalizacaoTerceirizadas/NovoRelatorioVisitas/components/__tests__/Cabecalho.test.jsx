@@ -81,9 +81,11 @@ jest.mock("src/components/Shareable/Input/InputText", () => ({
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
-  Botao: ({ onClick, texto }) => (
+  Botao: ({ onClick, texto, dataTestId, disabled }) => (
     <button
       aria-label={texto || "Exportar relatório em PDF"}
+      data-testid={dataTestId}
+      disabled={disabled}
       onClick={onClick}
       type="button"
     >
@@ -216,6 +218,44 @@ describe("Cabecalho", () => {
       status: 200,
     });
     exportarPDFRelatorioFiscalizacao.mockResolvedValue({ status: 200 });
+  });
+
+  it("exibe Buscar Frequência no ambiente de testes", async () => {
+    renderizarComponente();
+
+    expect(
+      await screen.findByTestId("botao-buscar-frequencia"),
+    ).toHaveAttribute("aria-label", "Buscar Frequência");
+  });
+
+  it("oculta Buscar Frequência em produção", async () => {
+    let CabecalhoProducao;
+    jest.doMock("src/constants/config", () => ({
+      ...jest.requireActual("src/constants/config"),
+      ENVIRONMENT: "production",
+    }));
+    jest.isolateModules(() => {
+      jest.doMock("react", () => React);
+      CabecalhoProducao = require("../Cabecalho").Cabecalho;
+    });
+
+    render(
+      <CabecalhoProducao
+        form={criarFormulario()}
+        values={{}}
+        setEscolaSelecionada={jest.fn()}
+        setTiposOcorrencia={jest.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Dados da Unidade Educacional"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("botao-buscar-frequencia"),
+    ).not.toBeInTheDocument();
+    jest.dontMock("src/constants/config");
+    jest.dontMock("react");
   });
 
   it("preenche os dados relacionados ao selecionar uma escola", async () => {
