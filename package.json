@@ -93,7 +93,7 @@
   },
   "dependencies": {
     "@ant-design/v5-patch-for-react-19": "^1.0.3",
-    "@ckeditor/ckeditor5-react": "^11.0.0",
+    "@ckeditor/ckeditor5-react": "^12.0.0",
     "@khanacademy/react-multi-select": "^0.3.3",
     "@sentry/browser": "^9.29.0",
     "@types/jest": "^30.0.0",
