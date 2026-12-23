@@ -1,7 +1,7 @@
 import "@testing-library/jest-dom";
 import { act, render, screen } from "@testing-library/react";
 import { MemoryRouter } from "react-router-dom";
-import { PERFIL, TIPO_PERFIL } from "src/constants/shared";
+import { PERFIL, TIPO_PERFIL, TIPO_SERVICO } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
 import { mockStateConferenciaLancamentosSemLancamentosEMEFJunho2025 } from "src/mocks/medicaoInicial/ConferenciaDeLancamentos/states/stateConferenciaLancamentosSemLancamentosEMEFJunho2025";
 import { mockDiasCalendarioEMEFMaio2025 } from "src/mocks/medicaoInicial/PeriodoLancamentoMedicaoInicial/EMEF/Maio2025/diasCalendario";
@@ -12,7 +12,13 @@ import { mockSolicitacaoMedicaoInicialSemLancamentoEMEFJunho2025 } from "src/moc
 import { ConferenciaDosLancamentosPage } from "src/pages/LancamentoMedicaoInicial/ConferenciaDosLancamentosPage";
 import mock from "src/services/_mock";
 
-const renderizaConferencia = async (solicitacao) => {
+const USUARIO_DRE = {
+  tipo_perfil: TIPO_PERFIL.DIRETORIA_REGIONAL,
+  perfil: PERFIL.COGESTOR_DRE,
+  tipo_servico: "",
+};
+
+const renderizaConferencia = async (solicitacao, usuario = USUARIO_DRE) => {
   mock.onGet("/usuarios/meus-dados/").reply(200, mockMeusDadosCogestor);
   mock
     .onGet(
@@ -44,8 +50,9 @@ const renderizaConferencia = async (solicitacao) => {
     .reply(200, []);
 
   Object.defineProperty(global, "localStorage", { value: localStorageMock });
-  localStorage.setItem("tipo_perfil", TIPO_PERFIL.DIRETORIA_REGIONAL);
-  localStorage.setItem("perfil", PERFIL.COGESTOR_DRE);
+  Object.entries(usuario).forEach(([chave, valor]) =>
+    localStorage.setItem(chave, valor),
+  );
 
   window.history.pushState({}, "", `?uuid=${solicitacao.uuid}`);
 
@@ -107,7 +114,7 @@ describe("Teste Conferência de Lançamentos - Usuário DRE - Solicitação sem 
   });
 });
 
-describe("Teste Conferência de Lançamentos - Usuário DRE - Aviso de contrato da medição dividida", () => {
+describe("Teste Conferência de Lançamentos - Aviso de contrato da medição dividida", () => {
   const medicaoDividida = (nomeFantasia, inicio, fim) => ({
     ...mockSolicitacaoMedicaoInicialSemLancamentoEMEFJunho2025,
     eh_medicao_dividida: true,
@@ -146,6 +153,27 @@ describe("Teste Conferência de Lançamentos - Usuário DRE - Aviso de contrato 
       "Contrato ABCD1234/2025 com a empresa EMPRESA X foi encerrado dia 17/06/2025.",
     );
   });
+
+  it.each([PERFIL.ADMINISTRADOR_EMPRESA, PERFIL.USUARIO_EMPRESA])(
+    "não exibe o aviso nem o nome da empresa para a Terceirizada (%s)",
+    async (perfil) => {
+      await renderizaConferencia(
+        medicaoDividida("EMPRESA Y", "18/06/2025", "30/06/2025"),
+        {
+          tipo_perfil: TIPO_PERFIL.TERCEIRIZADA,
+          perfil,
+          tipo_servico: TIPO_SERVICO.TERCEIRIZADA,
+        },
+      );
+
+      expect(screen.getByTestId("input-mes-lancamento")).toHaveValue(
+        "Junho / 2025",
+      );
+      expect(
+        screen.queryByTestId("aviso-contrato-medicao-dividida"),
+      ).not.toBeInTheDocument();
+    },
+  );
 
   it("não exibe o aviso em medição normal", async () => {
     await renderizaConferencia(

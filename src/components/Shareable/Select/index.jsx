@@ -1,10 +1,35 @@
-import PropTypes from "prop-types";
 import React from "react";
 import "./style.scss";
 import { InputErroMensagem } from "../Input/InputErroMensagem";
 import { HelpText } from "../../Shareable/HelpText";
 import TooltipIcone from "src/components/Shareable/TooltipIcone";
 
+/**
+ * @typedef {Object} SelectProps
+ * @property {string} [className]
+ * @property {string} [labelClassName]
+ * @property {boolean} [disabled]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {boolean} [naoDesabilitarPrimeiraOpcao]
+ * @property {Function} [onChange]
+ * @property {Array<{ nome?: string, uuid?: string, disable?: boolean, disabled?: boolean, selected?: boolean }>} [options]
+ * @property {string} [tooltipText]
+ * @property {string} [iconeTooltip]
+ * @property {boolean} [required]
+ * @property {number} [width]
+ * @property {boolean} [usarDirty]
+ * @property {Function} [onChangeEffect]
+ * @property {string} [dataTestId]
+ * @property {string} [id]
+ */
+
+/**
+ * @param {SelectProps} props
+ */
 export const Select = (props) => {
   const {
     className,
@@ -91,21 +116,6 @@ export const Select = (props) => {
       <InputErroMensagem meta={meta} dirtyValidation={usarDirty} />
     </div>
   );
-};
-
-Select.propTypes = {
-  onChange: PropTypes.func,
-  options: PropTypes.arrayOf(
-    PropTypes.shape({
-      nome: PropTypes.string,
-      uuid: PropTypes.string,
-      disable: PropTypes.bool,
-      selected: PropTypes.bool,
-    }),
-  ),
-  name: PropTypes.string,
-  tooltipText: PropTypes.string,
-  iconeTooltip: PropTypes.string,
 };
 
 export default Select;

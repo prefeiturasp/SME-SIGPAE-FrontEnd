@@ -23,6 +23,8 @@ jest.mock("react-router-dom", () => ({
   useNavigate: () => mockNavigate,
 }));
 
+const URL_LISTAGEM = "/pos-recebimento/memorandos-ocorrencia/listagem/";
+
 const OPCOES_MOCK = {
   categorias: [
     { valor: "NAO_PERECIVEIS", label: "Não Perecíveis" },
@@ -97,16 +99,64 @@ const MEMORANDO_FLV = {
   status_display: "Aprovado",
 };
 
-const renderTela = () =>
+const MEMORANDO_ANALISE_1 = {
+  uuid: "uuid-ana-1",
+  numero: "MEM/0010",
+  categorias: ["Não Perecíveis"],
+  produtos: ["COUVE FLOR"],
+  tipos_ocorrencia: ["Reclamação de Qualidade"],
+  data_registro: "02/12/2026",
+  status: "AGUARDANDO_ANALISE",
+  status_display: "Aguardando Análise",
+  dre: "DIRETORIA REGIONAL DE EDUCACAO IPIRANGA",
+  ue: "EMEF PERICLES EUGENIO DA SILVA RAMOS",
+};
+
+const DRES_MOCK = {
+  results: [
+    {
+      uuid: "dre-uuid-1",
+      nome: "DIRETORIA REGIONAL DE EDUCACAO IPIRANGA",
+    },
+    {
+      uuid: "dre-uuid-2",
+      nome: "DIRETORIA REGIONAL DE EDUCACAO BUTANTA",
+    },
+  ],
+};
+
+const UES_MOCK = [
+  {
+    uuid: "ue-uuid-1",
+    nome: "EMEF PERICLES EUGENIO DA SILVA RAMOS",
+    codigo_eol: "200589",
+  },
+  {
+    uuid: "ue-uuid-2",
+    nome: "EMEF ALFREDO BRESSER",
+    codigo_eol: "200123",
+  },
+];
+
+const parseBody = (config) => {
+  if (!config.data) return {};
+  try {
+    return JSON.parse(config.data);
+  } catch {
+    return {};
+  }
+};
+
+const renderTela = (props = {}) =>
   render(
     <MemoryRouter
       future={{ v7_startTransition: true, v7_relativeSplatPath: true }}
     >
-      <MemorandoOcorrencias />
+      <MemorandoOcorrencias {...props} />
     </MemoryRouter>,
   );
 
-describe("MemorandoOcorrencias (listagem e filtros)", () => {
+describe("MemorandoOcorrencias (listagem e filtros - fluxo Escola)", () => {
   beforeEach(() => {
     mock.reset();
     jest.clearAllMocks();
@@ -117,7 +167,7 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
   it("exibe estado inicial com seção Filtrar Ocorrências, campos, placeholders e grid carregada", async () => {
     mock
-      .onGet("/pos-recebimento/memorandos-ocorrencia/")
+      .onPost(URL_LISTAGEM)
       .reply(200, { count: 1, results: [MEMORANDO_MULTIPLO] });
 
     renderTela();
@@ -168,9 +218,7 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
   });
 
   it("exibe estrutura da grid e mensagem quando não existem ocorrências registradas", async () => {
-    mock
-      .onGet("/pos-recebimento/memorandos-ocorrencia/")
-      .reply(200, { count: 0, results: [] });
+    mock.onPost(URL_LISTAGEM).reply(200, { count: 0, results: [] });
 
     renderTela();
 
@@ -187,10 +235,10 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
   it("envia filtros combinados e exibe mensagem específica quando filtros não retornam registros", async () => {
     const chamadas = [];
-    mock.onGet("/pos-recebimento/memorandos-ocorrencia/").reply((config) => {
-      const qs = config.params ? config.params.toString() : "";
-      chamadas.push(qs);
-      if (qs.includes("produto=INEXISTENTE")) {
+    mock.onPost(URL_LISTAGEM).reply((config) => {
+      const body = parseBody(config);
+      chamadas.push(body);
+      if (body.produto === "INEXISTENTE") {
         return [200, { count: 0, results: [] }];
       }
       return [200, { count: 2, results: [MEMORANDO_MULTIPLO, MEMORANDO_FLV] }];
@@ -208,20 +256,20 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
     await waitFor(() => {
       expect(screen.getByTestId("mensagem-vazia")).toHaveTextContent(
-        "Nenhum memorando de ocorrência encontrado para os filtros informados.",
+        "Nenhum Memorando de Ocorrências encontrado para os filtros informados.",
       );
     });
 
-    expect(chamadas[chamadas.length - 1]).toContain("produto=INEXISTENTE");
+    expect(chamadas[chamadas.length - 1].produto).toBe("INEXISTENTE");
     expect(campoProduto.value).toBe("INEXISTENTE");
   });
 
   it("limpa todos os filtros e recarrega todas as ocorrências ao clicar em Limpar Filtros", async () => {
     const chamadas = [];
-    mock.onGet("/pos-recebimento/memorandos-ocorrencia/").reply((config) => {
-      const qs = config.params ? config.params.toString() : "";
-      chamadas.push(qs);
-      if (qs.includes("produto=BANANA")) {
+    mock.onPost(URL_LISTAGEM).reply((config) => {
+      const body = parseBody(config);
+      chamadas.push(body);
+      if (body.produto === "BANANA") {
         return [200, { count: 1, results: [MEMORANDO_FLV] }];
       }
       return [200, { count: 2, results: [MEMORANDO_MULTIPLO, MEMORANDO_FLV] }];
@@ -250,12 +298,12 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
     });
 
     expect(campoProduto.value).toBe("");
-    expect(chamadas[chamadas.length - 1]).toBe("page=1");
+    expect(chamadas[chamadas.length - 1]).toEqual({ page: 1 });
   });
 
   it("permite filtrar sem preencher nenhum campo exibindo todas as ocorrências", async () => {
     let totalRequisicoes = 0;
-    mock.onGet("/pos-recebimento/memorandos-ocorrencia/").reply(() => {
+    mock.onPost(URL_LISTAGEM).reply(() => {
       totalRequisicoes += 1;
       return [200, { count: 1, results: [MEMORANDO_MULTIPLO] }];
     });
@@ -276,8 +324,8 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
   it("filtra opções de Tipo de Ocorrência conforme as categorias selecionadas e limpa tipos inválidos", async () => {
     const chamadas = [];
-    mock.onGet("/pos-recebimento/memorandos-ocorrencia/").reply((config) => {
-      chamadas.push(config.params ? config.params.toString() : "");
+    mock.onPost(URL_LISTAGEM).reply((config) => {
+      chamadas.push(parseBody(config));
       return [200, { count: 1, results: [MEMORANDO_FLV] }];
     });
 
@@ -287,30 +335,25 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
       expect(screen.getByText("MEM/0002")).toBeInTheDocument();
     });
 
-    // Seleciona um tipo exclusivo de Não Perecíveis / Leve Leite antes de escolher Categoria
     fireEvent.click(screen.getByText("Selecione um Tipo de Ocorrência"));
     fireEvent.click(
       screen.getByText("Retirada de Alimento Impróprio para o Consumo", {
         selector: "span",
       }),
     );
-    // Fecha o dropdown de Tipo de Ocorrência após selecionar
     fireEvent.click(
       screen.getAllByText("Retirada de Alimento Impróprio para o Consumo", {
         selector: "span",
       })[0],
     );
 
-    // Abre dropdown de Categoria e seleciona FLV (que só aceita Reclamação de Qualidade)
     fireEvent.click(screen.getByText("Selecione uma Categoria"));
     fireEvent.click(screen.getByText("FLV", { selector: "span" }));
 
-    // Tipo incompatível deve ter sido limpo automaticamente (placeholder volta)
     expect(
       screen.getByText("Selecione um Tipo de Ocorrência"),
     ).toBeInTheDocument();
 
-    // Abre dropdown de Tipo de Ocorrência: deve listar apenas Reclamação de Qualidade
     fireEvent.click(screen.getByText("Selecione um Tipo de Ocorrência"));
     expect(
       screen.getByText("Reclamação de Qualidade", { selector: "span" }),
@@ -326,18 +369,16 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
       }),
     ).not.toBeInTheDocument();
 
-    // Submete com categoria FLV e garante que tipo_ocorrencia inválido não é enviado
     fireEvent.click(screen.getByTestId("botao-filtrar"));
     await waitFor(() => {
-      expect(chamadas[chamadas.length - 1]).toContain("categoria=FLV");
+      const ultima = chamadas[chamadas.length - 1];
+      expect(ultima.categoria).toEqual(["FLV"]);
     });
-    expect(chamadas[chamadas.length - 1]).not.toContain("tipo_ocorrencia=");
+    expect(chamadas[chamadas.length - 1].tipo_ocorrencia).toBeUndefined();
   });
 
   it("navega para o cadastro ao acionar o botão Registrar Ocorrência", async () => {
-    mock
-      .onGet("/pos-recebimento/memorandos-ocorrencia/")
-      .reply(200, { count: 0, results: [] });
+    mock.onPost(URL_LISTAGEM).reply(200, { count: 0, results: [] });
 
     renderTela();
 
@@ -352,7 +393,39 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
     );
   });
 
-  it("helpers de filtro calculam tipos permitidos e normalizam payload corretamente", () => {
+  it("ignora resposta antiga fora de ordem quando uma nova busca já foi disparada", async () => {
+    let resolverAntiga;
+    let chamada = 0;
+
+    mock.onPost(URL_LISTAGEM).reply(() => {
+      chamada += 1;
+      if (chamada === 1) {
+        return new Promise((resolve) => {
+          resolverAntiga = () =>
+            resolve([200, { count: 1, results: [MEMORANDO_MULTIPLO] }]);
+        });
+      }
+      return [200, { count: 1, results: [MEMORANDO_FLV] }];
+    });
+
+    renderTela();
+
+    fireEvent.click(screen.getByTestId("botao-filtrar"));
+
+    await waitFor(() => {
+      expect(screen.getByText("MEM/0002")).toBeInTheDocument();
+    });
+
+    resolverAntiga();
+    await waitFor(() => {
+      expect(screen.getByText("MEM/0002")).toBeInTheDocument();
+      expect(screen.queryByText("MEM/0001")).not.toBeInTheDocument();
+    });
+  });
+});
+
+describe("MemorandoOcorrencias helpers de filtro", () => {
+  it("calcula tipos permitidos e normaliza payload corretamente", () => {
     expect(
       Array.from(obterTiposPermitidosPorCategorias([], OPCOES_MOCK)),
     ).toEqual([
@@ -375,6 +448,8 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
 
     expect(
       normalizarFiltrosSubmetidos({
+        dre: "dre-uuid-1",
+        unidades_educacionais: ["ue-uuid-1", "ue-uuid-2"],
         categoria: ["FLV"],
         produto: "  BANANA  ",
         tipo_ocorrencia: ["RECLAMACAO_QUALIDADE"],
@@ -383,12 +458,16 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
         status: ["AGUARDANDO_ANALISE", "APROVADO"],
       }),
     ).toEqual({
+      dre: "dre-uuid-1",
+      unidades_educacionais: ["ue-uuid-1", "ue-uuid-2"],
       categoria: ["FLV"],
       produto: "BANANA",
       tipo_ocorrencia: ["RECLAMACAO_QUALIDADE"],
       data_inicial: "01/10/2026",
       status: ["AGUARDANDO_ANALISE", "APROVADO"],
     });
+
+    expect(normalizarFiltrosSubmetidos({})).toEqual({});
 
     const dataValida = parsearDataFiltro("01/10/2026");
     expect(dataValida).toBeInstanceOf(Date);
@@ -399,36 +478,137 @@ describe("MemorandoOcorrencias (listagem e filtros)", () => {
     expect(parsearDataFiltro("99/99/2026")).toBeNull();
     expect(parsearDataFiltro("01/10/")).toBeNull();
   });
+});
 
-  it("ignora resposta antiga fora de ordem quando uma nova busca já foi disparada", async () => {
-    let resolverAntiga;
-    let chamada = 0;
+describe("MemorandoOcorrencias (fluxo Análise)", () => {
+  beforeEach(() => {
+    mock.reset();
+    jest.clearAllMocks();
+    mock
+      .onGet("/pos-recebimento/memorandos-ocorrencia/opcoes/")
+      .reply(200, OPCOES_MOCK);
+    mock.onGet(/diretorias-regionais-simplissima/).reply(200, DRES_MOCK);
+    mock.onGet(/escolas-para-filtros/).reply(200, UES_MOCK);
+  });
 
-    mock.onGet("/pos-recebimento/memorandos-ocorrencia/").reply(() => {
-      chamada += 1;
-      if (chamada === 1) {
-        return new Promise((resolve) => {
-          resolverAntiga = () =>
-            resolve([200, { count: 1, results: [MEMORANDO_MULTIPLO] }]);
-        });
-      }
-      return [200, { count: 1, results: [MEMORANDO_FLV] }];
+  it("não exibe o botão Registrar Ocorrência e não chama a listagem no mount", async () => {
+    let totalRequisicoes = 0;
+    mock.onPost(URL_LISTAGEM).reply(() => {
+      totalRequisicoes += 1;
+      return [200, { count: 0, results: [] }];
     });
 
-    renderTela();
-
-    // Dispara segunda requisição antes de a primeira responder
-    fireEvent.click(screen.getByTestId("botao-filtrar"));
+    renderTela({ modo: "analise" });
 
     await waitFor(() => {
-      expect(screen.getByText("MEM/0002")).toBeInTheDocument();
+      expect(
+        screen.getByText("Filtrar Memorando de Ocorrências"),
+      ).toBeInTheDocument();
     });
 
-    // Resposta atrasada da 1ª requisição não deve sobrescrever a grid
-    resolverAntiga();
+    expect(
+      screen.queryByTestId("registrar-ocorrencia"),
+    ).not.toBeInTheDocument();
+
+    // Dá tempo para qualquer requisição involuntária acontecer
+    await new Promise((r) => setTimeout(r, 30));
+    expect(totalRequisicoes).toBe(0);
+    expect(
+      screen.queryByText("Ocorrências Registradas"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("mantém campos opcionais desabilitados até DRE e UE serem selecionadas", async () => {
+    mock.onPost(URL_LISTAGEM).reply(200, { count: 0, results: [] });
+
+    renderTela({ modo: "analise" });
+
     await waitFor(() => {
-      expect(screen.getByText("MEM/0002")).toBeInTheDocument();
-      expect(screen.queryByText("MEM/0001")).not.toBeInTheDocument();
+      expect(screen.getByText("Selecione uma DRE")).toBeInTheDocument();
     });
+
+    const campoProduto = screen.getByTestId("filtro-produto");
+    expect(campoProduto).toBeDisabled();
+  });
+
+  it("limpar filtros em modo análise não chama o endpoint e oculta a seção de resultados", async () => {
+    const chamadas = [];
+    mock.onPost(URL_LISTAGEM).reply((config) => {
+      chamadas.push(parseBody(config));
+      return [200, { count: 1, results: [MEMORANDO_ANALISE_1] }];
+    });
+
+    renderTela({ modo: "analise" });
+
+    await waitFor(() => {
+      expect(screen.getByText("Selecione uma DRE")).toBeInTheDocument();
+    });
+
+    // Sem resultados visíveis inicialmente
+    expect(
+      screen.queryByText("Ocorrências Registradas"),
+    ).not.toBeInTheDocument();
+
+    // Clicar Limpar Filtros não deve disparar POST
+    fireEvent.click(screen.getByText("Limpar Filtros"));
+    await new Promise((r) => setTimeout(r, 30));
+    expect(chamadas.length).toBe(0);
+    expect(
+      screen.queryByText("Ocorrências Registradas"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("renderiza linhas com DRE e UE como string no modo análise", () => {
+    const Listagem =
+      require("src/components/screens/PosRecebimento/MemorandoOcorrencias/components/Listagem").default;
+
+    render(
+      <Listagem
+        objetos={[MEMORANDO_ANALISE_1]}
+        mensagemVazia="vazio"
+        modo="analise"
+      />,
+    );
+
+    expect(screen.getByText("Nº do Memorando")).toBeInTheDocument();
+    expect(screen.getByText("DRE")).toBeInTheDocument();
+    expect(screen.getByText("UE")).toBeInTheDocument();
+    expect(screen.queryByText("Data do Registro")).not.toBeInTheDocument();
+
+    expect(screen.getByText("MEM/0010")).toBeInTheDocument();
+    expect(
+      screen.getByText("DIRETORIA REGIONAL DE EDUCACAO IPIRANGA"),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByText("EMEF PERICLES EUGENIO DA SILVA RAMOS"),
+    ).toBeInTheDocument();
+
+    // Ações sem botões no modo análise
+    expect(
+      screen.queryByTestId("btn-visualizar-memorando"),
+    ).not.toBeInTheDocument();
+    expect(
+      screen.queryByTestId("btn-imprimir-memorando"),
+    ).not.toBeInTheDocument();
+  });
+
+  it("exibe mensagem vazia específica quando a consulta em modo análise retorna 0 resultados", async () => {
+    render(
+      (() => {
+        const Listagem =
+          require("src/components/screens/PosRecebimento/MemorandoOcorrencias/components/Listagem").default;
+        return (
+          <Listagem
+            objetos={[]}
+            mensagemVazia="Nenhum Memorando de Ocorrências encontrado para os filtros informados."
+            modo="analise"
+          />
+        );
+      })(),
+    );
+
+    expect(screen.getByTestId("mensagem-vazia")).toHaveTextContent(
+      "Nenhum Memorando de Ocorrências encontrado para os filtros informados.",
+    );
   });
 });

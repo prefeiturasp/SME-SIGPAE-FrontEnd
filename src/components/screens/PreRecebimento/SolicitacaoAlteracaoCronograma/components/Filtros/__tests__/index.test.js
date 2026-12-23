@@ -2,7 +2,7 @@ import React from "react";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import { Provider } from "react-redux";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 import { MemoryRouter } from "react-router-dom";
 import Filtros from "src/components/screens/PreRecebimento/SolicitacaoAlteracaoCronograma/components/Filtros";
 
@@ -42,7 +42,7 @@ describe("Filtros - Solicitação Alteração Cronograma", () => {
             fornecedor={false}
           />
         </MemoryRouter>
-      </Provider>
+      </Provider>,
     );
   });
 
@@ -61,7 +61,7 @@ describe("Filtros - Solicitação Alteração Cronograma", () => {
         expect.objectContaining({
           data_after: "13/06/2025",
           data_before: "13/06/2025",
-        })
+        }),
       );
     });
 
@@ -88,7 +88,7 @@ describe("Filtros - Solicitação Alteração Cronograma", () => {
       expect(setFiltros).toHaveBeenCalledWith(
         expect.objectContaining({
           numero_cronograma: "204/2025A",
-        })
+        }),
       );
     });
 

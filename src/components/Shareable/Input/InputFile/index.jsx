@@ -5,7 +5,6 @@ import React, {
   forwardRef,
   useImperativeHandle,
 } from "react";
-import PropTypes from "prop-types";
 import { InputErroMensagem } from "../InputErroMensagem";
 import { HelpText } from "../../../Shareable/HelpText";
 import "./style.scss";
@@ -92,6 +91,36 @@ const validarArquivoGenerico = (
   return true;
 };
 
+/**
+ * @typedef {Object} InputFileProps
+ * @property {string} [accept]
+ * @property {boolean} [alignLeft]
+ * @property {string} [className]
+ * @property {string} [customHelpTextClassName]
+ * @property {boolean} [concatenarNovosArquivos]
+ * @property {number} [quantidadeMaximaArquivos]
+ * @property {boolean} [permiteExcluir]
+ * @property {Function} [onAbrirArquivo]
+ * @property {string} [iconeRemover]
+ * @property {boolean} [multiple]
+ * @property {boolean} [disabled]
+ * @property {boolean} [esconderAsterisco]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {string} [labelClassName]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {string} [nomeNovoArquivo]
+ * @property {string} [placeholder]
+ * @property {boolean} [required]
+ * @property {string} [type]
+ * @property {Object} [validationFile]
+ */
+
+/**
+ * @param {InputFileProps} props
+ */
 const InputFile = forwardRef((props, ref) => {
   const [files, setFiles] = useState(props.arquivosPreCarregados || []);
 
@@ -117,6 +146,10 @@ const InputFile = forwardRef((props, ref) => {
   }, [props.submitted]);
 
   const deleteFile = (index) => {
+    if (props.permiteExcluir === false) {
+      return;
+    }
+
     let newFiles = [...files];
     newFiles.splice(index, 1);
     props.removeFile(index);
@@ -125,9 +158,27 @@ const InputFile = forwardRef((props, ref) => {
   };
 
   const onInputChange = async (event) => {
-    let valido = true;
     const lista_extensoes = obterListaExtensoes(props.accept);
-    const QUANTIDADE_ARQUIVOS = event.target.files.length;
+    const arquivosSelecionados = Array.from(event.target.files || []);
+    const QUANTIDADE_ARQUIVOS = arquivosSelecionados.length;
+
+    if (!QUANTIDADE_ARQUIVOS) {
+      return;
+    }
+
+    const quantidadeAtual = props.concatenarNovosArquivos ? files.length : 0;
+    const quantidadeTotal = quantidadeAtual + QUANTIDADE_ARQUIVOS;
+
+    if (
+      props.quantidadeMaximaArquivos !== undefined &&
+      quantidadeTotal > props.quantidadeMaximaArquivos
+    ) {
+      toastError(
+        `Quantidade máxima de arquivos: ${props.quantidadeMaximaArquivos}`,
+      );
+      event.target.value = "";
+      return;
+    }
 
     const hasPDF = files.some((file) => file.nome.includes("pdf"));
     const hasXLS = files.some(
@@ -136,25 +187,39 @@ const InputFile = forwardRef((props, ref) => {
         file.base64.includes("application/vnd.ms-excel"),
     );
 
-    Array.from(event.target.files).forEach((file) => {
-      const nameParts = file.name.split(".");
-      const extensao = nameParts[nameParts.length - 1].toLowerCase();
-
-      const arquivoValido = props.ehPlanilhaMedicaoInicial
-        ? validarArquivoPlanilhaMedicao(file, extensao, hasPDF, hasXLS)
-        : validarArquivoGenerico(
-            file,
-            extensao,
-            lista_extensoes,
-            props.limiteTamanho,
-          );
-      if (!arquivoValido) {
-        valido = false;
+    let arquivosParaLer = [];
+    if (props.ehPlanilhaMedicaoInicial) {
+      let valido = true;
+      arquivosSelecionados.forEach((file) => {
+        const nameParts = file.name.split(".");
+        const extensao = nameParts[nameParts.length - 1].toLowerCase();
+        if (!validarArquivoPlanilhaMedicao(file, extensao, hasPDF, hasXLS)) {
+          valido = false;
+        }
+      });
+      if (valido) {
+        arquivosParaLer = arquivosSelecionados;
       }
-    });
-    if (valido) {
+    } else {
+      arquivosParaLer = arquivosSelecionados.filter((file) => {
+        const nameParts = file.name.split(".");
+        const extensao = nameParts[nameParts.length - 1].toLowerCase();
+        return validarArquivoGenerico(
+          file,
+          extensao,
+          lista_extensoes,
+          props.limiteTamanho,
+        );
+      });
+    }
+
+    if (inputRef.current) {
+      inputRef.current.value = "";
+    }
+
+    if (arquivosParaLer.length > 0) {
       let localFiles = [];
-      Array.from(event.target.files).forEach((file) => {
+      arquivosParaLer.forEach((file) => {
         readerFile(file)
           .then((anexo) => {
             localFiles.push({
@@ -164,7 +229,7 @@ const InputFile = forwardRef((props, ref) => {
             });
           })
           .then(() => {
-            if (localFiles.length === QUANTIDADE_ARQUIVOS) {
+            if (localFiles.length === arquivosParaLer.length) {
               toastSuccess(
                 props.toastSuccess || "Laudo(s) incluso(s) com sucesso",
               );
@@ -180,21 +245,25 @@ const InputFile = forwardRef((props, ref) => {
   };
 
   const {
-    accept,
+    accept = "",
     alignLeft,
-    className,
-    customHelpTextClassName,
-    disabled,
-    helpText,
+    className = "",
+    customHelpTextClassName = "",
+    disabled = false,
+    permiteExcluir = true,
+    onAbrirArquivo = openFile,
+    iconeRemover,
+    multiple,
+    helpText = "",
     icone,
-    input,
-    meta,
-    name,
-    required,
+    input = {},
+    meta = {},
+    name = "",
+    required = false,
     title,
     texto,
     ehPlanilhaMedicaoInicial,
-    validationFile,
+    validationFile = { touched: false },
     dataTestId,
   } = props;
 
@@ -262,11 +331,11 @@ const InputFile = forwardRef((props, ref) => {
               <div className="file-name-container">
                 <i className="fas fa-paperclip" />
                 <span
-                  onClick={() => openFile(file)}
+                  onClick={() => onAbrirArquivo(file)}
                   onKeyDown={(e) => {
                     if (e.key === "Enter" || e.key === " ") {
                       e.preventDefault();
-                      openFile(file);
+                      onAbrirArquivo(file);
                     }
                   }}
                   role="button"
@@ -276,22 +345,25 @@ const InputFile = forwardRef((props, ref) => {
                 >
                   {truncarString(file.nome, 40)}
                 </span>
-                <i
-                  onClick={() => deleteFile(key)}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter" || e.key === " ") {
-                      e.preventDefault();
-                      deleteFile(key);
-                    }
-                  }}
-                  role="button"
-                  tabIndex={0}
-                  aria-label={`Remover anexo ${file.nome}`}
-                  data-testid={`delete-file-${key}`}
-                  className={`fas ${
-                    ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt"
-                  } exclude-icon`}
-                />
+                {permiteExcluir && (
+                  <i
+                    onClick={() => deleteFile(key)}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter" || e.key === " ") {
+                        e.preventDefault();
+                        deleteFile(key);
+                      }
+                    }}
+                    role="button"
+                    tabIndex={0}
+                    aria-label={`Remover anexo ${file.nome}`}
+                    data-testid={`delete-file-${key}`}
+                    className={`fas ${
+                      iconeRemover ||
+                      (ehPlanilhaMedicaoInicial ? "fa-times" : "fa-trash-alt")
+                    } exclude-icon`}
+                  />
+                )}
               </div>
             </div>
           );
@@ -319,34 +391,15 @@ const InputFile = forwardRef((props, ref) => {
           data-cy={input.name}
           required={required}
           type="file"
-          multiple={ehPlanilhaMedicaoInicial ? true : input.multiple}
+          multiple={
+            ehPlanilhaMedicaoInicial ? true : (multiple ?? input.multiple)
+          }
           title={title}
         />
       </div>
     </>
   );
 });
-
-InputFile.propTypes = {
-  accept: PropTypes.string,
-  alignLeft: PropTypes.bool,
-  className: PropTypes.string,
-  customHelpTextClassName: PropTypes.string,
-  concatenarNovosArquivos: PropTypes.bool,
-  disabled: PropTypes.bool,
-  esconderAsterisco: PropTypes.bool,
-  helpText: PropTypes.string,
-  input: PropTypes.object,
-  label: PropTypes.string,
-  labelClassName: PropTypes.string,
-  meta: PropTypes.object,
-  name: PropTypes.string,
-  nomeNovoArquivo: PropTypes.string,
-  placeholder: PropTypes.string,
-  required: PropTypes.bool,
-  type: PropTypes.string,
-  validationFile: PropTypes.object,
-};
 
 InputFile.defaultProps = {
   accept: "",

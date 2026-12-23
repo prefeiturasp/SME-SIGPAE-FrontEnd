@@ -1,9 +1,9 @@
 import HTTP_STATUS from "http-status-codes";
 import moment from "moment";
-import { Component } from "react";
+import React, { Component } from "react";
 import { connect } from "react-redux";
 import { bindActionCreators } from "redux";
-import { Field, FormSection, formValueSelector, reduxForm } from "redux-form";
+import { Form, Field } from "react-final-form";
 import { Botao } from "src/components/Shareable/Botao";
 import {
   BUTTON_STYLE,
@@ -25,7 +25,14 @@ import {
   required,
   validaCPF,
 } from "src/helpers/fieldValidators";
-import { cpfMask, dateDelta, deepCopy, getError } from "src/helpers/utilities";
+import { aplicarMascara } from "src/components/Shareable/Input/MaskedInputText";
+import { cpfMask } from "src/constants/shared";
+import {
+  composeValidators,
+  dateDelta,
+  deepCopy,
+  getError,
+} from "src/helpers/utilities";
 import { loadSolicitacoesVigentes } from "src/reducers/incluirDietaEspecialReducer";
 import {
   deleteFotoAluno,
@@ -46,8 +53,15 @@ import "./style.scss";
 
 const minLength6 = minLength(6);
 const length7 = length(7);
+const formatarCpf = (valor) => aplicarMascara(valor, cpfMask);
+const parsearCpf = (valor) =>
+  valor ? String(valor).replace(/\D/g, "").slice(0, 11) : "";
+const validarCodigoEol = composeValidators(required, length7);
+const validarNomeAluno = composeValidators(required, minLength6);
+const validarCodigoEolEscola = composeValidators(required, length(6));
+const validarCpfResponsavel = composeValidators(required, validaCPF);
 
-class solicitacaoDietaEspecial extends Component {
+class SolicitacaoDietaEspecial extends Component {
   constructor(props) {
     super(props);
     window.changeForm = props.change;
@@ -263,28 +277,35 @@ class solicitacaoDietaEspecial extends Component {
     } = this.props;
 
     return (
-      <form className="special-diet mt-3" onSubmit={handleSubmit}>
+      <form className="special-diet mt-3" onSubmit={handleSubmit} noValidate>
         <CardMatriculados numeroAlunos={quantidadeAlunos} />
         <div className="card mt-2 p-4">
           <div className="row">
             <div className="col d-flex flex-row text-gray">
-              <Field
-                className="check-tipo-produto"
-                component={CheckboxField}
-                name="aluno_nao_matriculado"
-                dataTestId="checkbox-aluno-nao-matriculado"
-                type="checkbox"
-                onChange={(ehAlunoNaoMatriculado) => {
-                  this.props.loadSolicitacoesVigentes(null);
-                  this.props.reset();
-                  this.setState({
-                    aluno_nao_matriculado: ehAlunoNaoMatriculado,
-                  });
-                  if (ehAlunoNaoMatriculado) {
-                    this.atualizaCamposAlunoNaoMatriculado();
-                  }
-                }}
-              />
+              <Field name="aluno_nao_matriculado" type="checkbox">
+                {({ input, meta }) => (
+                  <CheckboxField
+                    className="check-tipo-produto"
+                    input={{
+                      ...input,
+                      onChange: (ehAlunoNaoMatriculado) => {
+                        this.props.loadSolicitacoesVigentes(null);
+                        this.props.reset();
+                        const ativo = Boolean(ehAlunoNaoMatriculado);
+                        input.onChange(ativo ? true : "");
+                        this.setState({
+                          aluno_nao_matriculado: ativo,
+                        });
+                        if (ativo) {
+                          this.atualizaCamposAlunoNaoMatriculado();
+                        }
+                      },
+                    }}
+                    meta={meta}
+                    dataTestId="checkbox-aluno-nao-matriculado"
+                  />
+                )}
+              </Field>
               <div className="ms-3">
                 Dieta Especial destina-se à aluno não matriculado na Rede
                 Municipal de Ensino
@@ -298,153 +319,170 @@ class solicitacaoDietaEspecial extends Component {
             </span>
             {this.state.aluno_nao_matriculado && (
               <div className="d-flex flex-row text-gray align-items-center">
-                <Field
-                  className="check-tipo-produto"
-                  component={CheckboxField}
-                  dataTestId="checkbox-dieta-para-recreio-nas-ferias"
-                  name="dieta_para_recreio_ferias"
-                  type="checkbox"
-                  onChange={(event, newValue) => {
-                    if (!newValue) {
-                      this.props.change("data_inicio", null);
-                      this.props.change("data_termino", null);
-                    }
-                  }}
-                />
+                <Field name="dieta_para_recreio_ferias" type="checkbox">
+                  {({ input, meta }) => (
+                    <CheckboxField
+                      className="check-tipo-produto"
+                      input={{
+                        ...input,
+                        onChange: (newValue) => {
+                          input.onChange(newValue);
+                          if (!newValue) {
+                            this.props.change("data_inicio", null);
+                            this.props.change("data_termino", null);
+                          }
+                        },
+                      }}
+                      meta={meta}
+                      dataTestId="checkbox-dieta-para-recreio-nas-ferias"
+                    />
+                  )}
+                </Field>
                 <span className="ms-3">Dieta para Recreio nas Férias</span>
               </div>
             )}
           </div>
           {!this.state.aluno_nao_matriculado && (
             <>
-              <FormSection name="aluno_json">
-                <div className="row">
-                  <div className="col-sm-2 col-12">
-                    <Field
-                      component={InputText}
-                      name="codigo_eol"
-                      dataTestId="input-codigo-eol-aluno"
-                      label="Cód. EOL do Aluno"
-                      placeholder="Insira o Código"
-                      className="form-control"
-                      type="number"
-                      required
-                      tabindex="1"
-                      validate={[required, length7]}
-                      onChange={this.onEolBlur}
-                    />
-                  </div>
-                </div>
-                <div className="row mt-3 mb-3">
-                  <div className="col-lg-2 col-xl-1 my-auto">
-                    {fotoAlunoSrc && (
-                      <img height="88" src={fotoAlunoSrc} alt="foto-aluno" />
-                    )}
-                    {!fotoAlunoSrc && (
-                      <>
-                        <img
-                          height="88"
-                          src="/assets/image/no-avatar.png"
-                          alt="foto-anonymous"
-                        />
-                        {codigo_eol &&
-                          codigo_eol.length >= 7 &&
-                          pertence_a_escola &&
-                          fotoAlunoSrc === undefined && (
-                            <div className="foto-legenda">
-                              Carregando imagem...
-                              <div className="text-center">
-                                <img
-                                  src="/assets/image/ajax-loader.gif"
-                                  alt="ajax-loader"
-                                />
-                              </div>
-                            </div>
-                          )}
-                        {codigo_eol &&
-                          codigo_eol.length >= 7 &&
-                          fotoAlunoSrc === null && (
-                            <>
-                              <div className="foto-legenda">
-                                Foto não encontrada
-                              </div>
-                            </>
-                          )}
-                      </>
-                    )}
-                  </div>
-                  <div className={`col-lg-10 col-xl-11 bloco-nome-data`}>
-                    <div className="row">
-                      <div className={`col-9`}>
-                        <Field
-                          component={InputText}
-                          name="nome"
-                          label="Nome completo do Aluno"
-                          className="form-control"
-                          disabled
-                          tabindex="-1"
-                          validate={[required, minLength6]}
-                        />
-                      </div>
-                      <div className="col-sm-3 col-12">
-                        <Field
-                          component={InputComData}
-                          label="Data de Nascimento"
-                          name="data_nascimento"
-                          className="form-control color-disabled"
-                          minDate={dateDelta(-360 * 99)}
-                          maxDate={dateDelta(-1)}
-                          showMonthDropdown
-                          showYearDropdown
-                          disabled
-                          tabindex="-1"
-                          required
-                          validate={required}
-                        />
-                      </div>
-                    </div>
-                    <span className="input-file">
-                      <input
-                        className="inputfile"
-                        data-testid="input-file-foto-aluno"
-                        name="foto_aluno"
-                        ref={(i) => (this.inputRef = i)}
-                        accept=".png, .jpeg, .jpg"
-                        type="file"
-                        onChange={(e) =>
-                          this.atualizarFoto(codigo_eol, e.target.files)
-                        }
+              <div className="row">
+                <div className="col-sm-2 col-12">
+                  <Field
+                    name="aluno_json.codigo_eol"
+                    validate={validarCodigoEol}
+                  >
+                    {({ input, meta }) => (
+                      <InputText
+                        input={{
+                          ...input,
+                          onChange: (event) => {
+                            input.onChange(event);
+                            this.onEolBlur(event);
+                          },
+                        }}
+                        meta={meta}
+                        dataTestId="input-codigo-eol-aluno"
+                        label="Cód. EOL do Aluno"
+                        placeholder="Insira o Código"
+                        className="form-control"
+                        type="number"
+                        required
+                        tabindex="1"
                       />
-                    </span>
-                    <Botao
-                      texto={
-                        !atualizandoImagem ? "Atualizar imagem" : "Aguarde..."
-                      }
-                      className="me-3"
-                      onClick={() => this.inputRef.click()}
-                      disabled={
-                        fotoAlunoSrc ||
-                        !codigo_eol ||
-                        codigo_eol.length < 7 ||
-                        atualizandoImagem
-                      }
-                      type={BUTTON_TYPE.BUTTON}
-                      style={BUTTON_STYLE.GREEN_OUTLINE}
-                    />
-                    <Botao
-                      disabled={
-                        !podeAtualizarFoto(criadoRf) ||
-                        !fotoAlunoSrc ||
-                        deletandoImagem
-                      }
-                      texto={!deletandoImagem ? "Deletar imagem" : "Aguarde..."}
-                      onClick={() => this.deletarFoto(codigo_eol)}
-                      type={BUTTON_TYPE.BUTTON}
-                      style={BUTTON_STYLE.RED_OUTLINE}
-                    />
-                  </div>
+                    )}
+                  </Field>
                 </div>
-              </FormSection>
+              </div>
+              <div className="row mt-3 mb-3">
+                <div className="col-lg-2 col-xl-1 my-auto">
+                  {fotoAlunoSrc && (
+                    <img height="88" src={fotoAlunoSrc} alt="foto-aluno" />
+                  )}
+                  {!fotoAlunoSrc && (
+                    <>
+                      <img
+                        height="88"
+                        src="/assets/image/no-avatar.png"
+                        alt="foto-anonymous"
+                      />
+                      {codigo_eol &&
+                        codigo_eol.length >= 7 &&
+                        pertence_a_escola &&
+                        fotoAlunoSrc === undefined && (
+                          <div className="foto-legenda">
+                            Carregando imagem...
+                            <div className="text-center">
+                              <img
+                                src="/assets/image/ajax-loader.gif"
+                                alt="ajax-loader"
+                              />
+                            </div>
+                          </div>
+                        )}
+                      {codigo_eol &&
+                        codigo_eol.length >= 7 &&
+                        fotoAlunoSrc === null && (
+                          <>
+                            <div className="foto-legenda">
+                              Foto não encontrada
+                            </div>
+                          </>
+                        )}
+                    </>
+                  )}
+                </div>
+                <div className={`col-lg-10 col-xl-11 bloco-nome-data`}>
+                  <div className="row">
+                    <div className={`col-9`}>
+                      <Field
+                        component={InputText}
+                        name="aluno_json.nome"
+                        label="Nome completo do Aluno"
+                        className="form-control"
+                        disabled
+                        tabindex="-1"
+                        validate={validarNomeAluno}
+                      />
+                    </div>
+                    <div className="col-sm-3 col-12">
+                      <Field
+                        component={InputComData}
+                        label="Data de Nascimento"
+                        name="aluno_json.data_nascimento"
+                        className="form-control color-disabled"
+                        minDate={dateDelta(-360 * 99)}
+                        maxDate={dateDelta(-1)}
+                        showMonthDropdown
+                        showYearDropdown
+                        disabled
+                        tabindex="-1"
+                        required
+                        validate={required}
+                      />
+                    </div>
+                  </div>
+                  <span className="input-file">
+                    <input
+                      className="inputfile"
+                      data-testid="input-file-foto-aluno"
+                      name="foto_aluno"
+                      ref={(i) => {
+                        this.inputRef = i;
+                      }}
+                      accept=".png, .jpeg, .jpg"
+                      type="file"
+                      onChange={(e) =>
+                        this.atualizarFoto(codigo_eol, e.target.files)
+                      }
+                    />
+                  </span>
+                  <Botao
+                    texto={
+                      !atualizandoImagem ? "Atualizar imagem" : "Aguarde..."
+                    }
+                    className="me-3"
+                    onClick={() => this.inputRef.click()}
+                    disabled={
+                      fotoAlunoSrc ||
+                      !codigo_eol ||
+                      codigo_eol.length < 7 ||
+                      atualizandoImagem
+                    }
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.GREEN_OUTLINE}
+                  />
+                  <Botao
+                    disabled={
+                      !podeAtualizarFoto(criadoRf) ||
+                      !fotoAlunoSrc ||
+                      deletandoImagem
+                    }
+                    texto={!deletandoImagem ? "Deletar imagem" : "Aguarde..."}
+                    onClick={() => this.deletarFoto(codigo_eol)}
+                    type={BUTTON_TYPE.BUTTON}
+                    style={BUTTON_STYLE.RED_OUTLINE}
+                  />
+                </div>
+              </div>
               {pertence_a_escola === false && (
                 <div className="current-diets">
                   <div className="pt-2 no-diets">
@@ -467,153 +505,151 @@ class solicitacaoDietaEspecial extends Component {
           )}
           {this.state.aluno_nao_matriculado && (
             <>
-              <FormSection name="aluno_nao_matriculado_data">
-                <div className="row">
-                  <div className="col-md-3">
-                    <Field
-                      component={InputText}
-                      name="codigo_eol_escola"
-                      label="Cód. EOL da Escola"
-                      placeholder="Insira o Código"
-                      className="form-control"
-                      type="number"
-                      required
-                      disabled
-                      validate={[required, length(6)]}
-                    />
-                  </div>
-                  <div className="col-md-9">
-                    <Field
-                      component={InputText}
-                      name="nome_escola"
-                      label="Nome da Escola"
-                      className="form-control"
-                      disabled
-                      validate={required}
-                    />
-                  </div>
+              <div className="row">
+                <div className="col-md-3">
+                  <Field
+                    component={InputText}
+                    name="aluno_nao_matriculado_data.codigo_eol_escola"
+                    label="Cód. EOL da Escola"
+                    placeholder="Insira o Código"
+                    className="form-control"
+                    type="number"
+                    required
+                    disabled
+                    validate={validarCodigoEolEscola}
+                  />
                 </div>
-                <div className="row">
+                <div className="col-md-9">
+                  <Field
+                    component={InputText}
+                    name="aluno_nao_matriculado_data.nome_escola"
+                    label="Nome da Escola"
+                    className="form-control"
+                    disabled
+                    validate={required}
+                  />
+                </div>
+              </div>
+              <div className="row">
+                <div className="col-md-3">
+                  <Field
+                    component={InputText}
+                    dataTestId="input-cpf-aluno"
+                    name="aluno_nao_matriculado_data.cpf"
+                    label="CPF do Aluno"
+                    className="form-control"
+                    format={formatarCpf}
+                    parse={parsearCpf}
+                    validate={validaCPF}
+                  />
+                </div>
+                <div className="col-md-6">
+                  <Field
+                    component={InputText}
+                    name="aluno_nao_matriculado_data.nome"
+                    label="Nome completo do Aluno"
+                    dataTestId="input-nome-completo-aluno"
+                    className="form-control"
+                    required
+                    validate={validarNomeAluno}
+                  />
+                </div>
+                <div className="col-md-3">
+                  <Field
+                    component={InputComData}
+                    dataTestId="div-data-nascimento-aluno"
+                    name="aluno_nao_matriculado_data.data_nascimento"
+                    label="Data de Nascimento"
+                    className="form-control"
+                    minDate={dateDelta(-360 * 99)}
+                    maxDate={dateDelta(-1)}
+                    validate={required}
+                    visitedError={true}
+                    showMonthDropdown
+                    showYearDropdown
+                    writable
+                  />
+                </div>
+              </div>
+              <div className="row">
+                <div className="col-md-3">
+                  <Field
+                    component={InputText}
+                    name="aluno_nao_matriculado_data.responsavel.cpf"
+                    dataTestId="input-cpf-responsavel"
+                    label="CPF do Responsável"
+                    className="form-control"
+                    format={formatarCpf}
+                    parse={parsearCpf}
+                    required
+                    validate={validarCpfResponsavel}
+                  />
+                </div>
+                <div className="col-md-9">
+                  <Field
+                    component={InputText}
+                    name="aluno_nao_matriculado_data.responsavel.nome"
+                    dataTestId="input-nome-completo-responsavel"
+                    label="Nome completo do Responsável"
+                    className="form-control"
+                    required
+                    validate={required}
+                  />
+                </div>
+              </div>
+              {this.props.dieta_para_recreio_ferias && (
+                <div className="row mt-2 align-items-end">
                   <div className="col-md-3">
                     <Field
-                      {...cpfMask}
-                      component={InputText}
-                      dataTestId="input-cpf-aluno"
-                      name="cpf"
-                      label="CPF do Aluno"
+                      component={InputComData}
+                      name="aluno_nao_matriculado_data.responsavel.data_inicio"
+                      dataTestId="div-data-inicio"
+                      label="Alteração válida pelo período:"
+                      placeholder="De"
                       className="form-control"
-                      validate={validaCPF}
-                    />
-                  </div>
-                  <div className="col-md-6">
-                    <Field
-                      component={InputText}
-                      name="nome"
-                      label="Nome completo do Aluno"
-                      dataTestId="input-nome-completo-aluno"
-                      className="form-control"
+                      minDate={dateDelta(-360 * 99)}
+                      maxDate={
+                        this.props.data_termino
+                          ? moment(this.props.data_termino, "DD/MM/YYYY")._d
+                          : dateDelta(365)
+                      }
+                      validate={required}
                       required
-                      validate={[required, minLength6]}
+                      inputOnChange={(value) => {
+                        this.props.change("data_inicio", value);
+                      }}
+                      showMonthDropdown
+                      showYearDropdown
                     />
                   </div>
                   <div className="col-md-3">
                     <Field
                       component={InputComData}
-                      dataTestId="div-data-nascimento-aluno"
-                      name="data_nascimento"
-                      label="Data de Nascimento"
+                      name="aluno_nao_matriculado_data.responsavel.data_termino"
+                      dataTestId="div-data-termino"
+                      label=""
+                      placeholder="Até"
                       className="form-control"
-                      minDate={dateDelta(-360 * 99)}
-                      maxDate={dateDelta(-1)}
+                      minDate={
+                        this.props.data_inicio
+                          ? moment(
+                              this.props.data_inicio,
+                              "DD/MM/YYYY",
+                            ).toDate()
+                          : dateDelta(-360 * 99)
+                      }
+                      maxDate={dateDelta(365)}
                       validate={required}
-                      visitedError={true}
+                      inputOnChange={(value) => {
+                        this.props.change("data_termino", value);
+                      }}
+                      required
                       showMonthDropdown
                       showYearDropdown
-                      writable
                     />
                   </div>
                 </div>
-                <FormSection name="responsavel">
-                  <div className="row">
-                    <div className="col-md-3">
-                      <Field
-                        {...cpfMask}
-                        component={InputText}
-                        name="cpf"
-                        dataTestId="input-cpf-responsavel"
-                        label="CPF do Responsável"
-                        className="form-control"
-                        required
-                        validate={[required, validaCPF]}
-                      />
-                    </div>
-                    <div className="col-md-9">
-                      <Field
-                        component={InputText}
-                        name="nome"
-                        dataTestId="input-nome-completo-responsavel"
-                        label="Nome completo do Responsável"
-                        className="form-control"
-                        required
-                        validate={required}
-                      />
-                    </div>
-                  </div>
-                  {this.props.dieta_para_recreio_ferias && (
-                    <div className="row mt-2 align-items-end">
-                      <div className="col-md-3">
-                        <Field
-                          component={InputComData}
-                          name="data_inicio"
-                          dataTestId="div-data-inicio"
-                          label="Alteração válida pelo período:"
-                          placeholder="De"
-                          className="form-control"
-                          minDate={dateDelta(-360 * 99)}
-                          maxDate={
-                            this.props.data_termino
-                              ? moment(this.props.data_termino, "DD/MM/YYYY")._d
-                              : dateDelta(365)
-                          }
-                          validate={[required]}
-                          required
-                          inputOnChange={(value) => {
-                            this.props.change("data_inicio", value);
-                          }}
-                          showMonthDropdown
-                          showYearDropdown
-                        />
-                      </div>
-                      <div className="col-md-3">
-                        <Field
-                          component={InputComData}
-                          name="data_termino"
-                          dataTestId="div-data-termino"
-                          label=""
-                          placeholder="Até"
-                          className="form-control"
-                          minDate={
-                            this.props.data_inicio
-                              ? moment(
-                                  this.props.data_inicio,
-                                  "DD/MM/YYYY",
-                                ).toDate()
-                              : dateDelta(-360 * 99)
-                          }
-                          maxDate={dateDelta(365)}
-                          validate={[required]}
-                          inputOnChange={(value) => {
-                            this.props.change("data_termino", value);
-                          }}
-                          required
-                          showMonthDropdown
-                          showYearDropdown
-                        />
-                      </div>
-                    </div>
-                  )}
-                </FormSection>
-              </FormSection>
+              )}
               <hr />
 
               <Prescritor pertence_a_escola={!this.state.pertence_a_escola} />
@@ -641,11 +677,6 @@ class solicitacaoDietaEspecial extends Component {
               <Botao
                 texto="Enviar"
                 type={BUTTON_TYPE.SUBMIT}
-                onClick={handleSubmit((values) =>
-                  this.onSubmit({
-                    ...values,
-                  }),
-                )}
                 style={BUTTON_STYLE.GREEN}
                 disabled={
                   this.state.pertence_a_escola !== true &&
@@ -660,22 +691,36 @@ class solicitacaoDietaEspecial extends Component {
   }
 }
 
-const componentNameForm = reduxForm({
-  form: "solicitacaoDietaEspecial",
-  keepDirtyOnReinitialize: true,
-  destroyOnUnmount: false,
-})(withNavigationType(solicitacaoDietaEspecial));
+const componentNameForm = (props) => {
+  const formRef = React.useRef(null);
+  return (
+    <Form
+      keepDirtyOnReinitialize
+      onSubmit={(values) => formRef.current?.onSubmit({ ...values })}
+      render={({ handleSubmit, form, pristine, submitting, values }) => (
+        <SolicitacaoDietaEspecial
+          {...props}
+          ref={formRef}
+          change={form.change}
+          reset={() => form.reset()}
+          handleSubmit={handleSubmit}
+          pristine={pristine}
+          submitting={submitting}
+          files={values.files}
+          codigo_eol={values.codigo_eol}
+          aluno_nao_matriculado={values.aluno_nao_matriculado_data}
+          dieta_para_recreio_ferias={values.dieta_para_recreio_ferias}
+          data_inicio={values.data_inicio}
+          data_termino={values.data_termino}
+        />
+      )}
+    />
+  );
+};
 
-const selector = formValueSelector("solicitacaoDietaEspecial");
 const mapStateToProps = (state) => {
   return {
-    files: selector(state, "files"),
-    codigo_eol: selector(state, "codigo_eol"),
-    aluno_nao_matriculado: selector(state, "aluno_nao_matriculado_data"),
     solicitacoesVigentes: state.incluirDietaEspecial.solicitacoesVigentes,
-    dieta_para_recreio_ferias: selector(state, "dieta_para_recreio_ferias"),
-    data_inicio: selector(state, "data_inicio"),
-    data_termino: selector(state, "data_termino"),
   };
 };
 const mapDispatchToProps = (dispatch) =>
@@ -686,4 +731,7 @@ const mapDispatchToProps = (dispatch) =>
     dispatch,
   );
 
-export default connect(mapStateToProps, mapDispatchToProps)(componentNameForm);
+export default connect(
+  mapStateToProps,
+  mapDispatchToProps,
+)(withNavigationType(componentNameForm));

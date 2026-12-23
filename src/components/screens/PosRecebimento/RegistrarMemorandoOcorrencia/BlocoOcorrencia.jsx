@@ -42,24 +42,40 @@ const LimparCamposDependentes = ({
   motivo,
   motivosQueExigemDescricao,
   semLote,
+  quantidadePrimeiroLote,
   onEntrarModoSemLote,
   form,
 }) => {
-  const anterior = useRef({ categoria, tipoOcorrencia, motivo });
+  const anterior = useRef({
+    categoria,
+    tipoOcorrencia,
+    motivo,
+    semLote,
+    quantidadePrimeiroLote,
+  });
   useEffect(() => {
     if (anterior.current.categoria !== categoria) {
       form.change(`${prefix}.tipo_ocorrencia`, undefined);
       form.change(`${prefix}.motivo`, undefined);
       form.change(`${prefix}.descricao_detalhada`, undefined);
+      const quantidadePreservada =
+        anterior.current.quantidadePrimeiroLote ??
+        form.getState().values.ocorrencias?.[ocorrenciaIndex]?.lotes?.[0]
+          ?.quantidade_problema_devolucao ??
+        "0";
       if (semLote) {
-        const lotesAtuais =
-          form.getState().values.ocorrencias?.[ocorrenciaIndex]?.lotes || [];
-        const quantidadeAtual =
-          lotesAtuais[0]?.quantidade_problema_devolucao ?? "0";
         form.change(`${prefix}.lotes`, [
-          { ...criarLote(), quantidade_problema_devolucao: quantidadeAtual },
+          {
+            ...criarLote(),
+            quantidade_problema_devolucao: quantidadePreservada,
+          },
         ]);
         onEntrarModoSemLote?.(ocorrenciaIndex);
+      } else if (anterior.current.semLote) {
+        form.change(
+          `${prefix}.lotes[0].quantidade_problema_devolucao`,
+          quantidadePreservada,
+        );
       }
     } else if (anterior.current.tipoOcorrencia !== tipoOcorrencia) {
       form.change(`${prefix}.motivo`, undefined);
@@ -70,7 +86,17 @@ const LimparCamposDependentes = ({
     ) {
       form.change(`${prefix}.descricao_detalhada`, undefined);
     }
-    anterior.current = { categoria, tipoOcorrencia, motivo };
+    anterior.current = {
+      categoria,
+      tipoOcorrencia,
+      motivo,
+      semLote,
+      quantidadePrimeiroLote:
+        anterior.current.categoria !== categoria &&
+        (semLote || anterior.current.semLote)
+          ? anterior.current.quantidadePrimeiroLote
+          : quantidadePrimeiroLote,
+    };
   }, [
     prefix,
     ocorrenciaIndex,
@@ -79,6 +105,7 @@ const LimparCamposDependentes = ({
     motivo,
     motivosQueExigemDescricao,
     semLote,
+    quantidadePrimeiroLote,
     onEntrarModoSemLote,
     form,
   ]);
@@ -126,18 +153,6 @@ const BlocoOcorrencia = ({
       className="ocorrencia-memorando"
       data-testid={`ocorrencia-${ocorrenciaIndex}`}
     >
-      <LimparCamposDependentes
-        prefix={name}
-        ocorrenciaIndex={ocorrenciaIndex}
-        categoria={ocorrencia?.categoria}
-        tipoOcorrencia={ocorrencia?.tipo_ocorrencia}
-        motivo={ocorrencia?.motivo}
-        motivosQueExigemDescricao={opcoesMemorando.motivos_que_exigem_descricao}
-        semLote={semLote}
-        onEntrarModoSemLote={onEntrarModoSemLote}
-        form={form}
-      />
-
       <div className="row">
         <p className="head-green">
           <b>Dados do Produto</b>
@@ -476,6 +491,20 @@ const BlocoOcorrencia = ({
           />
         </div>
       </div>
+      <LimparCamposDependentes
+        prefix={name}
+        ocorrenciaIndex={ocorrenciaIndex}
+        categoria={ocorrencia?.categoria}
+        tipoOcorrencia={ocorrencia?.tipo_ocorrencia}
+        motivo={ocorrencia?.motivo}
+        motivosQueExigemDescricao={opcoesMemorando.motivos_que_exigem_descricao}
+        semLote={semLote}
+        quantidadePrimeiroLote={
+          ocorrencia?.lotes?.[0]?.quantidade_problema_devolucao
+        }
+        onEntrarModoSemLote={onEntrarModoSemLote}
+        form={form}
+      />
     </div>
   );
 };

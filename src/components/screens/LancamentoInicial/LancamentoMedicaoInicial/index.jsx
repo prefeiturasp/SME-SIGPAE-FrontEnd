@@ -64,6 +64,7 @@ import InformacoesMedicaoInicial from "./components/InformacoesMedicaoInicial";
 import { InformacoesMedicaoInicialCEI } from "./components/InformacoesMedicaoInicialCEI";
 import { LancamentoPorPeriodo } from "./components/LancamentoPorPeriodo";
 import { LancamentoPorPeriodoCEI } from "./components/LancamentoPorPeriodoCEI";
+import { obterModoOcorrencias } from "./components/BlocoOcorrencias/modoOcorrencias";
 import Ocorrencias from "./components/Ocorrencias";
 import { BUTTON_STYLE } from "src/components/Shareable/Botao/constants";
 import Botao from "src/components/Shareable/Botao";
@@ -116,6 +117,7 @@ export default () => {
 
   const [errosAoSalvar, setErrosAoSalvar] = useState([]);
   const [comOcorrencias, setComOcorrencias] = useState("");
+  const [modoOcorrencias, setModoOcorrencias] = useState(obterModoOcorrencias);
   const [opcaoSelecionada, setOpcaoSelecionada] = useState(null);
   const [arquivo, setArquivo] = useState([]);
   const [historicoEscola, setHistoricoEscola] = useState();
@@ -1086,6 +1088,7 @@ export default () => {
     setNaoPodeFinalizar(true);
     setErrosAoSalvar([]);
     setComOcorrencias("");
+    setArquivo([]);
     setOpen(false);
     setLoadingSolicitacaoMedicaoInicial(true);
     const opcaoMedicaoDividida = objectoPeriodos.find(
@@ -1215,7 +1218,15 @@ export default () => {
       data.append("com_ocorrencias", String(false));
     }
 
-    if (!opcaoSelecionada) {
+    const usarRegistro =
+      ehIMR && comOcorrencias === "true" && modoOcorrencias === "registro";
+    if (usarRegistro) data.append("modo_ocorrencias", "registro");
+
+    const deveEnviarAnexos = ehIMR
+      ? comOcorrencias === "true" && !usarRegistro
+      : !opcaoSelecionada;
+
+    if (deveEnviarAnexos) {
       let payloadAnexos = [];
       arquivo.forEach((element) => {
         payloadAnexos.push({
@@ -1237,8 +1248,18 @@ export default () => {
       data,
     );
     if (response.status === HTTP_STATUS.OK) {
-      toastSuccess("Medição Inicial finalizada com sucesso!");
+      toastSuccess(
+        ehIMR
+          ? "Medição enviada com sucesso!"
+          : "Medição Inicial finalizada com sucesso!",
+      );
       setObjSolicitacaoMIFinalizada(response.data);
+      if (ehIMR) {
+        setSolicitacaoMedicaoInicial((solicitacao) => ({
+          ...solicitacao,
+          status: response.data.status,
+        }));
+      }
       setFinalizandoMedicao(false);
       setErrosAoSalvar([]);
     } else {
@@ -1257,7 +1278,9 @@ export default () => {
         toastError("Não foi possível finalizar as alterações!");
       }
     }
-    onClickInfoBasicas();
+    if (!ehIMR || response.status === HTTP_STATUS.OK) {
+      onClickInfoBasicas();
+    }
   };
 
   return (
@@ -1452,6 +1475,8 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                modoOcorrencias={modoOcorrencias}
+                setModoOcorrencias={setModoOcorrencias}
                 escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />
@@ -1491,6 +1516,8 @@ export default () => {
                 setArquivo={setArquivo}
                 comOcorrencias={comOcorrencias}
                 setComOcorrencias={setComOcorrencias}
+                modoOcorrencias={modoOcorrencias}
+                setModoOcorrencias={setModoOcorrencias}
                 escolaSimples={escolaSimples}
                 setJustificativaSemLancamentos={setJustificativaSemLancamentos}
               />

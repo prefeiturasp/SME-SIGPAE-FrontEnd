@@ -9,9 +9,6 @@ import {
 } from "@testing-library/react";
 import { PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { localStorageMock } from "src/mocks/localStorageMock";
-import { Provider } from "react-redux";
-import { createStore, combineReducers } from "redux";
-import { reducer as formReducer } from "redux-form";
 
 import { mockMeusDadosTerceirizada } from "src/mocks/meusDados/terceirizada";
 import { mockGetMarcasProdutos } from "src/mocks/services/produto.service/mockGetMarcasProdutos";
@@ -31,31 +28,26 @@ import mock from "src/services/_mock";
 
 const renderWithReduxForm = (
   component,
-  initialState = {},
+  _initialState = {},
   initialEntries = [`/gestao-produto/editar?uuid=${mockGetHomologacao.uuid}`],
 ) => {
-  const rootReducer = combineReducers({ form: formReducer });
-  const store = createStore(rootReducer, initialState);
-
   return render(
-    <Provider store={store}>
-      <MemoryRouter
-        initialEntries={initialEntries}
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true,
+    <MemoryRouter
+      initialEntries={initialEntries}
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
+      <MeusDadosContext.Provider
+        value={{
+          meusDados: mockMeusDadosTerceirizada,
+          setMeusDados: jest.fn(),
         }}
       >
-        <MeusDadosContext.Provider
-          value={{
-            meusDados: mockMeusDadosTerceirizada,
-            setMeusDados: jest.fn(),
-          }}
-        >
-          {component}
-        </MeusDadosContext.Provider>
-      </MemoryRouter>
-    </Provider>,
+        {component}
+      </MeusDadosContext.Provider>
+    </MemoryRouter>,
   );
 };
 

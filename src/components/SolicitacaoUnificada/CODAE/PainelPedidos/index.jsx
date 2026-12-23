@@ -1,7 +1,6 @@
 import { ordenarPedidosDataMaisRecente } from "src/helpers/painelPedidos";
-import React, { Component } from "react";
-import { connect } from "react-redux";
-import { Field, formValueSelector, reduxForm } from "redux-form";
+import React, { Component, useMemo } from "react";
+import { Form, Field } from "react-final-form";
 import { FiltroEnum, TIPODECARD } from "../../../../constants/shared";
 import { dataAtualDDMMYYYY } from "../../../../helpers/utilities";
 import { getCODAEPedidosSolicitacoesUnificadas } from "../../../../services/solicitacaoUnificada.service";
@@ -41,13 +40,13 @@ class PainelPedidos extends Component {
     getCODAEPedidosSolicitacoesUnificadas(filtro, paramsFromPrevPage).then(
       (response) => {
         let pedidosPrioritarios = ordenarPedidosDataMaisRecente(
-          filtraPrioritarios(response.results)
+          filtraPrioritarios(response.results),
         );
         let pedidosNoPrazoLimite = ordenarPedidosDataMaisRecente(
-          filtraNoLimite(response.results)
+          filtraNoLimite(response.results),
         );
         let pedidosNoPrazoRegular = ordenarPedidosDataMaisRecente(
-          filtraRegular(response.results)
+          filtraRegular(response.results),
         );
         this.setState({
           pedidosPrioritarios,
@@ -55,7 +54,7 @@ class PainelPedidos extends Component {
           pedidosNoPrazoRegular,
           pedidosCarregados: true,
         });
-      }
+      },
     );
   }
 
@@ -108,7 +107,7 @@ class PainelPedidos extends Component {
     if (this.props.filtros) {
       this.props.change(
         "diretoria_regional",
-        this.props.filtros.diretoria_regional
+        this.props.filtros.diretoria_regional,
       );
       this.props.change("lote", this.props.filtros.lote);
     }
@@ -152,70 +151,92 @@ class PainelPedidos extends Component {
                   {usuarioEhCODAEGestaoAlimentacao() ? (
                     <>
                       <div className="offset-3 col-3">
-                        <Field
-                          component={ASelect}
-                          showSearch
-                          onChange={(value) => {
-                            const filtros_ = {
-                              diretoria_regional: value || undefined,
-                              lote: filtros.lote,
-                            };
-                            this.setFiltros(filtros_);
-                            this.filtrar(FiltroEnum.SEM_FILTRO, filtros_);
-                          }}
-                          onBlur={(e) => {
-                            e.preventDefault();
-                          }}
-                          name="diretoria_regional"
-                          filterOption={(inputValue, option) =>
-                            option.props.children
-                              .toString()
-                              .toLowerCase()
-                              .includes(inputValue.toLowerCase())
-                          }
-                        >
-                          {diretoriasRegionais}
+                        <Field name="diretoria_regional">
+                          {({ input, meta }) => (
+                            <ASelect
+                              input={{
+                                ...input,
+                                onChange: (value) => {
+                                  input.onChange(value);
+                                  const filtros_ = {
+                                    diretoria_regional: value || undefined,
+                                    lote: filtros.lote,
+                                  };
+                                  this.setFiltros(filtros_);
+                                  this.filtrar(FiltroEnum.SEM_FILTRO, filtros_);
+                                },
+                                onBlur: (e) => {
+                                  e.preventDefault();
+                                },
+                              }}
+                              meta={meta}
+                              showSearch
+                              filterOption={(inputValue, option) =>
+                                option.props.children
+                                  .toString()
+                                  .toLowerCase()
+                                  .includes(inputValue.toLowerCase())
+                              }
+                            >
+                              {diretoriasRegionais}
+                            </ASelect>
+                          )}
                         </Field>
                       </div>
                       <div className="col-3">
-                        <Field
-                          component={ASelect}
-                          showSearch
-                          onChange={(value) => {
-                            const filtros_ = {
-                              diretoria_regional: filtros.diretoria_regional,
-                              lote: value || undefined,
-                            };
-                            this.setFiltros(filtros_);
-                            this.filtrar(FiltroEnum.SEM_FILTRO, filtros_);
-                          }}
-                          onBlur={(e) => {
-                            e.preventDefault();
-                          }}
-                          name="lote"
-                          filterOption={(inputValue, option) =>
-                            option.props.children
-                              .toString()
-                              .toLowerCase()
-                              .includes(inputValue.toLowerCase())
-                          }
-                        >
-                          {lotes}
+                        <Field name="lote">
+                          {({ input, meta }) => (
+                            <ASelect
+                              input={{
+                                ...input,
+                                onChange: (value) => {
+                                  input.onChange(value);
+                                  const filtros_ = {
+                                    diretoria_regional:
+                                      filtros.diretoria_regional,
+                                    lote: value || undefined,
+                                  };
+                                  this.setFiltros(filtros_);
+                                  this.filtrar(FiltroEnum.SEM_FILTRO, filtros_);
+                                },
+                                onBlur: (e) => {
+                                  e.preventDefault();
+                                },
+                              }}
+                              meta={meta}
+                              showSearch
+                              filterOption={(inputValue, option) =>
+                                option.props.children
+                                  .toString()
+                                  .toLowerCase()
+                                  .includes(inputValue.toLowerCase())
+                              }
+                            >
+                              {lotes}
+                            </ASelect>
+                          )}
                         </Field>
                       </div>
                     </>
                   ) : (
                     <div className="offset-6 col-3 text-end">
-                      <Field
-                        component={Select}
-                        name="visao_por"
-                        naoDesabilitarPrimeiraOpcao
-                        onChange={(event) =>
-                          this.onFiltroSelected(event.target.value)
-                        }
-                        placeholder={"Filtro por"}
-                        options={visaoPorCombo}
-                      />
+                      <Field name="visao_por">
+                        {({ input, meta }) => (
+                          <Select
+                            input={{
+                              ...input,
+                              onChange: (event) => {
+                                input.onChange(event);
+                                this.onFiltroSelected(event.target.value);
+                              },
+                            }}
+                            meta={meta}
+                            naoDesabilitarPrimeiraOpcao
+                            placeholder={"Filtro por"}
+                            options={visaoPorCombo}
+                          />
+                        )}
+                      </Field>
                     </div>
                   )}
                 </div>
@@ -262,15 +283,34 @@ class PainelPedidos extends Component {
   }
 }
 
-const PainelPedidosForm = reduxForm({
-  form: "painelPedidos",
-  enableReinitialize: true,
-})(PainelPedidos);
-const selector = formValueSelector("painelPedidos");
-const mapStateToProps = (state) => {
-  return {
-    valorDoFiltro: selector(state, "visao_por"),
-  };
+const PainelPedidosForm = (props) => {
+  const diretoriaRegional = props.filtros?.diretoria_regional;
+  const lote = props.filtros?.lote;
+  const initialValues = useMemo(
+    () =>
+      diretoriaRegional !== undefined || lote !== undefined
+        ? {
+            diretoria_regional: diretoriaRegional,
+            lote,
+          }
+        : undefined,
+    [diretoriaRegional, lote],
+  );
+
+  return (
+    <Form
+      onSubmit={() => {}}
+      initialValues={initialValues}
+      render={({ handleSubmit, form, values }) => (
+        <PainelPedidos
+          {...props}
+          handleSubmit={handleSubmit}
+          change={form.change}
+          valorDoFiltro={values.visao_por}
+        />
+      )}
+    />
+  );
 };
 
-export default connect(mapStateToProps)(PainelPedidosForm);
+export default PainelPedidosForm;

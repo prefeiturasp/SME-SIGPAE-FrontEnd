@@ -5,7 +5,7 @@ import { isEqual } from "lodash";
 import React, { Component, Fragment } from "react";
 import { Modal } from "react-bootstrap";
 import { connect } from "react-redux";
-import { Field, formValueSelector, reduxForm } from "redux-form";
+import { Form, Field } from "react-final-form";
 import { getSomatorioFaixas } from "src/services/alteracaoDeCardapio";
 import {
   getSolicitacoesKitLanche,
@@ -24,6 +24,7 @@ import {
 } from "../../../helpers/fieldValidators";
 import {
   checaSeDataEstaEntre2e5DiasUteis,
+  composeValidators,
   converterDDMMYYYYparaYYYYMMDD,
   escolaEhCei,
   fimDoCalendario,
@@ -53,7 +54,7 @@ import {
 const { SOLICITACAO_CEI, SOLICITACAO_NORMAL } = TIPO_SOLICITACAO;
 
 const ENTER = 13;
-export class SolicitacaoDeKitLanche extends Component {
+class SolicitacaoDeKitLancheBase extends Component {
   constructor(props) {
     super(props);
     const ehCei = escolaEhCei();
@@ -86,8 +87,15 @@ export class SolicitacaoDeKitLanche extends Component {
     this.updateKitsChecked = this.updateKitsChecked.bind(this);
     this.getNumeroTotalDeKits = this.getNumeroTotalDeKits.bind(this);
 
-    this.validatorsLocalPasseio = [required, maxLength(160)];
+    this.validatorsLocalPasseio = composeValidators(required, maxLength(160));
+    this.submitMeta = {};
   }
+
+  handleFormSubmit = (values) => {
+    const meta = this.submitMeta || {};
+    this.submitMeta = {};
+    return this.onSubmit({ ...values, ...meta });
+  };
 
   validarQuantidadeAlunos = (value) => {
     const { meusDados } = this.props;
@@ -215,8 +223,9 @@ export class SolicitacaoDeKitLanche extends Component {
     }
   }
 
-  componentDidUpdate() {
-    const { meusDados, proximos_dois_dias_uteis } = this.props;
+  async componentDidUpdate(prevProps) {
+    const { meusDados, proximos_dois_dias_uteis, formValues, dispatch } =
+      this.props;
     const { loading } = this.state;
     const dadosDaAPItotalmenteCarregados =
       meusDados !== null && proximos_dois_dias_uteis !== null && loading;
@@ -224,6 +233,38 @@ export class SolicitacaoDeKitLanche extends Component {
       this.setState({
         loading: false,
       });
+    }
+    const previousValues = prevProps.formValues || {};
+    if (
+      escolaEhCei() &&
+      formValues?.evento_data &&
+      (previousValues.evento_data === undefined ||
+        previousValues.evento_data !== formValues.evento_data)
+    ) {
+      const response = await getSomatorioFaixas(
+        meusDados.vinculo_atual.instituicao.uuid,
+        converterDDMMYYYYparaYYYYMMDD(formValues.evento_data),
+      );
+      if (response.status === 200) {
+        dispatch({
+          type: "LOAD_ALUNOS_POR_FAIXA_ETARIA",
+          data: response.data.results
+            .filter((info) => info.faixa_etaria.inicio >= 12)
+            .sort((a, b) => a.faixa_etaria.inicio - b.faixa_etaria.inicio),
+        });
+      } else {
+        toastError(getError(response.data));
+      }
+    }
+    if (
+      formValues?.faixas_etarias &&
+      !isEqual(formValues.faixas_etarias, previousValues.faixas_etarias)
+    ) {
+      let totalAlunos = 0;
+      Object.values(formValues.faixas_etarias).forEach(
+        (v) => (totalAlunos += parseInt(v)),
+      );
+      dispatch({ type: "SET_TOTAL_ALUNOS_SELECIONADOS", data: totalAlunos });
     }
   }
 
@@ -519,7 +560,12 @@ export class SolicitacaoDeKitLanche extends Component {
         {loading ? (
           <div>Carregando...</div>
         ) : (
-          <form onKeyPress={this.onKeyPress} className="solicitacao-kit-lanche">
+          <form
+            onSubmit={handleSubmit}
+            onKeyPress={this.onKeyPress}
+            className="solicitacao-kit-lanche"
+            noValidate
+          >
             <Field component={"input"} type="hidden" name="uuid" />
             <div className="mt-3" />
             <CardMatriculados
@@ -560,18 +606,29 @@ export class SolicitacaoDeKitLanche extends Component {
               )}
               <div className="form-group row">
                 <div className="col-3">
-                  <Field
-                    component={InputComData}
-                    label="Data do passeio"
-                    name="evento_data"
-                    onBlur={(event) => this.validaDiasUteis(event.target.value)}
-                    minDate={proximos_dois_dias_uteis}
-                    maxDate={fimDoCalendario()}
-                    required
-                    validate={required}
-                    onChange={(value) => this.validaDiasUteis(value)}
-                    dataTestId="data-passeio"
-                  />
+                  <Field name="evento_data" validate={required}>
+                    {({ input, meta }) => (
+                      <InputComData
+                        input={{
+                          ...input,
+                          onChange: (value) => {
+                            input.onChange(value);
+                            this.validaDiasUteis(value);
+                          },
+                          onBlur: (event) => {
+                            input.onBlur(event);
+                            this.validaDiasUteis(event?.target?.value);
+                          },
+                        }}
+                        meta={meta}
+                        label="Data do passeio"
+                        minDate={proximos_dois_dias_uteis}
+                        maxDate={fimDoCalendario()}
+                        required
+                        dataTestId="data-passeio"
+                      />
+                    )}
+                  </Field>
                 </div>
                 <div className="col-9">
                   <Field
@@ -695,12 +752,9 @@ export class SolicitacaoDeKitLanche extends Component {
                   <Botao
                     texto={this.state.salvarAtualizarLbl}
                     disabled={pristine || submitting}
-                    onClick={handleSubmit((values) =>
-                      this.onSubmit({
-                        ...values,
-                        status: "RASCUNHO",
-                      }),
-                    )}
+                    onClick={() => {
+                      this.submitMeta = { status: "RASCUNHO" };
+                    }}
                     className="ms-3"
                     type={BUTTON_TYPE.SUBMIT}
                     style={BUTTON_STYLE.GREEN_OUTLINE}
@@ -709,12 +763,9 @@ export class SolicitacaoDeKitLanche extends Component {
                     texto="Enviar"
                     disabled={pristine || submitting}
                     type={BUTTON_TYPE.SUBMIT}
-                    onClick={handleSubmit((values) =>
-                      this.onSubmit({
-                        ...values,
-                        status: STATUS_DRE_A_VALIDAR,
-                      }),
-                    )}
+                    onClick={() => {
+                      this.submitMeta = { status: STATUS_DRE_A_VALIDAR };
+                    }}
                     style={BUTTON_STYLE.GREEN}
                     className="ms-3"
                   />
@@ -732,14 +783,14 @@ export class SolicitacaoDeKitLanche extends Component {
                     <Botao
                       texto="CONFIRMAR MESMO ASSIM"
                       type={BUTTON_TYPE.BUTTON}
-                      onClick={handleSubmit((values) =>
-                        this.onSubmit({
-                          ...values,
+                      onClick={() => {
+                        this.submitMeta = {
                           status: STATUS_DRE_A_VALIDAR,
                           salvo_em: new Date(),
                           confirmar: true,
-                        }),
-                      )}
+                        };
+                        this.props.form.submit();
+                      }}
                       style={BUTTON_STYLE.BLUE}
                       className="ms-3"
                     />
@@ -765,49 +816,32 @@ export class SolicitacaoDeKitLanche extends Component {
   }
 }
 
-SolicitacaoDeKitLanche = reduxForm({
-  form: "formKitLanche",
-  destroyOnUnmount: false,
-  onChange: async (values, dispatch, props, previousValues) => {
-    if (
-      escolaEhCei() &&
-      values.evento_data &&
-      (previousValues.evento_data === undefined ||
-        previousValues.evento_data !== values.evento_data)
-    ) {
-      const response = await getSomatorioFaixas(
-        props.meusDados.vinculo_atual.instituicao.uuid,
-        converterDDMMYYYYparaYYYYMMDD(values.evento_data),
-      );
-      if (response.status === 200) {
-        dispatch({
-          type: "LOAD_ALUNOS_POR_FAIXA_ETARIA",
-          data: response.data.results
-            .filter((info) => info.faixa_etaria.inicio >= 12)
-            .sort((a, b) => a.faixa_etaria.inicio - b.faixa_etaria.inicio),
-        });
-      } else {
-        toastError(getError(response.data));
-      }
-    }
-    if (
-      values.faixas_etarias &&
-      !isEqual(values.faixas_etarias, previousValues.faixas_etarias)
-    ) {
-      let totalAlunos = 0;
-      Object.values(values.faixas_etarias).forEach(
-        (v) => (totalAlunos += parseInt(v)),
-      );
-      dispatch({ type: "SET_TOTAL_ALUNOS_SELECIONADOS", data: totalAlunos });
-    }
-  },
-})(SolicitacaoDeKitLanche);
+export const SolicitacaoDeKitLanche = (props) => {
+  const formRef = React.useRef(null);
+  return (
+    <Form
+      onSubmit={(values) => formRef.current?.handleFormSubmit(values)}
+      render={({ handleSubmit, form, pristine, submitting, values }) => (
+        <SolicitacaoDeKitLancheBase
+          ref={formRef}
+          {...props}
+          form={form}
+          change={form.change}
+          reset={() => form.reset()}
+          handleSubmit={handleSubmit}
+          pristine={pristine}
+          submitting={submitting}
+          formValues={values}
+          tempo_passeio={values.tempo_passeio}
+          quantidade_alunos={values.quantidade_alunos}
+        />
+      )}
+    />
+  );
+};
 
-const selector = formValueSelector("formKitLanche");
 const mapStateToProps = (state) => {
   return {
-    tempo_passeio: selector(state, "tempo_passeio"),
-    quantidade_alunos: selector(state, "quantidade_alunos"),
     alunosPorFaixaEtaria: state.kitLanche.alunosPorFaixaEtaria,
     totalAlunosSelecionadosCei: state.kitLanche.totalAlunosSelecionadosCei,
   };

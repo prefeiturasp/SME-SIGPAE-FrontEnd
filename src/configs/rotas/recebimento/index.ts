@@ -4,6 +4,7 @@ import {
   usuarioEhCronograma,
   usuarioEhDilogAbastecimento,
   usuarioEhDilogDiretoria,
+  usuarioEhEmpresaFornecedor,
 } from "src/helpers/utilities";
 
 import CadastroFichaRecebimentoPage from "src/pages/Recebimento/FichaRecebimento/CadastroFichaRecebimentoPage";
@@ -18,6 +19,8 @@ import AjusteSaldoLaudoPage from "src/pages/Recebimento/AjusteSaldoLaudo/AjusteS
 import CadastroAjusteSaldoPage from "src/pages/Recebimento/AjusteSaldoLaudo/CadastroAjusteSaldoPage";
 import EditarAjusteSaldoPage from "src/pages/Recebimento/AjusteSaldoLaudo/EditarAjusteSaldoPage";
 import RelatorioDocumentosRecebimentoPage from "src/pages/Recebimento/Relatorios/RelatorioDocumentosRecebimentoPage";
+import DocumentosPagamentoPage from "src/pages/Recebimento/DocumentosPagamento/DocumentosPagamentoPage";
+import CadastroDocumentosPagamentoPage from "src/pages/Recebimento/DocumentosPagamento/CadastroDocumentosPagamentoPage";
 
 import * as constants from "../../constants";
 import { RotaInterface } from "../interfaces";
@@ -92,5 +95,15 @@ export const rotasRecebimento: Array<RotaInterface> = [
     path: `/${constants.RECEBIMENTO}/${constants.RELATORIO_DOCUMENTOS_RECEBIMENTO}`,
     component: RelatorioDocumentosRecebimentoPage,
     tipoUsuario: usuarioEhRecebimento() || usuarioEhCodaeDilog(),
+  },
+  {
+    path: `/${constants.RECEBIMENTO}/${constants.DOCUMENTOS_PAGAMENTO}`,
+    component: DocumentosPagamentoPage,
+    tipoUsuario: usuarioEhEmpresaFornecedor(),
+  },
+  {
+    path: `/${constants.RECEBIMENTO}/${constants.CADASTRO_DOCUMENTOS_PAGAMENTO}`,
+    component: CadastroDocumentosPagamentoPage,
+    tipoUsuario: usuarioEhEmpresaFornecedor(),
   },
 ];

@@ -340,6 +340,7 @@ export const ASSINADO_CODAE = "assinado-codae";
 export const RECEBIMENTO = "recebimento";
 export const POS_RECEBIMENTO = "pos-recebimento";
 export const MEMORANDO_OCORRENCIAS = "memorando-ocorrencias";
+export const ANALISE_MEMORANDO_OCORRENCIAS = "analise-memorando-ocorrencias";
 export const REGISTRAR_MEMORANDO_OCORRENCIA = "registrar-memorando-ocorrencia";
 export const TERMO_RECEBIMENTO_PROVISORIO = "termo-recebimento-provisorio";
 export const CADASTRO_TERMO_RECEBIMENTO_PROVISORIO =
@@ -364,6 +365,8 @@ export const DETALHAR_FICHA_RECEBIMENTO = "detalhar-ficha-recebimento";
 export const AJUSTE_SALDO_LAUDO = "ajuste-saldo-laudo";
 export const CADASTRO_SALDO_LAUDO = "cadastro-saldo-laudo";
 export const EDITAR_SALDO_LAUDO = "editar-saldo-laudo";
+export const DOCUMENTOS_PAGAMENTO = "documentos-pagamento";
+export const CADASTRO_DOCUMENTOS_PAGAMENTO = "cadastrar-documentos-pagamento";
 // Status dos pedidos
 
 export const STATUS_DRE_A_VALIDAR = "DRE_A_VALIDAR";

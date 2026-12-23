@@ -1,6 +1,5 @@
 import moment from "moment";
 import "moment/locale/pt-br";
-import { createTextMask } from "redux-form-input-masks";
 import { toastError } from "src/components/Shareable/Toast/dialogs";
 import { ENVIRONMENT } from "src/constants/config";
 import {
@@ -1061,8 +1060,8 @@ export const recreioNasFeriasDaMedicaoEMEIdaCEMEI = (solicitacao) =>
 
 export const recreioNasFeriasComColaboradores = (solicitacaoMedicaoInicial) => {
   return (
-    solicitacaoMedicaoInicial.recreio_nas_ferias?.unidades_participantes[0]
-      ?.tipos_alimentacao.colaboradores?.length > 0
+    (solicitacaoMedicaoInicial.recreio_nas_ferias?.unidades_participantes[0]
+      ?.tipos_alimentacao?.colaboradores?.length ?? 0) > 0
   );
 };
 
@@ -1136,18 +1135,6 @@ export const gerarParametrosConsulta = (data) => {
   });
   return params;
 };
-
-export const cpfMask = createTextMask({
-  pattern: "999.999.999-99",
-  allowEmpty: false,
-  guide: false,
-});
-
-export const cepMask = createTextMask({
-  pattern: "99999-999",
-  allowEmpty: false,
-  guide: true,
-});
 
 export const composeValidators =
   (...validators) =>
@@ -1287,6 +1274,16 @@ export const exibirModuloOcorrencias = () => {
 
 export const exibirMemorandoOcorrencias = () => {
   return !["production"].includes(ENVIRONMENT) && usuarioEhEscola();
+};
+
+export const exibirAnaliseMemorandoOcorrencias = () => {
+  const perfil = localStorage.getItem("perfil");
+  return (
+    !["production"].includes(ENVIRONMENT) &&
+    [PERFIL.DILOG_QUALIDADE, PERFIL.COORDENADOR_CODAE_DILOG_LOGISTICA].includes(
+      perfil,
+    )
+  );
 };
 
 export const exibirRelatorioAlimentacoesServidas = () => {

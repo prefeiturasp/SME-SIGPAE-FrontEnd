@@ -7,9 +7,6 @@ import {
   screen,
   waitFor,
 } from "@testing-library/react";
-import { Provider } from "react-redux";
-import { combineReducers, createStore } from "redux";
-import { change, reducer as formReducer } from "redux-form";
 import { MemoryRouter, useNavigate } from "react-router-dom";
 
 import AtualizacaoProdutoFormPage from "src/pages/Produto/AtualizacaoProdutoFormPage";
@@ -141,30 +138,25 @@ const TelaComTrocaDeProduto = () => {
   );
 };
 
-const renderTela = (store, initialEntries) =>
+const renderTela = (initialEntries) =>
   render(
-    <Provider store={store}>
-      <MemoryRouter
-        initialEntries={initialEntries}
-        future={{
-          v7_startTransition: true,
-          v7_relativeSplatPath: true,
+    <MemoryRouter
+      initialEntries={initialEntries}
+      future={{
+        v7_startTransition: true,
+        v7_relativeSplatPath: true,
+      }}
+    >
+      <MeusDadosContext.Provider
+        value={{
+          meusDados: mockMeusDadosTerceirizada,
+          setMeusDados: jest.fn(),
         }}
       >
-        <MeusDadosContext.Provider
-          value={{
-            meusDados: mockMeusDadosTerceirizada,
-            setMeusDados: jest.fn(),
-          }}
-        >
-          <TelaComTrocaDeProduto />
-        </MeusDadosContext.Provider>
-      </MemoryRouter>
-    </Provider>,
+        <TelaComTrocaDeProduto />
+      </MeusDadosContext.Provider>
+    </MemoryRouter>,
   );
-
-const criarStore = (initialState = {}) =>
-  createStore(combineReducers({ form: formReducer }), initialState);
 
 const inputsDaLinha = (nome) =>
   screen.getByText(nome).parentElement.querySelectorAll("input");
@@ -215,10 +207,8 @@ describe("AtualizacaoProdutoFormPage - isolamento entre produtos", () => {
   });
 
   it("não reaproveita informações nutricionais ao trocar de produto na mesma sessão", async () => {
-    const store = criarStore();
-
     await act(async () => {
-      renderTela(store, [`/gestao-produto/editar?uuid=${UUID_PRODUTO_A}`]);
+      renderTela([`/gestao-produto/editar?uuid=${UUID_PRODUTO_A}`]);
     });
 
     await avancarParaInformacoesNutricionais();
@@ -242,89 +232,32 @@ describe("AtualizacaoProdutoFormPage - isolamento entre produtos", () => {
 
     expect(quantidadeAcucaresB.value).toBe("20");
     expect(quantidadeLactoseB.value).toBe("");
-
-    const valoresDoFormulario = store.getState().form.atualizacaoProduto.values;
-    expect(
-      valoresDoFormulario[`informacao=${informacaoLactose.uuid}`],
-    ).toBeUndefined();
   });
 
-  it("descarta valores residuais de outro produto ao entrar na tela", async () => {
-    const store = criarStore();
-    store.dispatch(
-      change(
-        "atualizacaoProduto",
-        `informacao=${informacaoLactose.uuid}.porcao`,
-        "99",
-      ),
-    );
-    store.dispatch(
-      change(
-        "atualizacaoProduto",
-        `informacao=${informacaoLactose.uuid}.valor_diario`,
-        "50",
-      ),
-    );
+  it("descarta valores residuais ao desmontar um produto e abrir outro", async () => {
+    let utilitarios;
+    await act(async () => {
+      utilitarios = renderTela([
+        `/gestao-produto/editar?uuid=${UUID_PRODUTO_A}`,
+      ]);
+    });
+
+    await avancarParaInformacoesNutricionais();
+    const [quantidadeLactoseA] = inputsDaLinha("LACTOSE");
+    fireEvent.change(quantidadeLactoseA, { target: { value: "99" } });
+    expect(quantidadeLactoseA.value).toBe("99");
+
+    utilitarios.unmount();
 
     await act(async () => {
-      renderTela(store, [`/gestao-produto/editar?uuid=${UUID_PRODUTO_B}`]);
+      renderTela([`/gestao-produto/editar?uuid=${UUID_PRODUTO_B}`]);
     });
 
     await avancarParaInformacoesNutricionais();
 
     expect(screen.getByDisplayValue("50 G")).toBeInTheDocument();
 
-    const [quantidadeLactose] = inputsDaLinha("LACTOSE");
-    expect(quantidadeLactose.value).toBe("");
-  });
-
-  it("descarta campos nutricionais órfãos ao montar o passo 2", async () => {
-    const store = criarStore();
-
-    await act(async () => {
-      renderTela(store, [`/gestao-produto/editar?uuid=${UUID_PRODUTO_B}`]);
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Identificação do Produto")).toBeInTheDocument();
-    });
-
-    const chaveLactose = `informacao=${informacaoLactose.uuid}`;
-    act(() => {
-      store.dispatch(
-        change("atualizacaoProduto", `${chaveLactose}.porcao`, "99"),
-      );
-    });
-    expect(
-      store.getState().form.atualizacaoProduto.values[chaveLactose],
-    ).toEqual({ porcao: "99" });
-
-    await avancarParaInformacoesNutricionais();
-
-    const [quantidadeLactose] = inputsDaLinha("LACTOSE");
-    expect(quantidadeLactose.value).toBe("");
-    expect(
-      store.getState().form.atualizacaoProduto.values[chaveLactose],
-    ).toBeUndefined();
-  });
-
-  it("limpa o formulário global ao sair da tela", async () => {
-    const store = criarStore();
-
-    let utilitarios;
-    await act(async () => {
-      utilitarios = renderTela(store, [
-        `/gestao-produto/editar?uuid=${UUID_PRODUTO_A}`,
-      ]);
-    });
-
-    await waitFor(() => {
-      expect(screen.getByText("Identificação do Produto")).toBeInTheDocument();
-    });
-    expect(store.getState().form.atualizacaoProduto).toBeDefined();
-
-    utilitarios.unmount();
-
-    expect(store.getState().form.atualizacaoProduto?.values).toBeUndefined();
+    const [quantidadeLactoseB] = inputsDaLinha("LACTOSE");
+    expect(quantidadeLactoseB.value).toBe("");
   });
 });

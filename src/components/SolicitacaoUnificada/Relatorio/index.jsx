@@ -5,8 +5,7 @@ import {
   BUTTON_STYLE,
   BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
-import { reduxForm, formValueSelector } from "redux-form";
-import { connect } from "react-redux";
+import { Form } from "react-final-form";
 import { getSolicitacaoUnificada } from "src/services/solicitacaoUnificada.service";
 import { visualizaBotoesDoFluxoSolicitacaoUnificada } from "src/helpers/utilities";
 import CorpoRelatorio from "./componentes/CorpoRelatorio";
@@ -388,20 +387,20 @@ const Relatorio = (props) => {
   );
 };
 
-const formName = "relatorioSolicitacaoUnificada";
-const RelatorioForm = reduxForm({
-  form: formName,
-  enableReinitialize: true,
-})(Relatorio);
+const RelatorioForm = (props) => (
+  <Form
+    onSubmit={() => {}}
+    render={({ handleSubmit, form, values }) => (
+      <Relatorio
+        {...props}
+        handleSubmit={handleSubmit}
+        change={form.change}
+        justificativa={values.justificativa}
+        escolas={values.escolas}
+        motivo_cancelamento={values.motivo_cancelamento}
+      />
+    )}
+  />
+);
 
-const selector = formValueSelector(formName);
-
-const mapStateToProps = (state) => {
-  return {
-    justificativa: selector(state, "justificativa"),
-    escolas: selector(state, "escolas"),
-    motivo_cancelamento: selector(state, "motivo_cancelamento"),
-  };
-};
-
-export default connect(mapStateToProps)(RelatorioForm);
+export default RelatorioForm;

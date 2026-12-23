@@ -132,6 +132,7 @@ describe("PainelInicial - Perfil Fornecedor", () => {
     expect(screen.getByText("Documentos de Recebimento")).toBeInTheDocument();
     expect(screen.getByText("Alterações de Cronograma")).toBeInTheDocument();
     expect(screen.getByText("Layout de Embalagem")).toBeInTheDocument();
+    expect(screen.getByText("Documentos de Pagamento")).toBeInTheDocument();
   });
 
   it("navega para Cronograma de Entrega ao clicar no card", () => {
@@ -164,6 +165,13 @@ describe("PainelInicial - Perfil Fornecedor", () => {
     fireEvent.click(screen.getByText("Layout de Embalagem"));
     expect(mockNavigate).toHaveBeenCalledWith(
       "pre-recebimento/layout-embalagem",
+    );
+  });
+
+  it("navega para Documentos de Pagamento ao clicar no card", () => {
+    fireEvent.click(screen.getByText("Documentos de Pagamento"));
+    expect(mockNavigate).toHaveBeenCalledWith(
+      "recebimento/documentos-pagamento",
     );
   });
 

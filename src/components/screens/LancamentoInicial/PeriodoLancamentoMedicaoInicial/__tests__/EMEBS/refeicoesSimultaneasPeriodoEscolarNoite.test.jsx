@@ -701,12 +701,7 @@ describe("Teste Refeições Simultâneas período NOITE - EMEBS", () => {
 
         const mensagem = "Minha justificativa para dietas simultâneas.";
         const ckEditor = screen.getByTestId("ckeditor-mock");
-        const definidorDeValorNativo = Object.getOwnPropertyDescriptor(
-          window.HTMLTextAreaElement.prototype,
-          "value",
-        ).set;
-        definidorDeValorNativo.call(ckEditor, mensagem);
-        ckEditor.dispatchEvent(new Event("input", { bubbles: true }));
+        fireEvent.change(ckEditor, { target: { value: mensagem } });
 
         await waitFor(() => {
           expect(ckEditor.value).toBe(mensagem);

@@ -128,7 +128,12 @@ test("Relatório Aguardando Vigência -  visão Terceirizada", async () => {
     expect(screen.getAllByText("Lote")).toHaveLength(2);
     expect(screen.getAllByText("Tipo de Gestão")).toHaveLength(2);
 
-    expect(screen.getByText(/Observações/i)).toBeInTheDocument();
+    expect(screen.getAllByText(/Observações/i).length).toBeGreaterThan(0);
+    expect(screen.getByText("Motivo da alteração")).toBeInTheDocument();
+    expect(
+      screen.getByDisplayValue("Dieta Especial - Recreio nas Férias"),
+    ).toBeInTheDocument();
+    expect(screen.getAllByText("observação").length).toBeGreaterThan(0);
 
     const textoProtocolo = screen.getAllByText("Gerar Protocolo");
     const buttonGerarProtocolo = textoProtocolo[0].closest("button");

@@ -1,5 +1,6 @@
 import React, { Component } from "react";
-import { Field, FieldArray } from "redux-form";
+import { Field } from "react-final-form";
+import { FieldArray } from "react-final-form-arrays";
 import InputText from "../../../../Shareable/Input/InputText";
 import Especificacoes from "./components/Especificacoes";
 import { required } from "../../../../../helpers/fieldValidators";
@@ -148,18 +149,33 @@ class Step3 extends Component {
           </div>
           <div className="col-12 btn-produto">
             <Field
-              component={ManagedInputFileField}
-              concatenarNovosArquivos
-              className="inputfile"
-              texto="Anexar"
               name="anexos"
-              ehCadastroProduto={true}
-              accept=".png, .doc, .pdf, .docx, .jpeg, .jpg"
-              onChange={this.props.setFiles}
-              removeFile={this.props.removeFile}
-              validate={payload && this.ehRascunho(payload) ? [] : [required]}
-              toastSuccessMessage="Imagem do produto inclusa com sucesso"
-            />
+              validate={
+                payload && this.ehRascunho(payload) ? undefined : required
+              }
+            >
+              {({ input, meta }) => (
+                <ManagedInputFileField
+                  input={{
+                    ...input,
+                    onChange: (files) => {
+                      input.onChange(files);
+                      if (this.props.setFiles) {
+                        this.props.setFiles(files);
+                      }
+                    },
+                  }}
+                  meta={meta}
+                  concatenarNovosArquivos
+                  className="inputfile"
+                  texto="Anexar"
+                  ehCadastroProduto={true}
+                  accept=".png, .doc, .pdf, .docx, .jpeg, .jpg"
+                  removeFile={this.props.removeFile}
+                  toastSuccessMessage="Imagem do produto inclusa com sucesso"
+                />
+              )}
+            </Field>
           </div>
         </section>
         {payload && this.ehRascunho(payload) && (

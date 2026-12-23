@@ -1,10 +1,32 @@
 import React from "react";
-import PropTypes from "prop-types";
 import InputErroMensagem from "../../Input/InputErroMensagem";
 import { ContadorCaracteres } from "../../ContadorCaracteres";
 import TooltipIcone from "../../TooltipIcone";
 import "../style.scss";
 
+/**
+ * @typedef {Object} TextAreaProps
+ * @property {string} [className]
+ * @property {boolean} [disabled]
+ * @property {string} [helpText]
+ * @property {Object} [input]
+ * @property {string} [label]
+ * @property {Object} [meta]
+ * @property {string} [name]
+ * @property {string} [placeholder]
+ * @property {boolean} [required]
+ * @property {number} [contador]
+ * @property {string} [valorInicial]
+ * @property {string} [tooltipText]
+ * @property {string} [height]
+ * @property {number} [maxLength]
+ * @property {Function} [inputOnChange]
+ * @property {string} [dataTestId]
+ */
+
+/**
+ * @param {TextAreaProps} props
+ */
 export const TextArea = (props) => {
   const {
     className,
@@ -68,23 +90,4 @@ export const TextArea = (props) => {
       <InputErroMensagem meta={meta} />
     </div>
   );
-};
-
-TextArea.propTypes = {
-  className: PropTypes.string,
-  disabled: PropTypes.bool,
-  helpText: PropTypes.string,
-  input: PropTypes.object,
-  label: PropTypes.string,
-  meta: PropTypes.object,
-  name: PropTypes.string,
-  placeholder: PropTypes.string,
-  required: PropTypes.bool,
-  contador: PropTypes.number,
-  valorInicial: PropTypes.string,
-  tooltipText: PropTypes.string,
-  height: PropTypes.string,
-  maxLength: PropTypes.number,
-  inputOnChange: PropTypes.func,
-  dataTestId: PropTypes.string,
 };

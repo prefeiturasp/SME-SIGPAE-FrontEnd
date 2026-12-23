@@ -80,7 +80,7 @@ describe("MemorandoOcorrenciasPage", () => {
       quantidade_minima_retirada_kg: 10,
     });
     mock
-      .onGet("/pos-recebimento/memorandos-ocorrencia/")
+      .onPost("/pos-recebimento/memorandos-ocorrencia/listagem/")
       .reply(200, { count: 0, results: [] });
   });
 

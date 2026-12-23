@@ -1,6 +1,7 @@
 import React, { Component, Fragment } from "react";
 import HTTP_STATUS from "http-status-codes";
-import { reduxForm } from "redux-form";
+import arrayMutators from "final-form-arrays";
+import { Form } from "react-final-form";
 import Wizard from "../../../Shareable/Wizard";
 import Step1 from "./Step1";
 import Botao from "../../../Shareable/Botao";
@@ -28,7 +29,9 @@ import { Rascunhos } from "./Rascunhos";
 import { normalizarEspecificacoes } from "../helpers/normalizacaoEspecificacoes";
 import "./style.scss";
 
-class cadastroProduto extends Component {
+const INITIAL_VALUES_VAZIO = {};
+
+class CadastroProduto extends Component {
   constructor(props) {
     super(props);
     this.state = {
@@ -99,7 +102,17 @@ class cadastroProduto extends Component {
     this.removerRascunho = this.removerRascunho.bind(this);
     this.setBlockProximo = this.setBlockProximo.bind(this);
     this.resetModal = this.resetModal.bind(this);
+    this.submitAction = "enviar";
   }
+
+  handleFormSubmit = (values) => {
+    const action = this.submitAction;
+    this.submitAction = "enviar";
+    if (action === "rascunho") {
+      return this.updateOrCreateProduto({ ...values });
+    }
+    return this.onSubmit({ ...values });
+  };
 
   setaValoresStep2 = ({
     informacoes_nutricionais,
@@ -505,7 +518,7 @@ class cadastroProduto extends Component {
                 exibeFormularioInicial={this.exibeFormularioInicial}
               />
             ) : (
-              <form onSubmit={handleSubmit}>
+              <form onSubmit={handleSubmit} noValidate>
                 <Wizard
                   arrayOfObjects={wizardSteps}
                   currentStep={currentStep}
@@ -570,11 +583,9 @@ class cadastroProduto extends Component {
                       className="me-3 salvarRascunho"
                       type={BUTTON_TYPE.SUBMIT}
                       style={BUTTON_STYLE.GREEN}
-                      onClick={handleSubmit((values) =>
-                        this.updateOrCreateProduto({
-                          ...values,
-                        }),
-                      )}
+                      onClick={() => {
+                        this.submitAction = "rascunho";
+                      }}
                       disabled={
                         (currentStep === 1 &&
                           payload.informacoes_nutricionais.length === 0) ||
@@ -618,11 +629,9 @@ class cadastroProduto extends Component {
                         dataTestId="botao-enviar"
                         type={BUTTON_TYPE.SUBMIT}
                         style={BUTTON_STYLE.GREEN}
-                        onClick={handleSubmit((values) =>
-                          this.onSubmit({
-                            ...values,
-                          }),
-                        )}
+                        onClick={() => {
+                          this.submitAction = "enviar";
+                        }}
                       />
                     )}
                   </div>
@@ -636,11 +645,28 @@ class cadastroProduto extends Component {
   }
 }
 
-const componentNameForm = reduxForm({
-  form: "cadastroProduto",
-  validate: validate,
-  enableReinitialize: true,
-})(cadastroProduto);
+const componentNameForm = (props) => {
+  const formRef = React.useRef(null);
+  return (
+    <Form
+      mutators={{ ...arrayMutators }}
+      initialValues={props.initialValues || INITIAL_VALUES_VAZIO}
+      validate={(values) =>
+        formRef.current?.state.currentStep === 2 ? validate(values) : {}
+      }
+      onSubmit={(values) => formRef.current?.handleFormSubmit(values)}
+      render={({ handleSubmit, form }) => (
+        <CadastroProduto
+          ref={formRef}
+          {...props}
+          handleSubmit={handleSubmit}
+          change={form.change}
+          reset={() => form.reset()}
+        />
+      )}
+    />
+  );
+};
 
 const mapStateToProps = (state) => {
   return {

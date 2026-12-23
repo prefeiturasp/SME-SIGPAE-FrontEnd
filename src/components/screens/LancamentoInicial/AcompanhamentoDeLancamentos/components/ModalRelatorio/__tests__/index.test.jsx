@@ -337,6 +337,69 @@ describe("Testes de comportamento para componente - ModalRelatorio", () => {
   });
 });
 
+describe("Testes de comportamento para componente - ModalRelatorio Consolidado com período de lançamento", () => {
+  const mockOnClose = jest.fn();
+  const mockOnSubmit = jest.fn();
+
+  beforeEach(async () => {
+    mockOnClose.mockClear();
+    mockOnSubmit.mockClear();
+    mock
+      .onGet("/grupos-unidade-escolar/")
+      .reply(200, mockGetGrupoUnidadeEscolar);
+
+    await act(async () => {
+      render(
+        <MemoryRouter
+          future={{
+            v7_startTransition: true,
+            v7_relativeSplatPath: true,
+          }}
+        >
+          <MeusDadosContext.Provider
+            value={{
+              meusDados: mockMeusDadosCODAEGA,
+              setMeusDados: jest.fn(),
+            }}
+          >
+            <ModalRelatorio
+              show={true}
+              onClose={mockOnClose}
+              onSubmit={mockOnSubmit}
+              nomeRelatorio="Relatório Consolidado"
+              mesAnoSelecionado="6_2026"
+              periodoLancamento={{
+                data_inicial: "2026-06-18",
+                data_final: "2026-06-30",
+              }}
+            />
+          </MeusDadosContext.Provider>
+        </MemoryRouter>,
+      );
+    });
+
+    fireEvent.click(await screen.findByLabelText("Grupo 3 (CEU EMEI, EMEI)"));
+  });
+
+  it("bloqueia datas fora do período de lançamento das medições filtradas", async () => {
+    fireEvent.change(screen.getByPlaceholderText("Data inicial"), {
+      target: { value: "10/06/2026" },
+    });
+    fireEvent.change(screen.getByPlaceholderText("Data final"), {
+      target: { value: "17/06/2026" },
+    });
+
+    await waitFor(() => {
+      expect(
+        screen.getAllByText("Informe uma data dentro do mês de referência."),
+      ).toHaveLength(2);
+      expect(
+        screen.getByRole("button", { name: "Gerar Relatório" }),
+      ).toBeDisabled();
+    });
+  });
+});
+
 describe("Testes de comportamento para componente - ModalRelatorio Consolidado do Recreio nas Férias", () => {
   const mockOnClose = jest.fn();
   const mockOnSubmit = jest.fn();

@@ -29,9 +29,13 @@ import { mockMeusDadosSuperUsuarioMedicao } from "src/mocks/meusDados/superUsuar
 import { mockMeusDadosTerceirizada } from "src/mocks/meusDados/terceirizada";
 import { mockGetTiposUnidadeEscolar } from "src/mocks/services/cadastroTipoAlimentacao.service/mockGetTiposUnidadeEscolar";
 import { mockGetEscolaTercTotal } from "src/mocks/services/escola.service/mockGetEscolasTercTotal";
+import { mockGetGrupoUnidadeEscolar } from "src/mocks/services/escola.service/mockGetGrupoUnidadeEscolar";
 import { mockGetLotesSimples } from "src/mocks/services/lote.service/mockGetLotesSimples";
 import { mockDashboardResultados } from "src/mocks/services/medicaoInicial/dashboard.service/dashboardResultados";
-import { mockGetDashboardMedicaoInicial } from "src/mocks/services/medicaoInicial/dashboard.service/mockGetDashboardMedicaoInicial";
+import {
+  mockGetDashboardMedicaoInicial,
+  mockGetDashboardMedicaoInicialAprovadas,
+} from "src/mocks/services/medicaoInicial/dashboard.service/mockGetDashboardMedicaoInicial";
 import { mockGetDashboardMedicaoInicialNoresults } from "src/mocks/services/medicaoInicial/dashboard.service/mockGetDashboardMedicaoInicialNoResults";
 import { mockGetMesesAnosSolicitacoesMedicaoinicial } from "src/mocks/services/medicaoInicial/dashboard.service/mockGetMesesAnosSolicitacoesMedicaoinicial";
 import mock from "src/services/_mock";
@@ -383,6 +387,15 @@ describe("AcompanhamentoDeLancamentos", () => {
           ).toBeInTheDocument();
         },
       );
+    });
+
+    it("busca as DREs incluindo aquelas em que a empresa possui medições", () => {
+      const requisicoesDREs = mock.history.get.filter((request) =>
+        request.url.includes("/diretorias-regionais-simplissima/"),
+      );
+
+      expect(requisicoesDREs).toHaveLength(1);
+      expect(requisicoesDREs[0].params).toEqual({ com_medicoes: true });
     });
 
     it("não deve encontrar o seletor caso use um Perfil não permitido", async () => {
@@ -1021,6 +1034,25 @@ describe("AcompanhamentoDeLancamentos", () => {
       ]);
     });
 
+    it.each([PERFIL.ADMINISTRADOR_EMPRESA, PERFIL.USUARIO_EMPRESA])(
+      "exibe somente o mês e o ano para a Terceirizada (%s)",
+      async (perfil) => {
+        cleanup();
+        setupMocks({
+          mesesAnos: { results: [mesAnoDividido("t-y", "EMPRESA Y")] },
+        });
+        localStorage.setItem("tipo_perfil", TIPO_PERFIL.TERCEIRIZADA);
+        localStorage.setItem("perfil", perfil);
+        localStorage.setItem("tipo_servico", TIPO_SERVICO.TERCEIRIZADA);
+        await renderComponent(mockMeusDadosTerceirizada);
+        await selecionarDRE();
+
+        expect(
+          screen.getByRole("option", { name: "Junho - 2026" }),
+        ).toHaveValue("06_2026#t-y");
+      },
+    );
+
     it("filtra o dashboard pela empresa da opção selecionada", async () => {
       await selecionarMesReferencia("06_2026#t-y");
       await waitFor(() =>
@@ -1040,6 +1072,105 @@ describe("AcompanhamentoDeLancamentos", () => {
             terceirizada_medicao_dividida: "t-x",
           }),
         ),
+      );
+    });
+
+    describe.each([
+      ["Relatório Unificado", "relatorio-unificado/"],
+      ["Relatório Consolidado", "relatorio-consolidado/exportar-xlsx/"],
+    ])("%s", (nomeRelatorio, endpoint) => {
+      const url = `/medicao-inicial/solicitacao-medicao-inicial/${endpoint}`;
+
+      const gerarRelatorio = async () => {
+        fireEvent.click(
+          await screen.findByTestId("MEDICAO_APROVADA_PELA_CODAE"),
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByText("Filtrar"));
+        });
+        fireEvent.click(await screen.findByText(nomeRelatorio));
+        fireEvent.click(
+          await screen.findByLabelText("Grupo 3 (CEU EMEI, EMEI)"),
+        );
+        await act(async () => {
+          fireEvent.click(screen.getByText("Gerar Relatório"));
+        });
+      };
+
+      const requisicoesRelatorio = () =>
+        mock.history.get.filter((request) => request.url.includes(endpoint));
+
+      beforeEach(async () => {
+        cleanup();
+        mock.reset();
+        setupMocks({
+          totalizadores: mockGetDashboardMedicaoInicialAprovadas,
+          mesesAnos: {
+            results: [
+              mesAnoDividido("t-y", "EMPRESA Y"),
+              mesAnoDividido("t-x", "EMPRESA X"),
+              { ...mesAnoDividido(), mes: "05", terceirizada: null },
+              {
+                ...mesAnoDividido(),
+                mes: "01",
+                terceirizada: null,
+                recreio_nas_ferias: {
+                  uuid: "recreio-janeiro",
+                  titulo: "Recreio Janeiro",
+                },
+              },
+            ],
+          },
+        });
+        mock
+          .onGet("/grupos-unidade-escolar/")
+          .reply(200, mockGetGrupoUnidadeEscolar);
+        mock.onGet(url).reply(200, {});
+        await renderComponent();
+        await selecionarDRE();
+      });
+
+      it("envia a empresa da opção selecionada", async () => {
+        await selecionarMesReferencia("06_2026#t-y");
+        await gerarRelatorio();
+
+        await waitFor(() => expect(requisicoesRelatorio()).toHaveLength(1));
+        expect(requisicoesRelatorio()[0].params).toEqual(
+          expect.objectContaining({
+            status: "MEDICAO_APROVADA_PELA_CODAE",
+            mes: "06",
+            ano: "2026",
+            terceirizada_medicao_dividida: "t-y",
+          }),
+        );
+      });
+
+      it.each([
+        ["mês sem transferência", "05_2026", "05", null],
+        [
+          "Recreio nas Férias",
+          "01_2026|recreio-janeiro",
+          "01",
+          "recreio-janeiro",
+        ],
+      ])(
+        "não envia a empresa ao trocar para opção sem empresa (%s)",
+        async (_descricao, opcao, mes, recreioUuid) => {
+          await selecionarMesReferencia("06_2026#t-y");
+          await selecionarMesReferencia(opcao);
+          await gerarRelatorio();
+
+          await waitFor(() => expect(requisicoesRelatorio()).toHaveLength(1));
+          const { params } = requisicoesRelatorio()[0];
+          expect(params).toEqual(
+            expect.objectContaining({
+              mes,
+              ano: "2026",
+              recreio_uuid: recreioUuid,
+            }),
+          );
+          expect(params).not.toHaveProperty("terceirizada_medicao_dividida");
+        },
       );
     });
   });

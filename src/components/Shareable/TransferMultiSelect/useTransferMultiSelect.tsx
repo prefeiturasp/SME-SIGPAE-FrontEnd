@@ -32,7 +32,7 @@ export const useTransferMultiSelect = ({
   const [status, setStatus] = useState<TransferMultiSelectProps["status"]>("");
 
   const [touched, setTouched] = useState<boolean>(false);
-  const transferContainerRef = useRef<HTMLDivElement>();
+  const transferContainerRef = useRef<HTMLDivElement>(undefined);
 
   const setInicialSelectedKeys = (initialSelectedKeys: string[]) =>
     setSelectedKeys(initialSelectedKeys);
@@ -42,7 +42,7 @@ export const useTransferMultiSelect = ({
 
   const defaultHandleSelectChange = (
     sourceSelectedKeys: string[],
-    targetSelectedKeys: string[]
+    targetSelectedKeys: string[],
   ) => setSelectedKeys([...sourceSelectedKeys, ...targetSelectedKeys]);
 
   const defaultHandleChange = (newTargetKeys: string[]) => {

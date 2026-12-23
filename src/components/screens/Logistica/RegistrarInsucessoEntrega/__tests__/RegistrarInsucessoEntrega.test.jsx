@@ -8,7 +8,6 @@ import {
 import { Provider } from "react-redux";
 import { MemoryRouter } from "react-router-dom";
 import { combineReducers, createStore } from "redux";
-import { reducer as formReducer } from "redux-form";
 import * as dialogs from "src/components/Shareable/Toast/dialogs";
 import * as utilities from "src/helpers/utilities";
 import * as logisticaService from "src/services/logistica.service";
@@ -74,7 +73,7 @@ describe("RegistrarInsucesso", () => {
   const mockComposeValidators = utilities.composeValidators;
 
   const rootReducer = combineReducers({
-    registrarInsucessoEntrega: formReducer,
+    registrarInsucessoEntrega: (state = {}) => state,
   });
   const store = createStore(rootReducer, {});
 

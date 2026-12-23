@@ -13,7 +13,7 @@ import { mockGetSolicitacoesDisponibilizadas } from "src/mocks/services/disponib
 import mock from "src/services/_mock";
 import GestaoRequisicaoEntrega from "src/components/screens/Logistica/GestaoRequisicaoEntrega";
 import configureStore from "redux-mock-store";
-import thunk from "redux-thunk";
+import { thunk } from "redux-thunk";
 
 jest.mock("src/components/Shareable/DatePicker", () => ({
   InputComData: ({ input, placeholder }) => (

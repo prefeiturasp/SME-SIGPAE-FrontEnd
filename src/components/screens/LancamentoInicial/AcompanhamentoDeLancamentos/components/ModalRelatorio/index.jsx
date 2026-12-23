@@ -23,6 +23,7 @@ const ModalRelatorio = ({
   gruposHabilitadosPorDre,
   mesAnoSelecionado,
   recreioNasFerias,
+  periodoLancamento,
 }) => {
   const [gruposUnidadeEscolar, setGruposUnidadeEscolar] = useState([]);
   const [grupoSelecionado, setGrupoSelecionado] = useState(null);
@@ -30,14 +31,17 @@ const ModalRelatorio = ({
   const [mesSelecionado, anoSelecionado] = mesAnoSelecionado
     ? mesAnoSelecionado.split("_")
     : [];
-  const inicioMesReferencia =
-    mesSelecionado && anoSelecionado
+  const inicioMesReferencia = periodoLancamento
+    ? moment(periodoLancamento.data_inicial, "YYYY-MM-DD")
+    : mesSelecionado && anoSelecionado
       ? moment(
           `${anoSelecionado}-${String(mesSelecionado).padStart(2, "0")}-01`,
           "YYYY-MM-DD",
         ).startOf("month")
       : null;
-  const fimMesReferencia = inicioMesReferencia?.clone().endOf("month");
+  const fimMesReferencia = periodoLancamento
+    ? moment(periodoLancamento.data_final, "YYYY-MM-DD")
+    : inicioMesReferencia?.clone().endOf("month");
 
   function handleCloseModal() {
     setGrupoSelecionado(null);
