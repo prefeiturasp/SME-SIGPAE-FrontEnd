@@ -40,7 +40,7 @@
       "/src/mocks/"
     ],
     "transformIgnorePatterns": [
-      "/node_modules/(?!(axios|uuid|until-async|msw)/)"
+      "/node_modules/(?!(axios|uuid|until-async|msw|domutils|domhandler|dom-serializer|domelementtype|entities|parse5)/)"
     ],
     "transform": {
       "\\.js$": [
