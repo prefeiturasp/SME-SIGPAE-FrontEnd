@@ -240,3 +240,11 @@ export interface ItemComentarioRelatorioFiscalizacaoInterface {
   tipoOcorrencia: string;
   grupo: number;
 }
+
+export interface MaiorFrequenciaMedicaoInterface {
+  maior_frequencia_no_periodo: number | null;
+  medicao_uuid?: string;
+  mes?: string;
+  ano?: string;
+  mensagem: string;
+}

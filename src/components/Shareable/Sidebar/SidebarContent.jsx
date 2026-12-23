@@ -181,7 +181,8 @@ const podeExibirMenuRecebimento = () =>
   usuarioEhCronograma() ||
   usuarioEhDilogAbastecimento() ||
   usuarioEhCodaeDilog() ||
-  usuarioEhDilogDiretoria();
+  usuarioEhDilogDiretoria() ||
+  usuarioEhEmpresaFornecedor();
 
 const podeExibirMenuPosRecebimento = () =>
   usuarioEhCronogramaOuCodae() ||

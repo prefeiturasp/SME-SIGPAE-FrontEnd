@@ -1060,8 +1060,8 @@ export const recreioNasFeriasDaMedicaoEMEIdaCEMEI = (solicitacao) =>
 
 export const recreioNasFeriasComColaboradores = (solicitacaoMedicaoInicial) => {
   return (
-    solicitacaoMedicaoInicial.recreio_nas_ferias?.unidades_participantes[0]
-      ?.tipos_alimentacao.colaboradores?.length > 0
+    (solicitacaoMedicaoInicial.recreio_nas_ferias?.unidades_participantes[0]
+      ?.tipos_alimentacao?.colaboradores?.length ?? 0) > 0
   );
 };
 

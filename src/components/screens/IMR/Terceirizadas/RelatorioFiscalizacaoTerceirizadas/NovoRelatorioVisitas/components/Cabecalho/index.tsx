@@ -4,12 +4,13 @@ import { Botao } from "src/components/Shareable/Botao";
 import {
   BUTTON_ICON,
   BUTTON_STYLE,
+  BUTTON_TYPE,
 } from "src/components/Shareable/Botao/constants";
 import { InputComData } from "src/components/Shareable/DatePicker";
 import { InputText } from "src/components/Shareable/Input/InputText";
 import ModalSolicitacaoDownload from "src/components/Shareable/ModalSolicitacaoDownload";
 import Select from "src/components/Shareable/Select";
-import { toastError } from "src/components/Shareable/Toast/dialogs";
+import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
 import { FormApi } from "final-form";
 import {
   maxValueMaiorFrequenciaNoPeriodoIMR,
@@ -23,6 +24,7 @@ import HTTP_STATUS from "http-status-codes";
 import {
   DiretoriaRegionalInterface,
   EscolaSimplissimaInterface,
+  EscolaSimplesInterface,
 } from "src/interfaces/escola.interface";
 import {
   EscolaLabelInterface,
@@ -42,12 +44,40 @@ import { Field } from "react-final-form";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
   getEscolasTercTotal,
+  getEscolaSimples,
   getQuantidadeAlunosMatriculadosPorData,
 } from "src/services/escola.service";
 import {
   exportarPDFRelatorioFiscalizacao,
+  buscarMaiorFrequenciaMedicao,
   getPeriodosVisita,
 } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
+
+import { ENVIRONMENT } from "src/constants/config";
+
+const EXIBIR_BUSCA_FREQUENCIA = !ENVIRONMENT.includes("production");
+
+const escolaPermiteBuscaFrequencia = (
+  escola?: EscolaSimplesInterface,
+): boolean => {
+  const tipoUnidade = escola?.tipo_unidade?.iniciais;
+  if (!tipoUnidade) return false;
+
+  return (
+    escola.quantidade_alunos > 0 &&
+    !["CEMEI", "CEU CEMEI", "EMEBS"].includes(tipoUnidade)
+  );
+};
+
+const validarFrequencia = composeValidators(
+  required,
+  (valor: number | string, valores: NovoRelatorioVisitasFormInterface) => {
+    const validarLimite = maxValueMaiorFrequenciaNoPeriodoIMR(
+      valores.total_matriculados_por_data,
+    );
+    return validarLimite(valor);
+  },
+);
 
 type CabecahoType = {
   form: FormApi<any, Partial<any>>;
@@ -78,6 +108,9 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
   const [exibirModalCentralDownloads, setExibirModalCentralDownloads] =
     useState(false);
   const [imprimindoPDF, setImprimindoPDF] = useState(false);
+  const [buscandoFrequencia, setBuscandoFrequencia] = useState(false);
+  const [escolaParaBusca, setEscolaParaBusca] =
+    useState<EscolaSimplesInterface>();
 
   const [erroAPI, setErroAPI] = useState<string>("");
 
@@ -92,6 +125,14 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
   } = props;
 
   const initialValues = form.getState().initialValues;
+  const exibirBuscaFrequencia = EXIBIR_BUSCA_FREQUENCIA && !somenteLeitura;
+  const podeBuscarFrequencia = Boolean(
+    values.escola &&
+      values.periodo_visita &&
+      props.escolaSelecionada?.uuid &&
+      escolaParaBusca?.uuid === props.escolaSelecionada.uuid &&
+      escolaPermiteBuscaFrequencia(escolaParaBusca),
+  );
 
   const getDiretoriasRegionaisAsync = async (): Promise<void> => {
     const response: ResponseDiretoriasRegionaisSimplissimaInterface =
@@ -170,6 +211,42 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
     setLoadingTotalMatriculadosPorData(false);
   };
 
+  const buscarFrequencia = async (): Promise<void> => {
+    if (!exibirBuscaFrequencia || !podeBuscarFrequencia || buscandoFrequencia) {
+      return;
+    }
+
+    const escola = values.escola;
+    const periodoVisita = values.periodo_visita;
+
+    setBuscandoFrequencia(true);
+    const resposta = await buscarMaiorFrequenciaMedicao(
+      props.escolaSelecionada.uuid,
+    ).catch(() => undefined);
+    setBuscandoFrequencia(false);
+
+    const valoresAtuais = form.getState().values;
+    if (
+      valoresAtuais.escola !== escola ||
+      valoresAtuais.periodo_visita !== periodoVisita
+    ) {
+      return;
+    }
+
+    if (resposta?.status !== HTTP_STATUS.OK) {
+      toastError("Não foi possível buscar a frequência. Tente novamente.");
+      return;
+    }
+
+    const { maior_frequencia_no_periodo, mensagem } = resposta.data;
+    if (maior_frequencia_no_periodo === null) {
+      toastInfo(mensagem);
+      return;
+    }
+
+    form.change("maior_frequencia_no_periodo", maior_frequencia_no_periodo);
+  };
+
   const exportarPDF = async () => {
     setImprimindoPDF(true);
     const response = await exportarPDFRelatorioFiscalizacao({
@@ -211,6 +288,37 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
       setEscolaInitialValues(initialValues);
     }
   }, [initialValues]);
+
+  useEffect(() => {
+    const escolaUuid = props.escolaSelecionada?.uuid;
+    if (!exibirBuscaFrequencia || !escolaUuid) {
+      setEscolaParaBusca(undefined);
+      return;
+    }
+
+    let consultaAtiva = true;
+    const carregarEscola = async () => {
+      const resposta = await getEscolaSimples(escolaUuid).catch(
+        () => undefined,
+      );
+      if (!consultaAtiva) {
+        return;
+      }
+
+      if (resposta?.status !== HTTP_STATUS.OK) {
+        setEscolaParaBusca(undefined);
+        toastError("Não foi possível carregar os dados da escola.");
+        return;
+      }
+
+      setEscolaParaBusca(resposta.data);
+    };
+
+    carregarEscola();
+    return () => {
+      consultaAtiva = false;
+    };
+  }, [props.escolaSelecionada?.uuid, exibirBuscaFrequencia]);
 
   const LOADING = !diretoriasRegionais || !periodosVisita;
 
@@ -261,6 +369,7 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
                       const value = e.target.value;
                       setTiposOcorrencia(undefined);
                       form.change("escola", undefined);
+                      setEscolaSelecionada(undefined);
                       form.change("lote", undefined);
                       form.change("terceirizada", undefined);
                       form.change("total_matriculados_por_data", undefined);
@@ -294,12 +403,12 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
                       }
                       inputOnChange={async (value: string) => {
                         setTiposOcorrencia(undefined);
+                        form.change("maior_frequencia_no_periodo", undefined);
                         const _escola = escolas.find(
                           (e: EscolaLabelInterface) => e.value === value,
                         );
                         if (_escola) {
                           form.change("total_matriculados_por_data", undefined);
-                          form.change("maior_frequencia_no_periodo", undefined);
 
                           form.change("lote", _escola?.lote_nome);
                           form.change("terceirizada", _escola?.terceirizada);
@@ -367,8 +476,10 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
                     disabled={somenteLeitura}
                     inputOnChange={(value) => {
                       form.change("total_matriculados_por_data", undefined);
-                      form.change("maior_frequencia_no_periodo", undefined);
-                      if (props.escolaSelecionada) {
+                      if (!exibirBuscaFrequencia) {
+                        form.change("maior_frequencia_no_periodo", undefined);
+                      }
+                      if (value && props.escolaSelecionada) {
                         getTotalAlunosMatriculadosPorData(
                           value,
                           props.escolaSelecionada.uuid,
@@ -405,33 +516,65 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
                       label="Nº de Matriculados da Unidade"
                       name="total_matriculados_por_data"
                       required
+                      validate={exibirBuscaFrequencia ? required : undefined}
                       disabled
                     />
                   </Spin>
                 </div>
-                <div className="col-4">
-                  <Field
-                    component={InputText}
-                    type="number"
-                    label="Maior Nº de Frequentes no Período"
-                    name="maior_frequencia_no_periodo"
-                    tooltipText="Referência do mês anterior"
-                    required
-                    validate={composeValidators(
-                      required,
-                      maxValueMaiorFrequenciaNoPeriodoIMR(
-                        values.total_matriculados_por_data,
-                      ),
-                    )}
-                    min={0}
-                    placeholder="Informe a quantidade"
-                    disabled={
-                      values.total_matriculados_por_data === null ||
-                      values.total_matriculados_por_data === undefined ||
-                      loadingTotalMatriculadosPorData ||
-                      somenteLeitura
+                <div
+                  className={
+                    exibirBuscaFrequencia ? "col-12 col-lg-8" : "col-4"
+                  }
+                >
+                  <div
+                    className={
+                      exibirBuscaFrequencia ? "busca-frequencia" : undefined
                     }
-                  />
+                  >
+                    <div className="campo-frequencia">
+                      <Field
+                        component={InputText}
+                        type="number"
+                        label="Maior Nº de Frequentes no Período"
+                        name="maior_frequencia_no_periodo"
+                        tooltipText={
+                          exibirBuscaFrequencia
+                            ? "Maior frequência da última Medição Inicial aprovada pela CODAE"
+                            : "Referência do mês anterior"
+                        }
+                        required
+                        validate={validarFrequencia}
+                        min={0}
+                        placeholder="Informe a quantidade"
+                        disabled={
+                          values.total_matriculados_por_data === null ||
+                          values.total_matriculados_por_data === undefined ||
+                          loadingTotalMatriculadosPorData ||
+                          somenteLeitura
+                        }
+                      />
+                    </div>
+                    {exibirBuscaFrequencia && (
+                      <Botao
+                        texto={
+                          buscandoFrequencia
+                            ? "Buscando..."
+                            : "Buscar Frequência"
+                        }
+                        icon={
+                          buscandoFrequencia
+                            ? BUTTON_ICON.LOADING
+                            : BUTTON_ICON.SEARCH
+                        }
+                        style={BUTTON_STYLE.GREEN_OUTLINE}
+                        type={BUTTON_TYPE.BUTTON}
+                        className="botao-buscar-frequencia"
+                        dataTestId="botao-buscar-frequencia"
+                        disabled={!podeBuscarFrequencia || buscandoFrequencia}
+                        onClick={buscarFrequencia}
+                      />
+                    )}
+                  </div>
                 </div>
               </div>
               <section className="nutri-acompanhou-visita">

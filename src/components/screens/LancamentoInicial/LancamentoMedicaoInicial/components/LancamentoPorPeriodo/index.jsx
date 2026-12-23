@@ -95,6 +95,8 @@ export const LancamentoPorPeriodo = ({
   setArquivo,
   comOcorrencias,
   setComOcorrencias,
+  modoOcorrencias,
+  setModoOcorrencias,
   escolaSimples,
   setJustificativaSemLancamentos,
 }) => {
@@ -547,8 +549,8 @@ export const LancamentoPorPeriodo = ({
     onClickFinalizarMedicao();
   };
 
-  const ordenarTiposAlimentacao = (tipos) =>
-    [...tipos].sort(
+  const ordenarTiposAlimentacao = (tipos = []) =>
+    [...(tipos ?? [])].sort(
       (a, b) =>
         (ORDEM_ALIMENTACAO_RECREIO[a.nome] ?? 999) -
         (ORDEM_ALIMENTACAO_RECREIO[b.nome] ?? 999),
@@ -561,6 +563,8 @@ export const LancamentoPorPeriodo = ({
         <>
           {ehIMR && (
             <BlocoOcorrencias
+              modoOcorrencias={modoOcorrencias}
+              setModoOcorrencias={setModoOcorrencias}
               arquivos={arquivo}
               setArquivos={setArquivo}
               comOcorrencias={comOcorrencias}

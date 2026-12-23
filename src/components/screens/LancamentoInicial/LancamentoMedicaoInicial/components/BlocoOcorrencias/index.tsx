@@ -21,7 +21,11 @@ import {
   LANCAMENTO_MEDICAO_INICIAL,
   REGISTRAR_OCORRENCIAS,
 } from "src/configs/constants";
-import { ENVIRONMENT } from "src/constants/config";
+import { ToggleButton, ToggleButtonGroup } from "react-bootstrap";
+import {
+  EXIBIR_REGISTRO_OCORRENCIAS,
+  ModoOcorrencias,
+} from "./modoOcorrencias";
 import { EscolaSimplesInterface } from "src/interfaces/escola.interface";
 import { buscarOcorrenciasDiretor } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
 import { excluirOcorrenciasSolicitacaoMedicaoInicial } from "src/services/medicaoInicial/solicitacaoMedicaoInicial.service";
@@ -29,13 +33,13 @@ import InputFile from "src/components/Shareable/Input/InputFile";
 import { ArquivoFormInterface } from "src/interfaces/imr.interface";
 import { baixarAnexoOcorrencia } from "src/services/medicaoInicial/anexosOcorrencia.service";
 
-const EXIBIR_REGISTRO_OCORRENCIAS = !ENVIRONMENT.includes("production");
-
 type LogOcorrenciaType = {
   anexos: Array<{ nome: string; arquivo_url: string }>;
 };
 
 type BlocoOcorrenciasType = {
+  modoOcorrencias?: ModoOcorrencias;
+  setModoOcorrencias?: (_modo: ModoOcorrencias) => void;
   comOcorrencias: string;
   setComOcorrencias: (_comOcorrencias: string) => void;
   errosAoSalvar: Array<{ erro: string; periodo_escolar: string }>;
@@ -55,6 +59,8 @@ type BlocoOcorrenciasType = {
 
 export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   const {
+    modoOcorrencias = "anexos",
+    setModoOcorrencias,
     comOcorrencias,
     setComOcorrencias,
     errosAoSalvar,
@@ -99,6 +105,9 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
   const navigate: NavigateFunction = useNavigate();
   const [showModalAlterarAvaliacao, setShowModalAlterarAvaliacao] =
     useState(false);
+  const [modoPendente, setModoPendente] = useState<ModoOcorrencias | null>(
+    null,
+  );
   const [excluindoOcorrencias, setExcluindoOcorrencias] = useState(false);
 
   const removerErroDeOcorrencias = () => {
@@ -109,6 +118,7 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
 
   const aplicarServicoSemOcorrencias = () => {
     setComOcorrencias("false");
+    setArquivos([]);
     removerErroDeOcorrencias();
   };
 
@@ -155,23 +165,62 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
       return;
     }
 
-    setExcluindoOcorrencias(true);
-    const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
-      solicitacaoMedicaoInicialUuid,
-    );
-    setExcluindoOcorrencias(false);
-
-    if (resposta?.status !== HTTP_STATUS.NO_CONTENT) {
-      toastError(
-        "Não foi possível excluir as ocorrências. Tente novamente mais tarde.",
+    if (modoPendente === "registro") {
+      setArquivos([]);
+    } else {
+      setExcluindoOcorrencias(true);
+      const resposta = await excluirOcorrenciasSolicitacaoMedicaoInicial(
+        solicitacaoMedicaoInicialUuid,
       );
-      return;
+      setExcluindoOcorrencias(false);
+
+      if (resposta?.status !== HTTP_STATUS.NO_CONTENT) {
+        toastError(
+          "Não foi possível excluir as ocorrências. Tente novamente mais tarde.",
+        );
+        return;
+      }
+
+      setTemOcorrenciasRegistradas(false);
+      toastSuccess("Ocorrências excluídas com sucesso!");
     }
 
     setShowModalAlterarAvaliacao(false);
-    aplicarServicoSemOcorrencias();
-    toastSuccess("Ocorrências excluídas com sucesso!");
-    setTemOcorrenciasRegistradas(false);
+    if (modoPendente) {
+      setModoOcorrencias?.(modoPendente);
+      removerErroDeOcorrencias();
+      setModoPendente(null);
+    } else {
+      aplicarServicoSemOcorrencias();
+    }
+  };
+
+  const alterarModo = async (modo: ModoOcorrencias) => {
+    if (modo === modoOcorrencias) return;
+
+    if (modo === "registro" && arquivos.length > 0) {
+      setModoPendente(modo);
+      setShowModalAlterarAvaliacao(true);
+      return;
+    }
+
+    if (modo === "anexos") {
+      const possuiOcorrencias = await possuiOcorrenciasRegistradas();
+      if (possuiOcorrencias === null) {
+        toastError(
+          "Não foi possível verificar as ocorrências registradas. Tente novamente.",
+        );
+        return;
+      }
+      if (possuiOcorrencias) {
+        setModoPendente(modo);
+        setShowModalAlterarAvaliacao(true);
+        return;
+      }
+    }
+
+    setModoOcorrencias?.(modo);
+    removerErroDeOcorrencias();
   };
 
   useEffect(() => {
@@ -246,8 +295,33 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
 
   return (
     <div className="bloco-ocorrencias mb-3">
-      <div className="pb-3">
+      <div className="d-flex align-items-center flex-wrap gap-3 pb-3">
         <b className="section-title">Ocorrências</b>
+        {EXIBIR_REGISTRO_OCORRENCIAS && permiteEditar && (
+          <ToggleButtonGroup
+            type="radio"
+            name="modo_ocorrencias"
+            aria-label="Modo de ocorrências"
+            size="sm"
+            value={modoOcorrencias}
+            onChange={alterarModo}
+          >
+            <ToggleButton
+              id="modo-anexos"
+              variant="outline-success"
+              value="anexos"
+            >
+              Anexos
+            </ToggleButton>
+            <ToggleButton
+              id="modo-registro"
+              variant="outline-success"
+              value="registro"
+            >
+              Registro
+            </ToggleButton>
+          </ToggleButtonGroup>
+        )}
       </div>
       <div
         className={`box ${
@@ -290,60 +364,74 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
             Com ocorrências
           </label>
         </div>
-        {EXIBIR_REGISTRO_OCORRENCIAS && (
-          <div className="registro-ocorrencias">
-            <Botao
-              className="botao-ocorrencias"
-              texto={
-                temOcorrenciasRegistradas
-                  ? "Visualizar/ Registrar Ocorrências"
-                  : "Registrar Ocorrências"
-              }
-              onClick={() =>
-                navigate({
-                  pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
-                  search: createSearchParams({
-                    ano,
-                    mes,
-                    editalUuid: obterEditalUuid(),
-                    solicitacaoMedicaoInicialUuid,
-                  }).toString(),
-                })
-              }
-              disabled={!permiteEditar || comOcorrencias !== "true"}
-              type={BUTTON_TYPE.BUTTON}
-              style={BUTTON_STYLE.RED_OUTLINE}
-            />
-          </div>
-        )}
+        {EXIBIR_REGISTRO_OCORRENCIAS &&
+          (permiteEditar
+            ? modoOcorrencias === "registro"
+            : temOcorrenciasRegistradas) && (
+            <div className="registro-ocorrencias">
+              <Botao
+                className="botao-ocorrencias"
+                texto={
+                  temOcorrenciasRegistradas
+                    ? "Visualizar/ Registrar Ocorrências"
+                    : "Registrar Ocorrências"
+                }
+                onClick={() => {
+                  if (permiteEditar)
+                    sessionStorage.setItem("modoOcorrencias", "registro");
+                  navigate({
+                    pathname: `/${LANCAMENTO_INICIAL}/${LANCAMENTO_MEDICAO_INICIAL}/${REGISTRAR_OCORRENCIAS}`,
+                    search: createSearchParams({
+                      ano,
+                      mes,
+                      editalUuid: obterEditalUuid(),
+                      solicitacaoMedicaoInicialUuid,
+                    }).toString(),
+                  });
+                }}
+                disabled={comOcorrencias !== "true"}
+                type={BUTTON_TYPE.BUTTON}
+                style={BUTTON_STYLE.RED_OUTLINE}
+              />
+            </div>
+          )}
         <div className="anexos-ocorrencias">
-          <InputFile
-            key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}-${comOcorrencias}`}
-            input={{ name: "anexosOcorrencia" }}
-            name="anexosOcorrencia"
-            className="inputfile"
-            dataTestId="input-anexar-arquivos-ocorrencias"
-            texto="Anexar arquivos"
-            accept=".pdf,.xls,.xlsx,.xlsm"
-            alignLeft={true}
-            arquivosPreCarregados={
-              comOcorrencias === "true" ? arquivosExibidos : []
-            }
-            setFiles={atualizarArquivos}
-            onAbrirArquivo={baixarArquivo}
-            removeFile={removerArquivo}
-            permiteExcluir={permiteEditar && comOcorrencias === "true"}
-            concatenarNovosArquivos={true}
-            quantidadeMaximaArquivos={2}
-            ehPlanilhaMedicaoInicial={true}
-            validationFile={{ touched: false }}
-            toastSuccess="Arquivos anexados com sucesso!"
-            disabled={
-              !permiteEditar ||
-              comOcorrencias !== "true" ||
-              arquivos.length >= 2
-            }
-          />
+          {!(
+            EXIBIR_REGISTRO_OCORRENCIAS &&
+            !permiteEditar &&
+            temOcorrenciasRegistradas
+          ) &&
+            (!permiteEditar ||
+              !EXIBIR_REGISTRO_OCORRENCIAS ||
+              modoOcorrencias === "anexos") && (
+              <InputFile
+                key={`${solicitacaoMedicaoInicialUuid}-${permiteEditar}-${comOcorrencias}`}
+                input={{ name: "anexosOcorrencia" }}
+                name="anexosOcorrencia"
+                className="inputfile"
+                dataTestId="input-anexar-arquivos-ocorrencias"
+                texto="Anexar arquivos"
+                accept=".pdf,.xls,.xlsx,.xlsm"
+                alignLeft={true}
+                arquivosPreCarregados={
+                  comOcorrencias === "true" ? arquivosExibidos : []
+                }
+                setFiles={atualizarArquivos}
+                onAbrirArquivo={baixarArquivo}
+                removeFile={removerArquivo}
+                permiteExcluir={permiteEditar && comOcorrencias === "true"}
+                concatenarNovosArquivos={true}
+                quantidadeMaximaArquivos={2}
+                ehPlanilhaMedicaoInicial={true}
+                validationFile={{ touched: false }}
+                toastSuccess="Arquivos anexados com sucesso!"
+                disabled={
+                  !permiteEditar ||
+                  comOcorrencias !== "true" ||
+                  arquivos.length >= 2
+                }
+              />
+            )}
 
           {errosAoSalvar
             .filter((erro) => erro.periodo_escolar === "OCORRENCIAS")
@@ -356,19 +444,30 @@ export const BlocoOcorrencias = ({ ...props }: BlocoOcorrenciasType) => {
       </div>
       <ModalPadraoSimNao
         showModal={showModalAlterarAvaliacao}
-        closeModal={() => setShowModalAlterarAvaliacao(false)}
+        closeModal={() => {
+          setShowModalAlterarAvaliacao(false);
+          setModoPendente(null);
+        }}
         tituloModal="Alterar Avaliação do Serviço"
         descricaoModal={
-          <div>
+          modoPendente ? (
             <p>
-              Deseja alterar a avaliação do serviço para &apos;Serviço prestado
-              sem ocorrências&apos;?
+              {modoPendente === "registro"
+                ? "Deseja remover os arquivos selecionados e mudar para Registro?"
+                : "Deseja excluir as ocorrências registradas e mudar para Anexos?"}
             </p>
-            <p>
-              Ao confirmar esta alteração, todas as ocorrências registradas para
-              este período de medição serão excluídas permanentemente.
-            </p>
-          </div>
+          ) : (
+            <div>
+              <p>
+                Deseja alterar a avaliação do serviço para &apos;Serviço
+                prestado sem ocorrências&apos;?
+              </p>
+              <p>
+                Ao confirmar esta alteração, todas as ocorrências registradas
+                para este período de medição serão excluídas permanentemente.
+              </p>
+            </div>
+          )
         }
         funcaoSim={confirmarAlteracaoAvaliacao}
         desabilitaSim={excluindoOcorrencias || !permiteEditar}

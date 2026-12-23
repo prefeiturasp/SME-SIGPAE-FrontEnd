@@ -1,13 +1,16 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AutoCompleteField from "src/components/Shareable/AutoCompleteField";
-import { toastError } from "src/components/Shareable/Toast/dialogs";
+import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
+import { InputText } from "src/components/Shareable/Input/InputText";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
+  getEscolaSimples,
   getEscolasTercTotal,
   getQuantidadeAlunosMatriculadosPorData,
 } from "src/services/escola.service";
 import {
+  buscarMaiorFrequenciaMedicao,
   exportarPDFRelatorioFiscalizacao,
   getPeriodosVisita,
 } from "src/services/imr/relatorioFiscalizacaoTerceirizadas";
@@ -19,6 +22,18 @@ jest.mock("antd", () => ({
 
 jest.mock("react-final-form", () => ({
   Field: ({ component: Componente, ...props }) => {
+    const [valor, setValor] = require("react").useState("");
+    if (props.name === "maior_frequencia_no_periodo") {
+      return (
+        <Componente
+          {...props}
+          input={{
+            value: valor,
+            onChange: (evento) => setValor(evento.target.value),
+          }}
+        />
+      );
+    }
     if (Componente === "input") {
       const propriedadesCampo = { ...props };
       delete propriedadesCampo.validate;
@@ -76,17 +91,29 @@ jest.mock("src/components/Shareable/DatePicker", () => ({
 }));
 
 jest.mock("src/components/Shareable/Input/InputText", () => ({
-  InputText: () => null,
+  InputText: jest.fn((propriedades) =>
+    propriedades.name === "maior_frequencia_no_periodo" ? (
+      <input
+        aria-label={propriedades.label}
+        type="number"
+        disabled={propriedades.disabled}
+        value={propriedades.input?.value || ""}
+        onChange={propriedades.input?.onChange}
+      />
+    ) : null,
+  ),
 }));
 
 jest.mock("src/components/Shareable/Botao", () => ({
-  Botao: ({ onClick }) => (
+  Botao: ({ onClick, texto, dataTestId, disabled }) => (
     <button
-      aria-label="Exportar relatório em PDF"
+      aria-label={texto || "Exportar relatório em PDF"}
+      data-testid={dataTestId}
+      disabled={disabled}
       onClick={onClick}
       type="button"
     >
-      Exportar PDF
+      {texto}
     </button>
   ),
 }));
@@ -99,10 +126,17 @@ jest.mock("src/components/Shareable/ModalSolicitacaoDownload", () =>
 
 jest.mock("src/components/Shareable/Toast/dialogs", () => ({
   toastError: jest.fn(),
+  toastInfo: jest.fn(),
 }));
 
 jest.mock("src/helpers/utilities", () => ({
-  composeValidators: jest.fn(() => jest.fn()),
+  composeValidators:
+    (...validadores) =>
+    (valor, ...args) =>
+      validadores.reduce(
+        (erro, validar) => erro || validar(valor, ...args),
+        undefined,
+      ),
   converterDDMMYYYYparaYYYYMMDD: jest.fn(() => "2026-08-20"),
 }));
 
@@ -111,11 +145,13 @@ jest.mock("src/services/diretoriaRegional.service", () => ({
 }));
 
 jest.mock("src/services/escola.service", () => ({
+  getEscolaSimples: jest.fn(),
   getEscolasTercTotal: jest.fn(),
   getQuantidadeAlunosMatriculadosPorData: jest.fn(),
 }));
 
 jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
+  buscarMaiorFrequenciaMedicao: jest.fn(),
   exportarPDFRelatorioFiscalizacao: jest.fn(),
   getPeriodosVisita: jest.fn(),
 }));
@@ -149,13 +185,14 @@ const escolaFormatada = {
   value: "123456 - EMEF Teste",
 };
 
-const criarFormulario = (initialValues) => ({
+const criarFormulario = (initialValues, values) => ({
   change: jest.fn(),
-  getState: jest.fn(() => ({ initialValues })),
+  getState: jest.fn(() => ({ initialValues, values })),
 });
 
 const renderizarComponente = ({
   form = criarFormulario(),
+  escolaSelecionada = escolaFormatada,
   values = {
     acompanhou_visita: "nao",
     data: "20/08/2026",
@@ -171,7 +208,7 @@ const renderizarComponente = ({
 
   render(
     <Cabecalho
-      escolaSelecionada={escolaFormatada}
+      escolaSelecionada={escolaSelecionada}
       form={form}
       getTiposOcorrenciaPorEditalNutrisupervisaoAsync={
         getTiposOcorrenciaPorEditalNutrisupervisaoAsync
@@ -201,11 +238,349 @@ describe("Cabecalho", () => {
       status: 200,
     });
     getEscolasTercTotal.mockResolvedValue({ data: [escola], status: 200 });
+    getEscolaSimples.mockResolvedValue({
+      data: {
+        ...escola,
+        quantidade_alunos: 300,
+        tipo_unidade: { iniciais: "EMEF" },
+      },
+      status: 200,
+    });
     getQuantidadeAlunosMatriculadosPorData.mockResolvedValue({
       data: 300,
       status: 200,
     });
     exportarPDFRelatorioFiscalizacao.mockResolvedValue({ status: 200 });
+  });
+
+  it("exibe Buscar Frequência no ambiente de testes", async () => {
+    renderizarComponente();
+
+    expect(
+      await screen.findByTestId("botao-buscar-frequencia"),
+    ).toHaveAttribute("aria-label", "Buscar Frequência");
+  });
+
+  it("valida a frequência em relação ao total de matriculados", async () => {
+    renderizarComponente({
+      values: { total_matriculados_por_data: 300 },
+    });
+
+    await waitFor(() => {
+      expect(InputText).toHaveBeenCalled();
+    });
+
+    const campo = InputText.mock.calls
+      .map(([propriedades]) => propriedades)
+      .find(
+        (propriedades) => propriedades.name === "maior_frequencia_no_periodo",
+      );
+
+    expect(
+      campo.validate(176, { total_matriculados_por_data: 300 }),
+    ).toBeUndefined();
+    expect(
+      campo.validate(300, { total_matriculados_por_data: 300 }),
+    ).toBeUndefined();
+    expect(campo.validate(301, { total_matriculados_por_data: 300 })).toBe(
+      "Não pode ser maior que o Nº de matriculados",
+    );
+  });
+
+  describe("busca da frequência", () => {
+    it("permite editar manualmente a frequência", async () => {
+      renderizarComponente({
+        values: {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+          total_matriculados_por_data: 300,
+        },
+      });
+
+      const campo = await screen.findByRole("spinbutton", {
+        name: "Maior Nº de Frequentes no Período",
+      });
+      expect(campo).toBeEnabled();
+      fireEvent.change(campo, { target: { value: "150" } });
+      expect(campo).toHaveValue(150);
+    });
+
+    it("limpa a frequência ao alterar a escola", async () => {
+      const { form } = renderizarComponente();
+      fireEvent.change(
+        await screen.findByLabelText("Diretoria Regional de Educação"),
+        {
+          target: { value: UUID_DRE },
+        },
+      );
+      await screen.findByText(escolaFormatada.label);
+      fireEvent.change(screen.getByLabelText("Unidade Educacional"), {
+        target: { value: escolaFormatada.value },
+      });
+      expect(form.change).toHaveBeenCalledWith(
+        "maior_frequencia_no_periodo",
+        undefined,
+      );
+    });
+
+    it.each(["escola", "periodo_visita"])(
+      "ignora a resposta quando %s muda durante a busca",
+      async (campo) => {
+        const values = {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+        };
+        const form = criarFormulario(undefined, values);
+        let resolverBusca;
+        buscarMaiorFrequenciaMedicao.mockReturnValueOnce(
+          new Promise((resolve) => {
+            resolverBusca = resolve;
+          }),
+        );
+        renderizarComponente({ form, values });
+        const botao = await screen.findByTestId("botao-buscar-frequencia");
+        await waitFor(() => expect(botao).toBeEnabled());
+        fireEvent.click(botao);
+
+        values[campo] = "alterado";
+        resolverBusca({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 176 },
+        });
+
+        await waitFor(() => expect(botao).toBeEnabled());
+        expect(form.change).not.toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        );
+      },
+    );
+
+    it.each([
+      [
+        "sem medição aprovada",
+        {
+          status: 200,
+          data: {
+            maior_frequencia_no_periodo: null,
+            mensagem:
+              "Não foi localizada Medição Inicial aprovada pela CODAE para esta Unidade Educacional.",
+          },
+        },
+        "informativa",
+      ],
+      ["com erro na consulta", { status: 500 }, "erro"],
+    ])(
+      "exibe mensagem %s e mantém o preenchimento manual",
+      async (_, resposta, tipo) => {
+        const values = {
+          escola: escolaFormatada.value,
+          periodo_visita: UUID_PERIODO,
+        };
+        const form = criarFormulario(undefined, values);
+        buscarMaiorFrequenciaMedicao.mockResolvedValue(resposta);
+        renderizarComponente({ form, values });
+
+        const botao = await screen.findByTestId("botao-buscar-frequencia");
+        await waitFor(() => expect(botao).toBeEnabled());
+        fireEvent.click(botao);
+
+        await waitFor(() => {
+          if (tipo === "informativa") {
+            expect(toastInfo).toHaveBeenCalledWith(resposta.data.mensagem);
+          } else {
+            expect(toastError).toHaveBeenCalledWith(
+              "Não foi possível buscar a frequência. Tente novamente.",
+            );
+          }
+        });
+        expect(form.change).not.toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          expect.anything(),
+        );
+        await waitFor(() => expect(botao).toBeEnabled());
+      },
+    );
+
+    it("mostra o carregamento e desabilita o botão durante a busca", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      let resolverBusca;
+      buscarMaiorFrequenciaMedicao.mockReturnValueOnce(
+        new Promise((resolve) => {
+          resolverBusca = resolve;
+        }),
+      );
+      renderizarComponente({
+        form: criarFormulario(undefined, values),
+        values,
+      });
+
+      const botao = await screen.findByTestId("botao-buscar-frequencia");
+      await waitFor(() => expect(botao).toBeEnabled());
+      fireEvent.click(botao);
+
+      expect(botao).toBeDisabled();
+      expect(botao).toHaveTextContent("Buscando...");
+      fireEvent.click(botao);
+      expect(buscarMaiorFrequenciaMedicao).toHaveBeenCalledTimes(1);
+
+      resolverBusca({
+        status: 200,
+        data: { maior_frequencia_no_periodo: 176 },
+      });
+      await waitFor(() => {
+        expect(botao).toBeEnabled();
+        expect(botao).toHaveTextContent("Buscar Frequência");
+      });
+    });
+
+    it("consulta a escola selecionada e preenche a maior frequência", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      const form = criarFormulario(undefined, values);
+      buscarMaiorFrequenciaMedicao.mockResolvedValue({
+        status: 200,
+        data: { maior_frequencia_no_periodo: 176 },
+      });
+      renderizarComponente({ form, values });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        ),
+      );
+      expect(buscarMaiorFrequenciaMedicao).toHaveBeenCalledWith(UUID_ESCOLA);
+    });
+
+    it("atualiza a frequência ao buscar novamente", async () => {
+      const values = {
+        escola: escolaFormatada.value,
+        periodo_visita: UUID_PERIODO,
+      };
+      const form = criarFormulario(undefined, values);
+      buscarMaiorFrequenciaMedicao
+        .mockResolvedValueOnce({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 176 },
+        })
+        .mockResolvedValueOnce({
+          status: 200,
+          data: { maior_frequencia_no_periodo: 190 },
+        });
+      renderizarComponente({ form, values });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          176,
+        ),
+      );
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+      fireEvent.click(screen.getByTestId("botao-buscar-frequencia"));
+      await waitFor(() =>
+        expect(form.change).toHaveBeenCalledWith(
+          "maior_frequencia_no_periodo",
+          190,
+        ),
+      );
+    });
+  });
+
+  describe("habilitação da busca de frequência", () => {
+    it("habilita a busca após selecionar escola e período de visita", async () => {
+      renderizarComponente({
+        values: { escola: escolaFormatada.value, periodo_visita: UUID_PERIODO },
+      });
+
+      await waitFor(() =>
+        expect(screen.getByTestId("botao-buscar-frequencia")).toBeEnabled(),
+      );
+    });
+
+    it.each([
+      ["sem escola", { periodo_visita: UUID_PERIODO }, null],
+      ["sem período", { escola: escolaFormatada.value }, escolaFormatada],
+    ])("desabilita a busca %s", async (_, values, escolaSelecionada) => {
+      renderizarComponente({ values, escolaSelecionada });
+
+      expect(
+        await screen.findByTestId("botao-buscar-frequencia"),
+      ).toBeDisabled();
+    });
+
+    it.each([
+      ["CEMEI", 300],
+      ["CEU CEMEI", 300],
+      ["EMEBS", 300],
+      ["CEU GESTÃO", 0],
+    ])("desabilita a busca para %s", async (tipo, quantidadeAlunos) => {
+      getEscolaSimples.mockResolvedValue({
+        status: 200,
+        data: {
+          ...escola,
+          quantidade_alunos: quantidadeAlunos,
+          tipo_unidade: { iniciais: tipo },
+        },
+      });
+
+      renderizarComponente({
+        values: { escola: escolaFormatada.value, periodo_visita: UUID_PERIODO },
+      });
+
+      await waitFor(() =>
+        expect(getEscolaSimples).toHaveBeenCalledWith(UUID_ESCOLA),
+      );
+      expect(
+        await screen.findByTestId("botao-buscar-frequencia"),
+      ).toBeDisabled();
+    });
+  });
+
+  it("oculta Buscar Frequência em produção", async () => {
+    let CabecalhoProducao;
+    jest.doMock("src/constants/config", () => ({
+      ...jest.requireActual("src/constants/config"),
+      ENVIRONMENT: "production",
+    }));
+    jest.isolateModules(() => {
+      jest.doMock("react", () => React);
+      CabecalhoProducao = require("../Cabecalho").Cabecalho;
+    });
+
+    render(
+      <CabecalhoProducao
+        form={criarFormulario()}
+        values={{}}
+        setEscolaSelecionada={jest.fn()}
+        setTiposOcorrencia={jest.fn()}
+      />,
+    );
+
+    expect(
+      await screen.findByText("Dados da Unidade Educacional"),
+    ).toBeInTheDocument();
+    expect(
+      screen.queryByTestId("botao-buscar-frequencia"),
+    ).not.toBeInTheDocument();
+    jest.dontMock("src/constants/config");
+    jest.dontMock("react");
   });
 
   it("preenche os dados relacionados ao selecionar uma escola", async () => {

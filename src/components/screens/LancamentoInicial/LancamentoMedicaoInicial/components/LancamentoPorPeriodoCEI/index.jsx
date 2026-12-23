@@ -130,6 +130,8 @@ export const LancamentoPorPeriodoCEI = ({
   setArquivo,
   comOcorrencias,
   setComOcorrencias,
+  modoOcorrencias,
+  setModoOcorrencias,
   escolaSimples,
   setJustificativaSemLancamentos,
 }) => {
@@ -599,6 +601,8 @@ export const LancamentoPorPeriodoCEI = ({
           <>
             {ehIMR && (
               <BlocoOcorrencias
+                modoOcorrencias={modoOcorrencias}
+                setModoOcorrencias={setModoOcorrencias}
                 arquivos={arquivo}
                 setArquivos={setArquivo}
                 comOcorrencias={comOcorrencias}
