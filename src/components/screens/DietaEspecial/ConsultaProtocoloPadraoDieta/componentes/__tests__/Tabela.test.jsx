@@ -87,6 +87,9 @@ describe("Componente TabelaProtocolos", () => {
 
     fireEvent.click(within(modal).getByRole("button", { name: "Close" }));
 
+    await waitFor(() => expect(modal).toHaveClass("ant-zoom-leave-active"));
+    fireEvent.transitionEnd(modal);
+
     await waitFor(() =>
       expect(document.querySelector(".ant-modal-wrap")).not.toBeVisible(),
     );
