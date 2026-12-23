@@ -31,6 +31,39 @@ import "./style.scss";
 
 const INITIAL_VALUES_VAZIO = {};
 
+const obterEspecificacoesPayload = (values) => {
+  if (values && values.especificacoes) {
+    if (Object.keys(values.especificacoes[0]).length === 0) {
+      return [];
+    }
+    return normalizarEspecificacoes(values.especificacoes);
+  }
+  return [];
+};
+
+const removerCamposOpcionaisVazios = (payload, values) => {
+  if (!payload["porcao"]) {
+    delete payload["porcao"];
+  }
+  if (!payload["unidade_caseira"]) {
+    delete payload["unidade_caseira"];
+  }
+  if (!payload["tem_aditivos_alergenicos"]) {
+    delete payload["aditivos"];
+  }
+  if (values && values.tem_gluten) {
+    payload["tem_gluten"] = values.tem_gluten === "1";
+  } else {
+    delete payload["tem_gluten"];
+  }
+};
+
+const deveVerificarDuplicidade = (payload, currentStep) =>
+  currentStep === 0 &&
+  payload["nome"] !== null &&
+  payload["marca"] !== null &&
+  payload["fabricante"] !== null;
+
 class CadastroProduto extends Component {
   constructor(props) {
     super(props);
@@ -371,6 +404,53 @@ class CadastroProduto extends Component {
     }
   };
 
+  consultarProdutoExistente = async (payload) => {
+    let erro = null;
+    const resposta = await produtoJaExiste(
+      payload["nome"],
+      payload["marca"],
+      payload["fabricante"],
+    );
+
+    if (resposta.status !== HTTP_STATUS.OK) {
+      erro = "Erro ao consultar se produto já existe.";
+    } else if (resposta.data.produto_existe) {
+      erro = "Produto já existente, não é permitido cadastro em duplicidade.";
+    }
+    return erro;
+  };
+
+  criarRascunho = (payload) => {
+    submitProduto(payload).then((response) => {
+      if (response.status === HTTP_STATUS.CREATED) {
+        toastSuccess("Rascunho salvo com sucesso.");
+        payload.uuid = response.data.uuid;
+        this.setState({ payload });
+        setTimeout(function () {
+          window.location.reload();
+        }, 2000);
+      } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
+        toastError(getError(response.data));
+      } else {
+        toastError(`Erro ao salvar rascunho: ${getError(response.data)}`);
+      }
+    });
+  };
+
+  atualizarRascunho = async (payload) => {
+    const response = await updateProduto(payload);
+    if (response.status === HTTP_STATUS.OK) {
+      toastSuccess("Rascunho atualizado com sucesso.");
+      setTimeout(function () {
+        window.location.reload();
+      }, 2000);
+    } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
+      toastError(getError(response.data));
+    } else {
+      toastError(`Erro ao atualizar rascunho: ${getError(response.data)}`);
+    }
+  };
+
   updateOrCreateProduto = async (values) => {
     const { payload, currentStep } = this.state;
     let erro = null;
@@ -378,86 +458,23 @@ class CadastroProduto extends Component {
     payload["nome"] =
       values !== undefined && values.nome ? values.nome.split("+")[0] : "";
     payload["tipo"] = values ? values.tipo : null;
-    if (values && values.especificacoes) {
-      if (Object.keys(values.especificacoes[0]).length === 0) {
-        payload["especificacoes"] = [];
-      } else {
-        payload["especificacoes"] = normalizarEspecificacoes(
-          values.especificacoes,
-        );
-      }
-    } else {
-      payload["especificacoes"] = [];
-    }
+    payload["especificacoes"] = obterEspecificacoesPayload(values);
     payload["embalagem"] = values ? values.embalagem : null;
     payload["prazo_validade"] = values ? values.prazo_validade : null;
     payload["info_armazenamento"] = values ? values.info_armazenamento : null;
     payload["outras_informacoes"] = values ? values.outras_informacoes : null;
     payload["numero_registro"] = values ? values.numero_registro : null;
-    if (!payload["porcao"]) {
-      delete payload["porcao"];
-    }
-    if (!payload["unidade_caseira"]) {
-      delete payload["unidade_caseira"];
-    }
-    if (!payload["tem_aditivos_alergenicos"]) {
-      delete payload["aditivos"];
-    }
-    if (values && values.tem_gluten) {
-      payload["tem_gluten"] = values.tem_gluten === "1" ? true : false;
-    } else {
-      delete payload["tem_gluten"];
-    }
-    if (
-      currentStep === 0 &&
-      payload["nome"] !== null &&
-      payload["marca"] !== null &&
-      payload["fabricante"] !== null
-    ) {
-      const resposta = await produtoJaExiste(
-        payload["nome"],
-        payload["marca"],
-        payload["fabricante"],
-      );
-
-      if (resposta.status !== HTTP_STATUS.OK) {
-        erro = "Erro ao consultar se produto já existe.";
-      } else if (resposta.data.produto_existe) {
-        erro = "Produto já existente, não é permitido cadastro em duplicidade.";
-      }
+    removerCamposOpcionaisVazios(payload, values);
+    if (deveVerificarDuplicidade(payload, currentStep)) {
+      erro = await this.consultarProdutoExistente(payload);
     }
 
     if (erro !== null) {
       toastError(erro);
+    } else if (!payload.uuid) {
+      this.criarRascunho(payload);
     } else {
-      if (!payload.uuid) {
-        submitProduto(payload).then((response) => {
-          if (response.status === HTTP_STATUS.CREATED) {
-            toastSuccess("Rascunho salvo com sucesso.");
-            payload.uuid = response.data.uuid;
-            this.setState({ payload });
-            setTimeout(function () {
-              window.location.reload();
-            }, 2000);
-          } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
-            toastError(getError(response.data));
-          } else {
-            toastError(`Erro ao salvar rascunho: ${getError(response.data)}`);
-          }
-        });
-      } else {
-        const response = await updateProduto(payload);
-        if (response.status === HTTP_STATUS.OK) {
-          toastSuccess("Rascunho atualizado com sucesso.");
-          setTimeout(function () {
-            window.location.reload();
-          }, 2000);
-        } else if (response.status === HTTP_STATUS.BAD_REQUEST) {
-          toastError(getError(response.data));
-        } else {
-          toastError(`Erro ao atualizar rascunho: ${getError(response.data)}`);
-        }
-      }
+      await this.atualizarRascunho(payload);
     }
   };
 
