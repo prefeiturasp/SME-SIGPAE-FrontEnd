@@ -2,16 +2,21 @@ import React from "react";
 import { Field } from "react-final-form";
 import { InputText } from "src/components/Shareable/Input/InputText";
 
-const DadosEscolaSolicitante = () => {
+const DadosEscolaSolicitante = ({ dieta_origem }) => {
+  const titulo = dieta_origem
+    ? "Dados da Unidade Educacional de Atendimento"
+    : "Dados da Escola Solicitante";
+  const escola = dieta_origem ? "escola_destino" : "escola";
+
   return (
     <div className="row mb-3">
       <div className="col-12 mb-3">
-        <label className="sectionName">Dados da Escola Solicitante</label>
+        <label className="sectionName">{titulo}</label>
       </div>
       <div className="col-5">
         <Field
           component={InputText}
-          name="escola.nome"
+          name={`${escola}.nome`}
           label="Nome"
           disabled={true}
         />
@@ -19,7 +24,7 @@ const DadosEscolaSolicitante = () => {
       <div className="col-2">
         <Field
           component={InputText}
-          name="escola.contato.telefone"
+          name={`${escola}.contato.telefone`}
           label="Telefone"
           disabled={true}
         />
@@ -27,7 +32,7 @@ const DadosEscolaSolicitante = () => {
       <div className="col-5">
         <Field
           component={InputText}
-          name="escola.contato.email"
+          name={`${escola}.contato.email`}
           label="E-mail"
           disabled={true}
         />
@@ -35,7 +40,7 @@ const DadosEscolaSolicitante = () => {
       <div className="col-6">
         <Field
           component={InputText}
-          name="escola.diretoria_regional.nome"
+          name={`${escola}.diretoria_regional.nome`}
           label="DRE"
           disabled={true}
         />
@@ -43,7 +48,7 @@ const DadosEscolaSolicitante = () => {
       <div className="col-3">
         <Field
           component={InputText}
-          name="escola.lote.nome"
+          name={`${escola}.lote.nome`}
           label="Lote"
           disabled={true}
         />
@@ -51,7 +56,7 @@ const DadosEscolaSolicitante = () => {
       <div className="col-3">
         <Field
           component={InputText}
-          name="escola.tipo_gestao.nome"
+          name={`${escola}.tipo_gestao.nome`}
           label="Tipo de Gestão"
           disabled={true}
         />
