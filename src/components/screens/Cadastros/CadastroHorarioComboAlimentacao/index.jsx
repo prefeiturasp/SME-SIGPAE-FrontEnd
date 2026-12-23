@@ -22,6 +22,27 @@ import { montarDadosHorarios } from "./helpers/horariosAlimentacao";
 import { CartaoPeriodo } from "./components/CartaoPeriodo";
 import "./style.scss";
 
+const ehMesmoHorarioSalvo = (salvo, horario) =>
+  salvo.periodo_escolar.uuid === horario.periodo_escolar &&
+  (horario.eh_lancamento_especial
+    ? salvo.alimentacao_lancamento_especial?.uuid ===
+      horario.alimentacao_lancamento_especial
+    : salvo.tipo_alimentacao?.uuid === horario.tipo_alimentacao);
+
+const mesclarHorarioSalvo = (horario, horariosSalvos) => {
+  const horarioSalvo = horariosSalvos.find((salvo) =>
+    ehMesmoHorarioSalvo(salvo, horario),
+  );
+  return horarioSalvo
+    ? {
+        ...horario,
+        uuid: horarioSalvo.uuid,
+        hora_inicial: horarioSalvo.hora_inicial,
+        hora_final: horarioSalvo.hora_final,
+      }
+    : horario;
+};
+
 class CadastroHorarioComboAlimentacao extends Component {
   constructor(props) {
     super(props);
@@ -139,24 +160,9 @@ class CadastroHorarioComboAlimentacao extends Component {
         ...vinculo,
         em_edicao: false,
         horarios_originais: undefined,
-        horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) => {
-          const horarioSalvo = horariosSalvos.find(
-            (salvo) =>
-              salvo.periodo_escolar.uuid === horario.periodo_escolar &&
-              (horario.eh_lancamento_especial
-                ? salvo.alimentacao_lancamento_especial?.uuid ===
-                  horario.alimentacao_lancamento_especial
-                : salvo.tipo_alimentacao?.uuid === horario.tipo_alimentacao),
-          );
-          return horarioSalvo
-            ? {
-                ...horario,
-                uuid: horarioSalvo.uuid,
-                hora_inicial: horarioSalvo.hora_inicial,
-                hora_final: horarioSalvo.hora_final,
-              }
-            : horario;
-        }),
+        horarios_alimentacao: vinculo.horarios_alimentacao.map((horario) =>
+          mesclarHorarioSalvo(horario, horariosSalvos),
+        ),
       })),
     }));
   };
