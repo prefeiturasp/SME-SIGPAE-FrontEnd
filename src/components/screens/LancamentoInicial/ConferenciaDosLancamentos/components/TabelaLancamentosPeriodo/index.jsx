@@ -1472,6 +1472,47 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
     return resultado;
   };
 
+  const obterDiasParaCorrigir = () => {
+    if (solicitacao?.escola_eh_emebs === true) {
+      return [
+        ...diasParaCorrecaoInfantilEmebs,
+        ...diasParaCorrecaoFundamentalEmebs,
+      ];
+    }
+    return diasParaCorrecao;
+  };
+
+  const obterUuidsValoresMedicaoParaCorrecao = () => {
+    const deslocamento = usaEstruturaCeiComFaixaEtaria() ? 1 : 0;
+    return Object.keys(valoresParaCorrecao).map((key) => {
+      const keySplitted = key.split("__");
+      const nome_campo = keySplitted[0];
+      const dia = keySplitted[1 + deslocamento].match(/\d/g).join("");
+      const idCategoria = keySplitted[2 + deslocamento].match(/\d/g).join("");
+      const lancamento = valoresLancamentos.find(
+        (valor) =>
+          valor.nome_campo === nome_campo &&
+          Number(valor.dia) === Number(dia) &&
+          Number(valor.categoria_medicao) === Number(idCategoria),
+      );
+
+      return lancamento.uuid;
+    });
+  };
+
+  const solicitarCorrecaoPeriodo = (uuidMedicaoPeriodoGrupo, payload) =>
+    usuarioEhDRE()
+      ? drePedeCorrecaMedicao(uuidMedicaoPeriodoGrupo, payload)
+      : codaePedeCorrecaPeriodo(uuidMedicaoPeriodoGrupo, payload);
+
+  const exibirToastResultadoCorrecao = (response) => {
+    if (response.status === HTTP_STATUS.OK) {
+      toastSuccess("Solicitação de correção salva com sucesso");
+    } else {
+      toastError("Houve um erro ao salvar solicitação de correção");
+    }
+  };
+
   const salvarCorrecao = async (uuidMedicaoPeriodoGrupo) => {
     const descricaoCorrecao =
       values[
@@ -1495,30 +1536,19 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
         ),
         justificativa: descricaoCorrecao,
       };
-      const response = usuarioEhDRE()
-        ? await drePedeCorrecaMedicao(uuidMedicaoPeriodoGrupo, payload)
-        : await codaePedeCorrecaPeriodo(uuidMedicaoPeriodoGrupo, payload);
+      const response = await solicitarCorrecaoPeriodo(
+        uuidMedicaoPeriodoGrupo,
+        payload,
+      );
 
-      if (response.status === HTTP_STATUS.OK) {
-        toastSuccess("Solicitação de correção salva com sucesso");
-      } else {
-        toastError("Houve um erro ao salvar solicitação de correção");
-      }
+      exibirToastResultadoCorrecao(response);
 
       getPeriodosGruposMedicaoAsync();
       resetValuesCorrecao(uuidMedicaoPeriodoGrupo);
       return;
     }
 
-    let diasParaCorrigir;
-    if (solicitacao?.escola_eh_emebs === true) {
-      diasParaCorrigir = [
-        ...diasParaCorrecaoInfantilEmebs,
-        ...diasParaCorrecaoFundamentalEmebs,
-      ];
-    } else {
-      diasParaCorrigir = diasParaCorrecao;
-    }
+    const diasParaCorrigir = obterDiasParaCorrigir();
 
     if (semMedicao) {
       const response = await codaeSolicitaCorrecaoAlimentacaoExtraordinaria(
@@ -1528,11 +1558,7 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
           justificativa: descricaoCorrecao,
         },
       );
-      if (response.status === HTTP_STATUS.OK) {
-        toastSuccess("Solicitação de correção salva com sucesso");
-      } else {
-        toastError("Houve um erro ao salvar solicitação de correção");
-      }
+      exibirToastResultadoCorrecao(response);
       setValoresParaCorrecao({});
       getPeriodosGruposMedicaoAsync();
       setModoCorrecao(false);
@@ -1540,70 +1566,19 @@ export const TabelaLancamentosPeriodo = ({ ...props }) => {
       return;
     }
 
-    let uuidsValoresMedicaoParaCorrecao = [];
-    if (!usaEstruturaCeiComFaixaEtaria()) {
-      Object.keys(valoresParaCorrecao).forEach((key) => {
-        const keySplitted = key.split("__");
-        const nome_campo = keySplitted[0];
-        const dia = keySplitted[1].match(/\d/g).join("");
-        const idCategoria = keySplitted[2].match(/\d/g).join("");
-        const lancamento = valoresLancamentos.find(
-          (valor) =>
-            valor.nome_campo === nome_campo &&
-            Number(valor.dia) === Number(dia) &&
-            Number(valor.categoria_medicao) === Number(idCategoria),
-        );
+    const uuidsValoresMedicaoParaCorrecao =
+      obterUuidsValoresMedicaoParaCorrecao();
 
-        const uuidValorMedicao = lancamento.uuid;
-        uuidsValoresMedicaoParaCorrecao.push(uuidValorMedicao);
-      });
-    } else {
-      Object.keys(valoresParaCorrecao).forEach((key) => {
-        const keySplitted = key.split("__");
-        const nome_campo = keySplitted[0];
-        const dia = keySplitted[2].match(/\d/g).join("");
-        const idCategoria = keySplitted[3].match(/\d/g).join("");
-        const lancamento = valoresLancamentos.find(
-          (valor) =>
-            valor.nome_campo === nome_campo &&
-            Number(valor.dia) === Number(dia) &&
-            Number(valor.categoria_medicao) === Number(idCategoria),
-        );
-
-        const uuidValorMedicao = lancamento.uuid;
-        uuidsValoresMedicaoParaCorrecao.push(uuidValorMedicao);
-      });
-    }
-
-    const descricao_correcao =
-      values[
-        `descricao_correcao__periodo_grupo_${uuidMedicaoPeriodoGrupo.slice(
-          0,
-          5,
-        )}`
-      ];
-    let dias_para_corrigir;
-    if (solicitacao?.escola_eh_emebs === true) {
-      dias_para_corrigir = [
-        ...diasParaCorrecaoInfantilEmebs,
-        ...diasParaCorrecaoFundamentalEmebs,
-      ];
-    } else {
-      dias_para_corrigir = diasParaCorrecao;
-    }
     const payload = {
       uuids_valores_medicao_para_correcao: uuidsValoresMedicaoParaCorrecao,
-      dias_para_corrigir: dias_para_corrigir,
-      justificativa: descricao_correcao,
+      dias_para_corrigir: diasParaCorrigir,
+      justificativa: descricaoCorrecao,
     };
-    const response = usuarioEhDRE()
-      ? await drePedeCorrecaMedicao(uuidMedicaoPeriodoGrupo, payload)
-      : await codaePedeCorrecaPeriodo(uuidMedicaoPeriodoGrupo, payload);
-    if (response.status === HTTP_STATUS.OK) {
-      toastSuccess("Solicitação de correção salva com sucesso");
-    } else {
-      toastError("Houve um erro ao salvar solicitação de correção");
-    }
+    const response = await solicitarCorrecaoPeriodo(
+      uuidMedicaoPeriodoGrupo,
+      payload,
+    );
+    exibirToastResultadoCorrecao(response);
 
     setValoresParaCorrecao({});
     getPeriodosGruposMedicaoAsync();
