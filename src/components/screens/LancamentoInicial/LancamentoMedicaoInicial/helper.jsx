@@ -86,3 +86,29 @@ export const ehIMRDaMedicao = (solicitacao, ehIMRLote) => {
   if (!editalMedicaoDividida(solicitacao)) return ehIMRLote;
   return solicitacao.terceirizada_responsavel.eh_imr === true;
 };
+
+export const montarParametrosDetalhamentoLancamento = (
+  location,
+  recreioNasFeriasUuid,
+) => {
+  let mes = new Date(location.state.mesAnoSelecionado).getMonth() + 1;
+  const ano = new Date(location.state.mesAnoSelecionado).getFullYear();
+  const searchParams = new URLSearchParams();
+  mes = String(mes).length === 1 ? "0" + String(mes) : String(mes);
+
+  searchParams.set("mes", mes);
+  searchParams.set("ano", String(ano));
+
+  if (recreioNasFeriasUuid) {
+    searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
+  }
+
+  if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
+    searchParams.set(
+      "solicitacao",
+      location.state.solicitacaoMedicaoInicial.uuid,
+    );
+  }
+
+  return searchParams;
+};
