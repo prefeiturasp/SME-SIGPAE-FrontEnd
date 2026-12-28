@@ -255,7 +255,16 @@ export const validarSomaQuantidades = (
 ) => {
   if (!HABILITAR_VALIDACAO_QUANTIDADES) return [];
 
-  const frequencia = values.maior_frequencia_no_periodo;
+  const frequenciaInformada = values.maior_frequencia_no_periodo;
+  if (
+    frequenciaInformada === null ||
+    frequenciaInformada === undefined ||
+    String(frequenciaInformada).trim() === ""
+  ) {
+    return [];
+  }
+
+  const frequencia = Number(frequenciaInformada);
   if (!Number.isFinite(frequencia)) return [];
 
   const { respostas, ocorrenciasNao } = formatOcorrencias(values);
