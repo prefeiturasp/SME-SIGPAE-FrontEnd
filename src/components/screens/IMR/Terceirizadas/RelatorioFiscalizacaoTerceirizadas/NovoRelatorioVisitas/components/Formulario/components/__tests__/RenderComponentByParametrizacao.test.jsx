@@ -104,9 +104,10 @@ describe("RenderComponentByParametrizacao", () => {
 
       expect(propriedades).toEqual(
         expect.objectContaining({
-          escolaSelecionada,
+          ...(tipoPergunta === "Campo Numérico"
+            ? {}
+            : { escolaSelecionada, name_grupos: NOME_GRUPO }),
           name: `${NOME_GRUPO}.tipoocorrencia_${UUID_OCORRENCIA}_parametrizacao_${UUID_PARAMETRIZACAO}_uuid_${UUID_RESPOSTA}`,
-          name_grupos: NOME_GRUPO,
           somenteLeitura: true,
           titulo: "Campo parametrizado",
         }),
