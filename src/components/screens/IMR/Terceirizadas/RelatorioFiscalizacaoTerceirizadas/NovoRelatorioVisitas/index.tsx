@@ -57,6 +57,7 @@ import {
   formataPayloadUpdate,
   validarFormulariosTiposOcorrencia,
   validarFormulariosParaCategoriasDeNotificacao,
+  validarSomaQuantidades,
 } from "./helpers";
 import "./styles.scss";
 import { Notificacoes } from "./components/Notificacoes";
@@ -517,7 +518,11 @@ export const NovoRelatorioVisitas = ({
                     <Botao
                       texto="Salvar rascunho"
                       className="ms-3"
-                      disabled={submitting}
+                      disabled={
+                        submitting ||
+                        validarSomaQuantidades(values, tiposOcorrencia ?? [])
+                          .length > 0
+                      }
                       onClick={() => salvarRascunho(values)}
                       type={BUTTON_TYPE.BUTTON}
                       style={BUTTON_STYLE.GREEN_OUTLINE}
