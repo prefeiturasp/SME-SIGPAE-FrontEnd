@@ -1,7 +1,10 @@
 import React from "react";
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import AutoCompleteField from "src/components/Shareable/AutoCompleteField";
-import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
+import {
+  toastError,
+  toastSuccess,
+} from "src/components/Shareable/Toast/dialogs";
 import { InputText } from "src/components/Shareable/Input/InputText";
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 import {
@@ -126,7 +129,7 @@ jest.mock("src/components/Shareable/ModalSolicitacaoDownload", () =>
 
 jest.mock("src/components/Shareable/Toast/dialogs", () => ({
   toastError: jest.fn(),
-  toastInfo: jest.fn(),
+  toastSuccess: jest.fn(),
 }));
 
 jest.mock("src/helpers/utilities", () => ({
@@ -387,7 +390,7 @@ describe("Cabecalho", () => {
 
         await waitFor(() => {
           if (tipo === "informativa") {
-            expect(toastInfo).toHaveBeenCalledWith(resposta.data.mensagem);
+            expect(toastSuccess).toHaveBeenCalledWith(resposta.data.mensagem);
           } else {
             expect(toastError).toHaveBeenCalledWith(
               "Não foi possível buscar a frequência. Tente novamente.",
