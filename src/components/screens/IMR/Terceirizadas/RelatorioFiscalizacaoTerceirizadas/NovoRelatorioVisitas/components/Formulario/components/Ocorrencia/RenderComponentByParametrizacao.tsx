@@ -40,6 +40,7 @@ type RenderComponentByParametrizacaoType = {
   escolaSelecionada: EscolaLabelInterface;
   name_grupos: string;
   UUIDResposta?: string;
+  erroQuantidade?: string;
   somenteLeitura: boolean;
 };
 
@@ -53,12 +54,24 @@ const RenderComponentByParametrizacao = ({
     escolaSelecionada,
     name_grupos,
     UUIDResposta,
+    erroQuantidade,
     somenteLeitura,
   } = props;
   const ComponentToRender = componentMap[parametrizacao.tipo_pergunta.nome];
 
   if (!ComponentToRender) {
     return null;
+  }
+
+  if (parametrizacao.tipo_pergunta.nome === "Campo Numérico") {
+    return (
+      <CampoNumerico
+        titulo={parametrizacao.titulo}
+        name={`${name_grupos}.tipoocorrencia_${tipoOcorrencia.uuid}_parametrizacao_${parametrizacao.uuid}_uuid_${UUIDResposta}`}
+        somenteLeitura={somenteLeitura}
+        erroQuantidade={erroQuantidade}
+      />
+    );
   }
 
   return (

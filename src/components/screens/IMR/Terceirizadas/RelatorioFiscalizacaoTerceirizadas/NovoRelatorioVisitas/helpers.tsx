@@ -4,7 +4,7 @@ import {
   EscolaLabelInterface,
   NovoRelatorioVisitasFormInterface,
 } from "src/interfaces/imr.interface";
-import { deepCopy } from "src/helpers/utilities";
+import { deepCopy, trocaAcentuadasPorSemAcento } from "src/helpers/utilities";
 
 export const formataPayloadUpdate = (
   values: NovoRelatorioVisitasFormInterface,
@@ -241,4 +241,88 @@ export const validarFormulariosParaCategoriasDeNotificacao = (
   );
 
   return _validarFormulariosTiposOcorrencia;
+};
+
+const normalizarTituloQuantidade = (titulo: string): string =>
+  trocaAcentuadasPorSemAcento(titulo).trim().toLowerCase();
+
+export const validarSomaQuantidades = (
+  values: NovoRelatorioVisitasFormInterface,
+  tiposOcorrencia: Array<TipoOcorrenciaInterface>,
+) => {
+  const frequencia = values.maior_frequencia_no_periodo;
+  if (!Number.isFinite(frequencia)) return [];
+
+  const { respostas, ocorrenciasNao } = formatOcorrencias(values);
+  const erros = [];
+
+  tiposOcorrencia.forEach((tipo) => {
+    const titulo = normalizarTituloQuantidade(tipo.titulo);
+    if (
+      !ocorrenciasNao.includes(tipo.uuid) ||
+      !titulo.startsWith("quantidade/qualidade de utensilios de mesa")
+    ) {
+      return;
+    }
+
+    const buscarCampoNumerico = (tituloCampo: string) =>
+      tipo.parametrizacoes.find(
+        (campo) =>
+          campo.tipo_pergunta.nome === "Campo Numérico" &&
+          normalizarTituloQuantidade(campo.titulo) === tituloCampo,
+      );
+
+    const servivel = buscarCampoNumerico(
+      "quantidade estimada servivel do item",
+    );
+    const reposicao = buscarCampoNumerico(
+      "quantidade para reposicao/adequacao",
+    );
+    if (!servivel || !reposicao) return;
+
+    const respostasTipo = respostas.filter(
+      (resposta) => resposta.tipoOcorrencia === tipo.uuid,
+    );
+    const respostasServivel = respostasTipo.filter(
+      (resposta) => resposta.parametrizacao === servivel.uuid,
+    );
+    const respostasReposicao = respostasTipo.filter(
+      (resposta) => resposta.parametrizacao === reposicao.uuid,
+    );
+
+    respostasServivel.forEach((resposta) => {
+      const respostaReposicao = respostasReposicao.find(
+        (item) => item.grupo === resposta.grupo,
+      );
+
+      const valorServivel = resposta.resposta;
+      const valorReposicao = respostaReposicao?.resposta;
+      if (
+        valorServivel === undefined ||
+        valorServivel === null ||
+        valorServivel === ""
+      ) {
+        return;
+      }
+      if (
+        valorReposicao === undefined ||
+        valorReposicao === null ||
+        valorReposicao === ""
+      ) {
+        return;
+      }
+
+      const soma = Number(valorServivel) + Number(valorReposicao);
+      if (soma > frequencia) {
+        erros.push({
+          tipoOcorrencia: tipo.uuid,
+          parametrizacao: reposicao.uuid,
+          grupo: resposta.grupo,
+          erro: "A soma da quantidade servível e da quantidade para reposição/adequação não pode ultrapassar a maior frequência registrada no período.",
+        });
+      }
+    });
+  });
+
+  return erros;
 };
