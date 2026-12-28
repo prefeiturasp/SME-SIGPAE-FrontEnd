@@ -75,6 +75,139 @@ import {
 const GRUPO_SOLICITACOES_ALIMENTACAO_EXTRAORDINARIAS =
   "Solicitações de Alimentação Extraordinárias";
 
+const consideraOcorrencia = (solicitacao, ocorrencia) =>
+  solicitacao.com_ocorrencias || (!solicitacao.com_ocorrencias && ocorrencia);
+
+const ocorrenciaPermiteEnviarParaCodaeECodaeAprovar = (
+  ocorrencia,
+  todosPeriodosGruposAprovadosDRE,
+  todosPeriodosGruposAprovadosCODAE,
+) =>
+  ocorrencia &&
+  ((usuarioEhDRE() &&
+    ["MEDICAO_APROVADA_PELA_DRE", "OCORRENCIA_EXCLUIDA_PELA_ESCOLA"].includes(
+      ocorrencia.status,
+    ) &&
+    todosPeriodosGruposAprovadosDRE) ||
+    (usuarioEhMedicao() &&
+      [
+        "MEDICAO_APROVADA_PELA_CODAE",
+        "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
+      ].includes(ocorrencia.status) &&
+      todosPeriodosGruposAprovadosCODAE));
+
+const deveDesabilitarEnviarParaCodaeECodaeAprovar = (
+  solicitacao,
+  ocorrencia,
+  todosPeriodosGruposAprovadosDRE,
+  todosPeriodosGruposAprovadosCODAE,
+) => {
+  if (
+    ([
+      "MEDICAO_APROVADA_PELA_DRE",
+      "MEDICAO_CORRIGIDA_PARA_CODAE",
+      "MEDICAO_APROVADA_PELA_CODAE",
+    ].includes(solicitacao.status) &&
+      usuarioEhDRE()) ||
+    (solicitacao.status === "MEDICAO_APROVADA_PELA_CODAE" && usuarioEhMedicao())
+  ) {
+    return true;
+  }
+  if (consideraOcorrencia(solicitacao, ocorrencia)) {
+    return !ocorrenciaPermiteEnviarParaCodaeECodaeAprovar(
+      ocorrencia,
+      todosPeriodosGruposAprovadosDRE,
+      todosPeriodosGruposAprovadosCODAE,
+    );
+  }
+  return !(
+    (todosPeriodosGruposAprovadosDRE && usuarioEhDRE()) ||
+    todosPeriodosGruposAprovadosCODAE
+  );
+};
+
+const ocorrenciaPermiteCorrecaoPelaDRE = (ocorrencia, analise) =>
+  usuarioEhDRE() &&
+  ((ocorrencia.status === "MEDICAO_CORRECAO_SOLICITADA" &&
+    analise.todosPeriodosGruposAnalisadosPelaDRE) ||
+    (["MEDICAO_APROVADA_PELA_DRE", "OCORRENCIA_EXCLUIDA_PELA_ESCOLA"].includes(
+      ocorrencia.status,
+    ) &&
+      analise.todosPeriodosGruposAnalisadosPelaDRE &&
+      analise.algumPeriodoGrupoParaCorrigirPelaDRE));
+
+const ocorrenciaPermiteCorrecaoPelaCODAE = (ocorrencia, analise) =>
+  usuarioEhMedicao() &&
+  ((ocorrencia.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE" &&
+    analise.todosPeriodosGruposAnalisadosPelaCODAE) ||
+    ([
+      "MEDICAO_APROVADA_PELA_CODAE",
+      "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
+    ].includes(ocorrencia.status) &&
+      analise.todosPeriodosGruposAnalisadosPelaCODAE &&
+      analise.algumPeriodoGrupoParaCorrigirPelaCODAE));
+
+const deveDesabilitarSolicitarCorrecao = (
+  solicitacao,
+  ocorrencia,
+  periodosGruposMedicao,
+) => {
+  const statusPermitidosSolicitarCorrecaoPelaDRE = [
+    "MEDICAO_CORRECAO_SOLICITADA",
+    "MEDICAO_APROVADA_PELA_DRE",
+  ];
+
+  const statusPermitidosSolicitarCorrecaoPelaCODAE = [
+    "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+    "MEDICAO_APROVADA_PELA_CODAE",
+  ];
+
+  const analise = {
+    algumPeriodoGrupoParaCorrigirPelaDRE: periodosGruposMedicao.some(
+      (periodoGrupo) => periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA",
+    ),
+    algumPeriodoGrupoParaCorrigirPelaCODAE: periodosGruposMedicao.some(
+      (periodoGrupo) =>
+        periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+    ),
+    todosPeriodosGruposAnalisadosPelaDRE: periodosGruposMedicao.every(
+      (periodoGrupo) =>
+        periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA" ||
+        periodoGrupo.status === "MEDICAO_APROVADA_PELA_DRE",
+    ),
+    todosPeriodosGruposAnalisadosPelaCODAE: periodosGruposMedicao.every(
+      (periodoGrupo) =>
+        periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE" ||
+        periodoGrupo.status === "MEDICAO_APROVADA_PELA_CODAE",
+    ),
+  };
+
+  const statusPermiteAnalise =
+    (usuarioEhDRE() &&
+      !statusPermitidosSolicitarCorrecaoPelaDRE.includes(solicitacao.status)) ||
+    (usuarioEhMedicao() &&
+      !statusPermitidosSolicitarCorrecaoPelaCODAE.includes(solicitacao.status));
+
+  if (!statusPermiteAnalise) {
+    return true;
+  }
+  if (consideraOcorrencia(solicitacao, ocorrencia)) {
+    return !(
+      ocorrencia &&
+      (ocorrenciaPermiteCorrecaoPelaDRE(ocorrencia, analise) ||
+        ocorrenciaPermiteCorrecaoPelaCODAE(ocorrencia, analise))
+    );
+  }
+  return !(
+    (usuarioEhDRE() &&
+      analise.todosPeriodosGruposAnalisadosPelaDRE &&
+      analise.algumPeriodoGrupoParaCorrigirPelaDRE) ||
+    (usuarioEhMedicao() &&
+      analise.todosPeriodosGruposAnalisadosPelaCODAE &&
+      analise.algumPeriodoGrupoParaCorrigirPelaCODAE)
+  );
+};
+
 export const ConferenciaDosLancamentos = () => {
   const location = useLocation();
 
@@ -377,6 +510,91 @@ export const ConferenciaDosLancamentos = () => {
     );
   };
 
+  const exibeComOcorrencias = () =>
+    (!solicitacao.com_ocorrencias &&
+      ocorrencia &&
+      ocorrencia.status !== "OCORRENCIA_EXCLUIDA_PELA_ESCOLA") ||
+    solicitacao.com_ocorrencias;
+
+  const exibeBotaoHistoricoOcorrencia = () =>
+    (!solicitacao.com_ocorrencias && ocorrencia) ||
+    (ocorrenciaExpandida && ocorrencia) ||
+    ocorrenciaExcluida();
+
+  const desabilitaSolicitarCorrecaoOcorrencia = () =>
+    (ocorrencia?.status === "MEDICAO_CORRECAO_SOLICITADA" &&
+      !solicitacao?.com_ocorrencias) ||
+    desabilitarSolicitarCorrecaoOcorrenciaDRE ||
+    desabilitarSolicitarCorrecaoOcorrenciaCODAE;
+
+  const exibeBotoesSolicitarCorrecaoEEnviar = () =>
+    (![
+      "MEDICAO_APROVADA_PELA_DRE",
+      "MEDICAO_CORRECAO_SOLICITADA",
+      "MEDICAO_APROVADA_PELA_CODAE",
+      "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+    ].includes(solicitacao.status) &&
+      usuarioEhDRE()) ||
+    (["MEDICAO_APROVADA_PELA_DRE", "MEDICAO_CORRIGIDA_PARA_CODAE"].includes(
+      solicitacao.status,
+    ) &&
+      usuarioEhMedicao());
+
+  const renderStatusOcorrencia = () => (
+    <Fragment>
+      <div className="col-6 text-end">
+        <span
+          className={`status-ocorrencia text-center ${
+            !ocorrenciaExcluida() && "me-3"
+          }`}
+        >
+          <b
+            className={
+              [
+                "MEDICAO_CORRECAO_SOLICITADA",
+                "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+              ].includes(solicitacao.ocorrencia.status)
+                ? "red"
+                : ""
+            }
+          >
+            {OCORRENCIA_STATUS_DE_PROGRESSO[solicitacao.ocorrencia.status] &&
+              OCORRENCIA_STATUS_DE_PROGRESSO[solicitacao.ocorrencia.status]
+                .nome}
+          </b>
+        </span>
+
+        {ocorrencia && ocorrenciaExpandida && !ocorrenciaExcluida() ? (
+          <span
+            className={`download-ocorrencias me-0 ${!ocorrencia?.ultimo_arquivo ? "disabled" : ""}`}
+            role="button"
+            tabIndex={0}
+            aria-disabled={!ocorrencia?.ultimo_arquivo}
+            onClick={baixarOcorrencias}
+            onKeyDown={(e) => acionaComEnterOuEspaco(e, baixarOcorrencias)}
+          >
+            <i className={`${BUTTON_ICON.DOWNLOAD} me-2`} />
+            Download de Ocorrências
+          </span>
+        ) : (
+          !ocorrenciaExcluida() && (
+            <label
+              className="green visualizar-ocorrencias"
+              role="button"
+              tabIndex={0}
+              onClick={() => setOcorrenciaExpandida(true)}
+              onKeyDown={(e) =>
+                acionaComEnterOuEspaco(e, () => setOcorrenciaExpandida(true))
+              }
+            >
+              <b>VISUALIZAR</b>
+            </label>
+          )
+        )}
+      </div>
+    </Fragment>
+  );
+
   const atualizaSolicitacaoMedicaoInicial = async () => {
     let payload = new FormData();
     payload.append("dre_ciencia_correcao_data", getISOLocalDatetimeString());
@@ -620,137 +838,22 @@ export const ConferenciaDosLancamentos = () => {
           (periodoGrupo) =>
             periodoGrupo.status !== "MEDICAO_APROVADA_PELA_CODAE",
         );
-      if (
-        ([
-          "MEDICAO_APROVADA_PELA_DRE",
-          "MEDICAO_CORRIGIDA_PARA_CODAE",
-          "MEDICAO_APROVADA_PELA_CODAE",
-        ].includes(solicitacao.status) &&
-          usuarioEhDRE()) ||
-        (solicitacao.status === "MEDICAO_APROVADA_PELA_CODAE" &&
-          usuarioEhMedicao())
-      ) {
-        setDesabilitarEnviarParaCodaeECodaeAprovar(true);
-      } else {
-        if (
-          solicitacao.com_ocorrencias ||
-          (!solicitacao.com_ocorrencias && ocorrencia)
-        ) {
-          if (
-            ocorrencia &&
-            ((usuarioEhDRE() &&
-              [
-                "MEDICAO_APROVADA_PELA_DRE",
-                "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
-              ].includes(ocorrencia.status) &&
-              todosPeriodosGruposAprovadosDRE) ||
-              (usuarioEhMedicao() &&
-                [
-                  "MEDICAO_APROVADA_PELA_CODAE",
-                  "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
-                ].includes(ocorrencia.status) &&
-                todosPeriodosGruposAprovadosCODAE))
-          ) {
-            setDesabilitarEnviarParaCodaeECodaeAprovar(false);
-          } else {
-            setDesabilitarEnviarParaCodaeECodaeAprovar(true);
-          }
-        } else if (
-          (todosPeriodosGruposAprovadosDRE && usuarioEhDRE()) ||
-          todosPeriodosGruposAprovadosCODAE
-        ) {
-          setDesabilitarEnviarParaCodaeECodaeAprovar(false);
-        } else {
-          setDesabilitarEnviarParaCodaeECodaeAprovar(true);
-        }
-      }
-
-      const statusPermitidosSolicitarCorrecaoPelaDRE = [
-        "MEDICAO_CORRECAO_SOLICITADA",
-        "MEDICAO_APROVADA_PELA_DRE",
-      ];
-
-      const statusPermitidosSolicitarCorrecaoPelaCODAE = [
-        "MEDICAO_CORRECAO_SOLICITADA_CODAE",
-        "MEDICAO_APROVADA_PELA_CODAE",
-      ];
-
-      const algumPeriodoGrupoParaCorrigirPelaDRE = periodosGruposMedicao.some(
-        (periodoGrupo) => periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA",
+      setDesabilitarEnviarParaCodaeECodaeAprovar(
+        deveDesabilitarEnviarParaCodaeECodaeAprovar(
+          solicitacao,
+          ocorrencia,
+          todosPeriodosGruposAprovadosDRE,
+          todosPeriodosGruposAprovadosCODAE,
+        ),
       );
 
-      const algumPeriodoGrupoParaCorrigirPelaCODAE = periodosGruposMedicao.some(
-        (periodoGrupo) =>
-          periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+      setDesabilitarSolicitarCorrecao(
+        deveDesabilitarSolicitarCorrecao(
+          solicitacao,
+          ocorrencia,
+          periodosGruposMedicao,
+        ),
       );
-
-      const todosPeriodosGruposAnalisadosPelaDRE = periodosGruposMedicao.every(
-        (periodoGrupo) =>
-          periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA" ||
-          periodoGrupo.status === "MEDICAO_APROVADA_PELA_DRE",
-      );
-
-      const todosPeriodosGruposAnalisadosPelaCODAE =
-        periodosGruposMedicao.every(
-          (periodoGrupo) =>
-            periodoGrupo.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE" ||
-            periodoGrupo.status === "MEDICAO_APROVADA_PELA_CODAE",
-        );
-
-      if (
-        (usuarioEhDRE() &&
-          !statusPermitidosSolicitarCorrecaoPelaDRE.includes(
-            solicitacao.status,
-          )) ||
-        (usuarioEhMedicao() &&
-          !statusPermitidosSolicitarCorrecaoPelaCODAE.includes(
-            solicitacao.status,
-          ))
-      ) {
-        if (
-          solicitacao.com_ocorrencias ||
-          (!solicitacao.com_ocorrencias && ocorrencia)
-        ) {
-          if (
-            ocorrencia &&
-            ((usuarioEhDRE() &&
-              ((ocorrencia.status === "MEDICAO_CORRECAO_SOLICITADA" &&
-                todosPeriodosGruposAnalisadosPelaDRE) ||
-                ([
-                  "MEDICAO_APROVADA_PELA_DRE",
-                  "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
-                ].includes(ocorrencia.status) &&
-                  todosPeriodosGruposAnalisadosPelaDRE &&
-                  algumPeriodoGrupoParaCorrigirPelaDRE))) ||
-              (usuarioEhMedicao() &&
-                ((ocorrencia.status === "MEDICAO_CORRECAO_SOLICITADA_CODAE" &&
-                  todosPeriodosGruposAnalisadosPelaCODAE) ||
-                  ([
-                    "MEDICAO_APROVADA_PELA_CODAE",
-                    "OCORRENCIA_EXCLUIDA_PELA_ESCOLA",
-                  ].includes(ocorrencia.status) &&
-                    todosPeriodosGruposAnalisadosPelaCODAE &&
-                    algumPeriodoGrupoParaCorrigirPelaCODAE))))
-          ) {
-            setDesabilitarSolicitarCorrecao(false);
-          } else {
-            setDesabilitarSolicitarCorrecao(true);
-          }
-        } else if (
-          (usuarioEhDRE() &&
-            todosPeriodosGruposAnalisadosPelaDRE &&
-            algumPeriodoGrupoParaCorrigirPelaDRE) ||
-          (usuarioEhMedicao() &&
-            todosPeriodosGruposAnalisadosPelaCODAE &&
-            algumPeriodoGrupoParaCorrigirPelaCODAE)
-        ) {
-          setDesabilitarSolicitarCorrecao(false);
-        } else {
-          setDesabilitarSolicitarCorrecao(true);
-        }
-      } else {
-        setDesabilitarSolicitarCorrecao(true);
-      }
     }
   }, [ocorrencia, solicitacao, periodosGruposMedicao]);
 
@@ -994,20 +1097,12 @@ export const ConferenciaDosLancamentos = () => {
                                 Avaliação do Serviço:{" "}
                                 <b
                                   className={`${
-                                    (!solicitacao.com_ocorrencias &&
-                                      ocorrencia &&
-                                      ocorrencia.status !==
-                                        "OCORRENCIA_EXCLUIDA_PELA_ESCOLA") ||
-                                    solicitacao.com_ocorrencias
+                                    exibeComOcorrencias()
                                       ? "value-avaliacao-servico-red"
                                       : "value-avaliacao-servico-green"
                                   }`}
                                 >
-                                  {(!solicitacao.com_ocorrencias &&
-                                    ocorrencia &&
-                                    ocorrencia.status !==
-                                      "OCORRENCIA_EXCLUIDA_PELA_ESCOLA") ||
-                                  solicitacao.com_ocorrencias
+                                  {exibeComOcorrencias()
                                     ? "COM OCORRÊNCIAS"
                                     : "SEM OCORRÊNCIAS"}
                                 </b>
@@ -1015,78 +1110,7 @@ export const ConferenciaDosLancamentos = () => {
                             </div>
                             {solicitacao.com_ocorrencias ||
                             ocorrenciaExcluida() ? (
-                              <Fragment>
-                                <div className="col-6 text-end">
-                                  <span
-                                    className={`status-ocorrencia text-center ${
-                                      !ocorrenciaExcluida() && "me-3"
-                                    }`}
-                                  >
-                                    <b
-                                      className={
-                                        [
-                                          "MEDICAO_CORRECAO_SOLICITADA",
-                                          "MEDICAO_CORRECAO_SOLICITADA_CODAE",
-                                        ].includes(
-                                          solicitacao.ocorrencia.status,
-                                        )
-                                          ? "red"
-                                          : ""
-                                      }
-                                    >
-                                      {OCORRENCIA_STATUS_DE_PROGRESSO[
-                                        solicitacao.ocorrencia.status
-                                      ] &&
-                                        OCORRENCIA_STATUS_DE_PROGRESSO[
-                                          solicitacao.ocorrencia.status
-                                        ].nome}
-                                    </b>
-                                  </span>
-
-                                  {ocorrencia &&
-                                  ocorrenciaExpandida &&
-                                  !ocorrenciaExcluida() ? (
-                                    <span
-                                      className={`download-ocorrencias me-0 ${!ocorrencia?.ultimo_arquivo ? "disabled" : ""}`}
-                                      role="button"
-                                      tabIndex={0}
-                                      aria-disabled={
-                                        !ocorrencia?.ultimo_arquivo
-                                      }
-                                      onClick={baixarOcorrencias}
-                                      onKeyDown={(e) =>
-                                        acionaComEnterOuEspaco(
-                                          e,
-                                          baixarOcorrencias,
-                                        )
-                                      }
-                                    >
-                                      <i
-                                        className={`${BUTTON_ICON.DOWNLOAD} me-2`}
-                                      />
-                                      Download de Ocorrências
-                                    </span>
-                                  ) : (
-                                    !ocorrenciaExcluida() && (
-                                      <label
-                                        className="green visualizar-ocorrencias"
-                                        role="button"
-                                        tabIndex={0}
-                                        onClick={() =>
-                                          setOcorrenciaExpandida(true)
-                                        }
-                                        onKeyDown={(e) =>
-                                          acionaComEnterOuEspaco(e, () =>
-                                            setOcorrenciaExpandida(true),
-                                          )
-                                        }
-                                      >
-                                        <b>VISUALIZAR</b>
-                                      </label>
-                                    )
-                                  )}
-                                </div>
-                              </Fragment>
+                              renderStatusOcorrencia()
                             ) : (
                               <div className="col-6" />
                             )}
@@ -1109,9 +1133,7 @@ export const ConferenciaDosLancamentos = () => {
                               </div>
 
                               <div className="col-7 text-end mt-3">
-                                {(!solicitacao.com_ocorrencias && ocorrencia) ||
-                                (ocorrenciaExpandida && ocorrencia) ||
-                                ocorrenciaExcluida() ? (
+                                {exibeBotaoHistoricoOcorrencia() ? (
                                   <>
                                     <Botao
                                       texto="Histórico"
@@ -1133,13 +1155,7 @@ export const ConferenciaDosLancamentos = () => {
                                         texto="Solicitar correção no formulário"
                                         type={BUTTON_TYPE.BUTTON}
                                         style={BUTTON_STYLE.GREEN_OUTLINE_WHITE}
-                                        disabled={
-                                          (ocorrencia?.status ===
-                                            "MEDICAO_CORRECAO_SOLICITADA" &&
-                                            !solicitacao?.com_ocorrencias) ||
-                                          desabilitarSolicitarCorrecaoOcorrenciaDRE ||
-                                          desabilitarSolicitarCorrecaoOcorrenciaCODAE
-                                        }
+                                        disabled={desabilitaSolicitarCorrecaoOcorrencia()}
                                         onClick={() =>
                                           setShowModalSalvarOcorrencia(true)
                                         }
@@ -1317,18 +1333,7 @@ export const ConferenciaDosLancamentos = () => {
                             "Só será possível exportar o PDF com as assinaturas, após a Ciência das Correções pela DRE."
                           }
                         />
-                        {((![
-                          "MEDICAO_APROVADA_PELA_DRE",
-                          "MEDICAO_CORRECAO_SOLICITADA",
-                          "MEDICAO_APROVADA_PELA_CODAE",
-                          "MEDICAO_CORRECAO_SOLICITADA_CODAE",
-                        ].includes(solicitacao.status) &&
-                          usuarioEhDRE()) ||
-                          ([
-                            "MEDICAO_APROVADA_PELA_DRE",
-                            "MEDICAO_CORRIGIDA_PARA_CODAE",
-                          ].includes(solicitacao.status) &&
-                            usuarioEhMedicao())) && (
+                        {exibeBotoesSolicitarCorrecaoEEnviar() && (
                           <>
                             <Botao
                               className="ms-3"

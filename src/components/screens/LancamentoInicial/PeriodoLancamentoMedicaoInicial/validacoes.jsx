@@ -866,6 +866,315 @@ export const validarFormulario = (
   return erro;
 };
 
+const CAMPOS_DEPENDENTES_DA_FREQUENCIA = [
+  "refeicao",
+  "sobremesa",
+  "lanche",
+  "repeticao",
+];
+
+const ehCampoDependenteDaFrequencia = (inputName) =>
+  CAMPOS_DEPENDENTES_DA_FREQUENCIA.some((campo) => inputName.includes(campo));
+
+const ehGrupoComNumeroDeAlunos = (location) =>
+  location.state &&
+  (location.state.grupo === "Programas e Projetos" ||
+    escolaNaoPossuiAlunosRegulares(location.state.solicitacaoMedicaoInicial) ||
+    location.state.periodoEspecifico);
+
+const validarLancamentoAcimaDoDobroDaFrequencia = ({
+  value,
+  maxFrequencia,
+}) => {
+  if (Number(value) > 2 * maxFrequencia) {
+    return "Lançamento maior que 2x a frequência de alunos no dia.";
+  }
+  return undefined;
+};
+
+const REGRAS_TABELA_ALIMENTACAO = [
+  {
+    condicao: ({
+      location,
+      rowName,
+      dia,
+      categoria,
+      allValues,
+      dadosValoresInclusoesAutorizadasState,
+      existeAlteracaoAlimentacaoRPL,
+      existeAlteracaoAlimentacaoLPR,
+    }) =>
+      location.state.grupo === "Programas e Projetos" &&
+      `${rowName}__dia_${dia}__categoria_${categoria}` in
+        dadosValoresInclusoesAutorizadasState &&
+      Number(allValues[`${rowName}__dia_${dia}__categoria_${categoria}`]) >
+        Number(
+          dadosValoresInclusoesAutorizadasState[
+            `${rowName}__dia_${dia}__categoria_${categoria}`
+          ],
+        ) &&
+      !existeAlteracaoAlimentacaoLPR &&
+      !existeAlteracaoAlimentacaoRPL &&
+      !allValues[`observacoes__dia_${dia}__categoria_${categoria}`],
+    resultado: ({
+      rowName,
+      dia,
+      categoria,
+      dadosValoresInclusoesAutorizadasState,
+    }) =>
+      `Número de alimentações é maior que a quantidade autorizada (${Number(
+        dadosValoresInclusoesAutorizadasState[
+          `${rowName}__dia_${dia}__categoria_${categoria}`
+        ],
+      )}). Corrija o apontamento.`,
+  },
+  {
+    condicao: ({
+      rowName,
+      dia,
+      categoria,
+      value,
+      location,
+      dadosValoresInclusoesAutorizadasState,
+    }) =>
+      `${rowName}__dia_${dia}__categoria_${categoria}` ===
+        `frequencia__dia_${dia}__categoria_${categoria}` &&
+      Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
+        String(key).includes(`__dia_${dia}__categoria_${categoria}`),
+      ) &&
+      !(
+        ["Mês anterior", "Mês posterior"].includes(value) || Number(value) > 0
+      ) &&
+      location.state.grupo !== "Programas e Projetos",
+    resultado: ({ dia, value, location, validacaoDiaLetivo }) => {
+      if (
+        validacaoDiaLetivo(dia) &&
+        (!value || (value && Number(value) !== 0))
+      ) {
+        return `Foi autorizada inclusão de alimentação ${
+          location.state && location.state.grupo ? "contínua" : ""
+        } nesta data. Informe a frequência de alunos.`;
+      }
+      return undefined;
+    },
+  },
+  {
+    condicao: ({
+      value,
+      maxFrequencia,
+      inputName,
+      dadosValoresInclusoesAutorizadasState,
+    }) =>
+      value &&
+      !["Mês anterior", "Mês posterior"].includes(value) &&
+      [NaN].includes(maxFrequencia) &&
+      ehCampoDependenteDaFrequencia(inputName) &&
+      !inputName.includes("emergencial") &&
+      !(inputName in dadosValoresInclusoesAutorizadasState),
+    resultado: () => "Frequência acima inválida ou não preenchida.",
+  },
+  {
+    condicao: ({
+      inputName,
+      location,
+      dadosValoresInclusoesAutorizadasState,
+      existeAlteracaoAlimentacaoRPL,
+      existeAlteracaoAlimentacaoLPR,
+    }) =>
+      inputName in dadosValoresInclusoesAutorizadasState &&
+      !escolaNaoPossuiAlunosRegulares(
+        location.state.solicitacaoMedicaoInicial,
+      ) &&
+      !location.state.periodoEspecifico &&
+      !existeAlteracaoAlimentacaoRPL &&
+      !existeAlteracaoAlimentacaoLPR,
+    resultado: ({
+      rowName,
+      dia,
+      categoria,
+      allValues,
+      inputName,
+      maxFrequencia,
+      validacaoDiaLetivo,
+      dadosValoresInclusoesAutorizadasState,
+    }) => {
+      if (
+        validacaoDiaLetivo(dia) &&
+        allValues[inputName] >
+          maxFrequencia +
+            Number(dadosValoresInclusoesAutorizadasState[inputName])
+      ) {
+        let msg = `Número máximo de alimentações foi excedido. Foi autorizada a inclusão de `;
+        msg += `${dadosValoresInclusoesAutorizadasState[inputName]} alimentações neste dia. `;
+        msg += `O lançamento deve considerar as alimentações do dia (até o limite dos frequentes) + as alimentações autorizadas.`;
+        return msg;
+      }
+      if (!validacaoDiaLetivo(dia) && allValues[inputName] > maxFrequencia) {
+        return `Número apontado de alimentação é maior que número de alunos frequentes. Ajuste o apontamento. `;
+      } else if (
+        validacaoDiaLetivo(dia) &&
+        !(
+          `${rowName}__dia_${dia}__categoria_${categoria}` in
+          dadosValoresInclusoesAutorizadasState
+        ) &&
+        allValues[inputName] > maxFrequencia
+      ) {
+        return `Lançamento maior que a frequência de alunos no dia.`;
+      }
+      return undefined;
+    },
+  },
+  {
+    condicao: ({
+      value,
+      dia,
+      categoria,
+      allValues,
+      inputName,
+      existeAlteracaoAlimentacaoRPL,
+    }) =>
+      value &&
+      existeAlteracaoAlimentacaoRPL &&
+      inputName.includes("lanche") &&
+      !inputName.includes("emergencial") &&
+      (!allValues[`refeicao__dia_${dia}__categoria_${categoria}`] ||
+        Number(allValues[`refeicao__dia_${dia}__categoria_${categoria}`]) ===
+          0),
+    resultado: validarLancamentoAcimaDoDobroDaFrequencia,
+  },
+  {
+    condicao: ({
+      value,
+      dia,
+      categoria,
+      allValues,
+      inputName,
+      existeAlteracaoAlimentacaoLPR,
+    }) =>
+      value &&
+      existeAlteracaoAlimentacaoLPR &&
+      inputName.includes("refeicao") &&
+      !inputName.includes("repeticao") &&
+      (!allValues[`lanche__dia_${dia}__categoria_${categoria}`] ||
+        Number(allValues[`lanche__dia_${dia}__categoria_${categoria}`]) ===
+          0) &&
+      (!allValues[`lanche_4h__dia_${dia}__categoria_${categoria}`] ||
+        Number(allValues[`lanche_4h__dia_${dia}__categoria_${categoria}`]) ===
+          0),
+    resultado: validarLancamentoAcimaDoDobroDaFrequencia,
+  },
+  {
+    condicao: ({ value, maxFrequencia, inputName }) =>
+      value &&
+      Number(value) > maxFrequencia &&
+      (inputName.includes("refeicao") ||
+        inputName.includes("sobremesa") ||
+        inputName.includes("lanche")) &&
+      !inputName.includes("repeticao") &&
+      !inputName.includes("emergencial"),
+    resultado: () => "Lançamento maior que a frequência de alunos no dia.",
+  },
+  {
+    condicao: ({ value, maxFrequencia, inputName }) =>
+      inputName.includes("repeticao") &&
+      maxFrequencia === 0 &&
+      Number(value) > 0,
+    resultado: () => "Lançamento maior que a frequência de alunos no dia.",
+  },
+  {
+    condicao: ({
+      value,
+      location,
+      inputName,
+      maxNumeroDeAlunos,
+      maxMatriculados,
+    }) =>
+      value &&
+      Number(value) >
+        (ehGrupoComNumeroDeAlunos(location)
+          ? maxNumeroDeAlunos
+          : maxMatriculados) &&
+      inputName.includes("frequencia"),
+    resultado: ({ location }) => {
+      if (location.state && ehGrupoRecreioNasFerias(location.state.grupo)) {
+        return `A frequência não pode ser maior que o número de participantes.`;
+      }
+      const complemento = ehGrupoComNumeroDeAlunos(location)
+        ? "em Número de Alunos"
+        : "de alunos matriculados";
+      return `A quantidade de alunos frequentes não pode ser maior do que a quantidade ${complemento}.`;
+    },
+  },
+  {
+    condicao: ({ escolaEhEMEBS, maxNumeroDeAlunos, value, inputName }) =>
+      escolaEhEMEBS &&
+      maxNumeroDeAlunos &&
+      value &&
+      inputName.includes("frequencia") &&
+      !["Mês anterior", "Mês posterior"].includes(value),
+    resultado: ({
+      dia,
+      categoria,
+      value,
+      alunosTabSelecionada,
+      valoresPeriodosLancamentos,
+      maxNumeroDeAlunos,
+    }) => {
+      const tabSelecionada = Object.entries(ALUNOS_EMEBS).filter(
+        ([, v]) => v.key === alunosTabSelecionada,
+      )[0][0];
+      const infantilOuFundamentalParaFiltrar =
+        tabSelecionada === "INFANTIL" ? "FUNDAMENTAL" : "INFANTIL";
+      const objValorFrequenciaDaOutraTab = valoresPeriodosLancamentos.filter(
+        (valor) =>
+          valor.nome_campo === "frequencia" &&
+          String(valor.dia) === String(dia) &&
+          String(valor.categoria_medicao) === String(categoria) &&
+          valor.infantil_ou_fundamental === infantilOuFundamentalParaFiltrar,
+      )[0];
+      if (
+        objValorFrequenciaDaOutraTab &&
+        Number(objValorFrequenciaDaOutraTab.valor) + Number(value) >
+          maxNumeroDeAlunos
+      ) {
+        return "A quantidade somada de alunos frequentes no infantil e fundamental é maior que a quantidade de Número de Alunos.";
+      }
+      return undefined;
+    },
+  },
+  {
+    condicao: ({ value, location, inputName, maxMatriculados }) =>
+      value &&
+      location.state &&
+      ehGrupoRecreioNasFerias(location.state.grupo) &&
+      inputName.includes("frequencia") &&
+      Number(value) > maxMatriculados,
+    resultado: () =>
+      `A frequência não pode ser maior que o número de participantes.`,
+  },
+  {
+    condicao: ({
+      nomeCategoria,
+      rowName,
+      dia,
+      categoria,
+      allValues,
+      alteracoesLancheEmergencialAutorizadas,
+      permissoesLancamentosEspeciaisPorDia,
+    }) =>
+      nomeCategoria === "ALIMENTAÇÃO" &&
+      campoLancheEmergencialAutorizadoTipoAlimentacaoComApontamentoSemObservacao(
+        rowName,
+        dia,
+        categoria,
+        allValues,
+        alteracoesLancheEmergencialAutorizadas,
+        permissoesLancamentosEspeciaisPorDia,
+      ),
+    resultado: () => WARNING_LANCHE_EMERGENCIAL_AUTORIZADO,
+  },
+];
+
 export const validacoesTabelaAlimentacao = (
   rowName,
   dia,
@@ -890,18 +1199,15 @@ export const validacoesTabelaAlimentacao = (
   );
   const inputName = `${rowName}__dia_${dia}__categoria_${categoria}`;
 
-  if (location.state && location.state.grupo === "Programas e Projetos") {
-    if (
-      value &&
-      !["Mês anterior", "Mês posterior"].includes(value) &&
-      [NaN].includes(maxFrequencia) &&
-      (inputName.includes("refeicao") ||
-        inputName.includes("sobremesa") ||
-        inputName.includes("lanche") ||
-        inputName.includes("repeticao"))
-    ) {
-      return "Frequência acima inválida ou não preenchida.";
-    }
+  if (
+    location.state &&
+    location.state.grupo === "Programas e Projetos" &&
+    value &&
+    !["Mês anterior", "Mês posterior"].includes(value) &&
+    [NaN].includes(maxFrequencia) &&
+    ehCampoDependenteDaFrequencia(inputName)
+  ) {
+    return "Frequência acima inválida ou não preenchida.";
   }
 
   const existeAlteracaoAlimentacaoRPL = existeAlteracaoRPL(
@@ -925,199 +1231,33 @@ export const validacoesTabelaAlimentacao = (
     allValues[`numero_de_alunos__dia_${dia}__categoria_${categoria}`],
   );
 
-  if (
-    location.state.grupo === "Programas e Projetos" &&
-    `${rowName}__dia_${dia}__categoria_${categoria}` in
-      dadosValoresInclusoesAutorizadasState &&
-    Number(allValues[`${rowName}__dia_${dia}__categoria_${categoria}`]) >
-      Number(
-        dadosValoresInclusoesAutorizadasState[
-          `${rowName}__dia_${dia}__categoria_${categoria}`
-        ],
-      ) &&
-    !existeAlteracaoAlimentacaoLPR &&
-    !existeAlteracaoAlimentacaoRPL &&
-    !allValues[`observacoes__dia_${dia}__categoria_${categoria}`]
-  ) {
-    return `Número de alimentações é maior que a quantidade autorizada (${Number(
-      dadosValoresInclusoesAutorizadasState[
-        `${rowName}__dia_${dia}__categoria_${categoria}`
-      ],
-    )}). Corrija o apontamento.`;
-  } else if (
-    `${rowName}__dia_${dia}__categoria_${categoria}` ===
-      `frequencia__dia_${dia}__categoria_${categoria}` &&
-    Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
-      String(key).includes(`__dia_${dia}__categoria_${categoria}`),
-    ) &&
-    !(["Mês anterior", "Mês posterior"].includes(value) || Number(value) > 0) &&
-    location.state.grupo !== "Programas e Projetos"
-  ) {
-    if (validacaoDiaLetivo(dia) && (!value || (value && Number(value) !== 0))) {
-      return `Foi autorizada inclusão de alimentação ${
-        location.state && location.state.grupo ? "contínua" : ""
-      } nesta data. Informe a frequência de alunos.`;
-    }
-  } else if (
-    value &&
-    !["Mês anterior", "Mês posterior"].includes(value) &&
-    [NaN].includes(maxFrequencia) &&
-    (inputName.includes("refeicao") ||
-      inputName.includes("sobremesa") ||
-      inputName.includes("lanche") ||
-      inputName.includes("repeticao")) &&
-    !inputName.includes("emergencial") &&
-    !(inputName in dadosValoresInclusoesAutorizadasState)
-  ) {
-    return "Frequência acima inválida ou não preenchida.";
-  } else if (
-    inputName in dadosValoresInclusoesAutorizadasState &&
-    !escolaNaoPossuiAlunosRegulares(location.state.solicitacaoMedicaoInicial) &&
-    !location.state.periodoEspecifico &&
-    !existeAlteracaoAlimentacaoRPL &&
-    !existeAlteracaoAlimentacaoLPR
-  ) {
-    if (
-      validacaoDiaLetivo(dia) &&
-      allValues[inputName] >
-        maxFrequencia + Number(dadosValoresInclusoesAutorizadasState[inputName])
-    ) {
-      let msg = `Número máximo de alimentações foi excedido. Foi autorizada a inclusão de `;
-      msg += `${dadosValoresInclusoesAutorizadasState[inputName]} alimentações neste dia. `;
-      msg += `O lançamento deve considerar as alimentações do dia (até o limite dos frequentes) + as alimentações autorizadas.`;
-      return msg;
-    }
-    if (!validacaoDiaLetivo(dia) && allValues[inputName] > maxFrequencia) {
-      return `Número apontado de alimentação é maior que número de alunos frequentes. Ajuste o apontamento. `;
-    } else if (
-      validacaoDiaLetivo(dia) &&
-      !(
-        `${rowName}__dia_${dia}__categoria_${categoria}` in
-        dadosValoresInclusoesAutorizadasState
-      ) &&
-      allValues[inputName] > maxFrequencia
-    ) {
-      return `Lançamento maior que a frequência de alunos no dia.`;
-    }
-    return undefined;
-  } else if (
-    value &&
-    existeAlteracaoAlimentacaoRPL &&
-    inputName.includes("lanche") &&
-    !inputName.includes("emergencial") &&
-    (!allValues[`refeicao__dia_${dia}__categoria_${categoria}`] ||
-      Number(allValues[`refeicao__dia_${dia}__categoria_${categoria}`]) === 0)
-  ) {
-    if (Number(value) > 2 * maxFrequencia) {
-      return "Lançamento maior que 2x a frequência de alunos no dia.";
-    } else {
-      return undefined;
-    }
-  } else if (
-    value &&
-    existeAlteracaoAlimentacaoLPR &&
-    inputName.includes("refeicao") &&
-    !inputName.includes("repeticao") &&
-    (!allValues[`lanche__dia_${dia}__categoria_${categoria}`] ||
-      Number(allValues[`lanche__dia_${dia}__categoria_${categoria}`]) === 0) &&
-    (!allValues[`lanche_4h__dia_${dia}__categoria_${categoria}`] ||
-      Number(allValues[`lanche_4h__dia_${dia}__categoria_${categoria}`]) === 0)
-  ) {
-    if (Number(value) > 2 * maxFrequencia) {
-      return "Lançamento maior que 2x a frequência de alunos no dia.";
-    } else {
-      return undefined;
-    }
-  } else if (
-    value &&
-    Number(value) > maxFrequencia &&
-    (inputName.includes("refeicao") ||
-      inputName.includes("sobremesa") ||
-      inputName.includes("lanche")) &&
-    !inputName.includes("repeticao") &&
-    !inputName.includes("emergencial")
-  ) {
-    return "Lançamento maior que a frequência de alunos no dia.";
-  } else if (
-    inputName.includes("repeticao") &&
-    maxFrequencia === 0 &&
-    Number(value) > 0
-  ) {
-    return "Lançamento maior que a frequência de alunos no dia.";
-  } else if (
-    value &&
-    Number(value) >
-      (location.state &&
-      (location.state.grupo === "Programas e Projetos" ||
-        escolaNaoPossuiAlunosRegulares(
-          location.state.solicitacaoMedicaoInicial,
-        ) ||
-        location.state.periodoEspecifico)
-        ? maxNumeroDeAlunos
-        : maxMatriculados) &&
-    inputName.includes("frequencia")
-  ) {
-    if (location.state && ehGrupoRecreioNasFerias(location.state.grupo)) {
-      return `A frequência não pode ser maior que o número de participantes.`;
-    }
-    const complemento =
-      location.state &&
-      (location.state.grupo === "Programas e Projetos" ||
-        escolaNaoPossuiAlunosRegulares(
-          location.state.solicitacaoMedicaoInicial,
-        ) ||
-        location.state.periodoEspecifico)
-        ? "em Número de Alunos"
-        : "de alunos matriculados";
-    return `A quantidade de alunos frequentes não pode ser maior do que a quantidade ${complemento}.`;
-  } else if (
-    escolaEhEMEBS &&
-    maxNumeroDeAlunos &&
-    value &&
-    inputName.includes("frequencia") &&
-    !["Mês anterior", "Mês posterior"].includes(value)
-  ) {
-    const tabSelecionada = Object.entries(ALUNOS_EMEBS).filter(
-      ([, v]) => v.key === alunosTabSelecionada,
-    )[0][0];
-    const infantilOuFundamentalParaFiltrar =
-      tabSelecionada === "INFANTIL" ? "FUNDAMENTAL" : "INFANTIL";
-    const objValorFrequenciaDaOutraTab = valoresPeriodosLancamentos.filter(
-      (valor) =>
-        valor.nome_campo === "frequencia" &&
-        String(valor.dia) === String(dia) &&
-        String(valor.categoria_medicao) === String(categoria) &&
-        valor.infantil_ou_fundamental === infantilOuFundamentalParaFiltrar,
-    )[0];
-    if (
-      objValorFrequenciaDaOutraTab &&
-      Number(objValorFrequenciaDaOutraTab.valor) + Number(value) >
-        maxNumeroDeAlunos
-    ) {
-      return "A quantidade somada de alunos frequentes no infantil e fundamental é maior que a quantidade de Número de Alunos.";
-    }
-  } else if (
-    value &&
-    location.state &&
-    ehGrupoRecreioNasFerias(location.state.grupo) &&
-    inputName.includes("frequencia") &&
-    Number(value) > maxMatriculados
-  ) {
-    return `A frequência não pode ser maior que o número de participantes.`;
-  } else if (
-    nomeCategoria === "ALIMENTAÇÃO" &&
-    campoLancheEmergencialAutorizadoTipoAlimentacaoComApontamentoSemObservacao(
-      rowName,
-      dia,
-      categoria,
-      allValues,
-      alteracoesLancheEmergencialAutorizadas,
-      permissoesLancamentosEspeciaisPorDia,
-    )
-  ) {
-    return WARNING_LANCHE_EMERGENCIAL_AUTORIZADO;
-  }
-  return undefined;
+  const contexto = {
+    rowName,
+    dia,
+    categoria,
+    value,
+    allValues,
+    dadosValoresInclusoesAutorizadasState,
+    alteracoesLancheEmergencialAutorizadas,
+    permissoesLancamentosEspeciaisPorDia,
+    validacaoDiaLetivo,
+    location,
+    valoresPeriodosLancamentos,
+    escolaEhEMEBS,
+    alunosTabSelecionada,
+    nomeCategoria,
+    maxFrequencia,
+    inputName,
+    existeAlteracaoAlimentacaoRPL,
+    existeAlteracaoAlimentacaoLPR,
+    maxMatriculados,
+    maxNumeroDeAlunos,
+  };
+
+  const regraAplicavel = REGRAS_TABELA_ALIMENTACAO.find((regra) =>
+    regra.condicao(contexto),
+  );
+  return regraAplicavel ? regraAplicavel.resultado(contexto) : undefined;
 };
 
 const validaFrequenciaDietasEscolaSemAlunosRegulares = (
@@ -1165,6 +1305,215 @@ const somarAlunosPorAlimentacao = (inclusoes, dia, alimentacao) => {
     )
     .reduce((acc, item) => acc + (item.numero_alunos || 0), 0);
 };
+
+const MENSAGEM_ALIMENTACOES_LANCHE_EXCEDIDAS =
+  "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Lanche na planilha de Alimentação.";
+
+const semAlteracaoRPLNoDia = (alteracoesAlimentacaoAutorizadas, dia) =>
+  !alteracoesAlimentacaoAutorizadas ||
+  alteracoesAlimentacaoAutorizadas.length === 0 ||
+  alteracoesAlimentacaoAutorizadas.filter(
+    (alteracao) => alteracao.dia === dia && alteracao.motivo.includes("RPL"),
+  ).length === 0;
+
+const exigeFrequenciaPorInclusaoNaDieta = ({
+  rowName,
+  dia,
+  categoria,
+  value,
+  allValues,
+  validacaoDiaLetivo,
+  dadosValoresInclusoesAutorizadasState,
+  inclusoesAutorizadas,
+  maxDietasAutorizadas,
+  alimentacoesDoDia,
+  EH_INCLUSAO_SOMENTE_SOBREMESA,
+  ehProgramasEProjetos,
+}) =>
+  rowName === "frequencia" &&
+  Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
+    String(key).includes(`__dia_${dia}__categoria_${categoria}`),
+  ) &&
+  !(["Mês anterior", "Mês posterior"].includes(value) || Number(value) > 0) &&
+  alimentacoesDoDia.some((ali) => allValues[ali]) &&
+  !EH_INCLUSAO_SOMENTE_SOBREMESA &&
+  !ehProgramasEProjetos &&
+  validacaoDiaLetivo(dia) &&
+  ((maxDietasAutorizadas !== 0 && !value) || (value && Number(value) !== 0)) &&
+  alimentacoesDoDia
+    .map((ali_dia) => ali_dia.split("__dia")[0])
+    .some((item) =>
+      item.includes(
+        inclusoesAutorizadas
+          .find((inc) => inc.dia === dia)
+          .alimentacoes.split(", "),
+      ),
+    );
+
+const REGRAS_TABELAS_DIETAS = [
+  {
+    condicao: ({
+      value,
+      maxFrequencia,
+      inputName,
+      existeAlteracaoAlimentacaoRPL,
+    }) =>
+      value &&
+      Number(value) > maxFrequencia &&
+      (((inputName.includes("lanche_4h") || inputName.includes("lanche")) &&
+        !existeAlteracaoAlimentacaoRPL) ||
+        inputName.includes("refeicao")),
+    resultado: () =>
+      "A quantidade não pode ser maior do que a quantidade inserida em Frequência.",
+  },
+  {
+    condicao: ({
+      value,
+      inputName,
+      maxFrequenciaAlimentacao,
+      somaDosValoresPorCampo,
+    }) =>
+      value &&
+      Number(value) > 0 &&
+      somaDosValoresPorCampo("refeicao") > maxFrequenciaAlimentacao &&
+      inputName.includes("refeicao"),
+    resultado: () =>
+      "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Refeição na planilha de Alimentação.",
+  },
+  {
+    condicao: ({
+      value,
+      dia,
+      inputName,
+      alteracoesAlimentacaoAutorizadas,
+      maxFrequenciaAlimentacao,
+      quantidadeLancheInclusaoAutorizadoNoDia,
+      ehProgramasEProjetos,
+      somaDosValoresPorCampo,
+    }) =>
+      value &&
+      Number(value) !== 0 &&
+      somaDosValoresPorCampo("lanche") >
+        maxFrequenciaAlimentacao +
+          (ehProgramasEProjetos
+            ? 0
+            : quantidadeLancheInclusaoAutorizadoNoDia) &&
+      inputName.includes("lanche") &&
+      !inputName.includes("_4h") &&
+      semAlteracaoRPLNoDia(alteracoesAlimentacaoAutorizadas, dia),
+    resultado: () => MENSAGEM_ALIMENTACOES_LANCHE_EXCEDIDAS,
+  },
+  {
+    condicao: ({
+      value,
+      dia,
+      inputName,
+      alteracoesAlimentacaoAutorizadas,
+      maxFrequenciaAlimentacao,
+      quantidadeLanche4hInclusaoAutorizadoNoDia,
+      ehProgramasEProjetos,
+      somaDosValoresPorCampo,
+    }) =>
+      value &&
+      Number(value) !== 0 &&
+      somaDosValoresPorCampo("lanche_4h") >
+        maxFrequenciaAlimentacao +
+          (ehProgramasEProjetos
+            ? 0
+            : quantidadeLanche4hInclusaoAutorizadoNoDia) &&
+      inputName.includes("lanche_4h") &&
+      semAlteracaoRPLNoDia(alteracoesAlimentacaoAutorizadas, dia),
+    resultado: () => MENSAGEM_ALIMENTACOES_LANCHE_EXCEDIDAS,
+  },
+  {
+    condicao: ({ value, maxFrequencia, inputName }) =>
+      value &&
+      !["Mês anterior", "Mês posterior"].includes(value) &&
+      [NaN].includes(maxFrequencia) &&
+      (inputName.includes("lanche_4h") ||
+        inputName.includes("lanche") ||
+        inputName.includes("refeicao")),
+    resultado: () => "Frequência acima inválida ou não preenchida.",
+  },
+  {
+    condicao: ({
+      value,
+      categoria,
+      location,
+      inputName,
+      idCategoriaAlimentacao,
+      totalLanchesDieta,
+    }) =>
+      inputName.includes("frequencia") &&
+      !location.state.periodo?.includes("INTEGRAL") &&
+      !location.state.recreioNasFerias &&
+      categoria !== idCategoriaAlimentacao &&
+      value &&
+      totalLanchesDieta &&
+      Number(value) < totalLanchesDieta,
+    resultado: () => "Quantidade de dietas especiais autorizadas foi excedida.",
+  },
+  {
+    condicao: ({
+      value,
+      rowName,
+      existeAlteracaoAlimentacaoRPL,
+      maxFrequenciaAlimentacao,
+      quantidadeLancheInclusaoAutorizadoNoDia,
+      quantidadeLanche4hInclusaoAutorizadoNoDia,
+      somaDosValoresPorCampo,
+    }) =>
+      value &&
+      Number(value) !== 0 &&
+      ((somaDosValoresPorCampo("lanche") >
+        (existeAlteracaoAlimentacaoRPL
+          ? maxFrequenciaAlimentacao * 2
+          : maxFrequenciaAlimentacao +
+            quantidadeLancheInclusaoAutorizadoNoDia) &&
+        rowName === "lanche") ||
+        (somaDosValoresPorCampo("lanche_4h") >
+          (existeAlteracaoAlimentacaoRPL
+            ? maxFrequenciaAlimentacao * 2
+            : maxFrequenciaAlimentacao +
+              quantidadeLanche4hInclusaoAutorizadoNoDia) &&
+          rowName === "lanche_4h")),
+    resultado: () => MENSAGEM_ALIMENTACOES_LANCHE_EXCEDIDAS,
+  },
+  {
+    condicao: ({
+      value,
+      dia,
+      categoria,
+      allValues,
+      inputName,
+      existeAlteracaoAlimentacaoRPL,
+    }) =>
+      value &&
+      existeAlteracaoAlimentacaoRPL &&
+      inputName.includes("lanche") &&
+      !inputName.includes("emergencial") &&
+      (!allValues[`refeicao__dia_${dia}__categoria_${categoria}`] ||
+        Number(allValues[`refeicao__dia_${dia}__categoria_${categoria}`]) ===
+          0),
+    resultado: ({ value, maxFrequencia }) => {
+      if (Number(value) > 2 * maxFrequencia) {
+        return "Lançamento maior que 2x a frequência de alunos desta dieta no dia.";
+      }
+      return undefined;
+    },
+  },
+  {
+    condicao: ({ value, maxFrequencia, inputName }) =>
+      value &&
+      Number(value) > maxFrequencia &&
+      (inputName.includes("refeicao") ||
+        inputName.includes("sobremesa") ||
+        inputName.includes("lanche")) &&
+      !inputName.includes("repeticao") &&
+      !inputName.includes("emergencial"),
+    resultado: () => "Lançamento maior que a frequência de alunos no dia.",
+  },
+];
 
 export const validacoesTabelasDietas = ({
   categoriasDeMedicao,
@@ -1239,34 +1588,36 @@ export const validacoesTabelasDietas = ({
 
   const ehProgramasEProjetos = location.state.grupo === "Programas e Projetos";
 
-  if (
-    rowName === "frequencia" &&
-    Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
-      String(key).includes(`__dia_${dia}__categoria_${categoria}`),
-    ) &&
-    !(["Mês anterior", "Mês posterior"].includes(value) || Number(value) > 0) &&
-    alimentacoesDoDia.some((ali) => allValues[ali])
-  ) {
-    if (
-      !EH_INCLUSAO_SOMENTE_SOBREMESA &&
-      !ehProgramasEProjetos &&
-      validacaoDiaLetivo(dia) &&
-      ((maxDietasAutorizadas !== 0 && !value) ||
-        (value && Number(value) !== 0)) &&
-      alimentacoesDoDia
-        .map((ali_dia) => ali_dia.split("__dia")[0])
-        .some((item) =>
-          item.includes(
-            inclusoesAutorizadas
-              .find((inc) => inc.dia === dia)
-              .alimentacoes.split(", "),
-          ),
-        )
-    ) {
-      return `Foi autorizada inclusão de alimentação ${
-        location.state && location.state.grupo ? "contínua" : ""
-      } nesta data. Informe a frequência de alunos.`;
-    }
+  const contexto = {
+    rowName,
+    dia,
+    categoria,
+    value,
+    allValues,
+    location,
+    validacaoDiaLetivo,
+    dadosValoresInclusoesAutorizadasState,
+    inclusoesAutorizadas,
+    alteracoesAlimentacaoAutorizadas,
+    idCategoriaAlimentacao,
+    maxDietasAutorizadas,
+    maxFrequencia,
+    maxFrequenciaAlimentacao,
+    quantidadeLancheInclusaoAutorizadoNoDia,
+    quantidadeLanche4hInclusaoAutorizadoNoDia,
+    existeAlteracaoAlimentacaoRPL,
+    totalLanchesDieta,
+    inputName,
+    alimentacoesDoDia,
+    EH_INCLUSAO_SOMENTE_SOBREMESA,
+    somaDosValoresPorCampo,
+    ehProgramasEProjetos,
+  };
+
+  if (exigeFrequenciaPorInclusaoNaDieta(contexto)) {
+    return `Foi autorizada inclusão de alimentação ${
+      location.state && location.state.grupo ? "contínua" : ""
+    } nesta data. Informe a frequência de alunos.`;
   }
   if (
     value &&
@@ -1275,112 +1626,11 @@ export const validacoesTabelasDietas = ({
   ) {
     return "A quantidade de alunos frequentes não pode ser maior do que a quantidade de alunos com dietas autorizadas.";
   }
-  if (
-    value &&
-    Number(value) > maxFrequencia &&
-    (((inputName.includes("lanche_4h") || inputName.includes("lanche")) &&
-      !existeAlteracaoAlimentacaoRPL) ||
-      inputName.includes("refeicao"))
-  ) {
-    return "A quantidade não pode ser maior do que a quantidade inserida em Frequência.";
-  } else if (
-    value &&
-    Number(value) > 0 &&
-    somaDosValoresPorCampo("refeicao") > maxFrequenciaAlimentacao &&
-    inputName.includes("refeicao")
-  ) {
-    return "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Refeição na planilha de Alimentação.";
-  } else if (
-    value &&
-    Number(value) !== 0 &&
-    somaDosValoresPorCampo("lanche") >
-      maxFrequenciaAlimentacao +
-        (ehProgramasEProjetos ? 0 : quantidadeLancheInclusaoAutorizadoNoDia) &&
-    inputName.includes("lanche") &&
-    !inputName.includes("_4h") &&
-    (!alteracoesAlimentacaoAutorizadas ||
-      alteracoesAlimentacaoAutorizadas.length === 0 ||
-      alteracoesAlimentacaoAutorizadas.filter(
-        (alteracao) =>
-          alteracao.dia === dia && alteracao.motivo.includes("RPL"),
-      ).length === 0)
-  ) {
-    return "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Lanche na planilha de Alimentação.";
-  } else if (
-    value &&
-    Number(value) !== 0 &&
-    somaDosValoresPorCampo("lanche_4h") >
-      maxFrequenciaAlimentacao +
-        (ehProgramasEProjetos
-          ? 0
-          : quantidadeLanche4hInclusaoAutorizadoNoDia) &&
-    inputName.includes("lanche_4h") &&
-    (!alteracoesAlimentacaoAutorizadas ||
-      alteracoesAlimentacaoAutorizadas.length === 0 ||
-      alteracoesAlimentacaoAutorizadas.filter(
-        (alteracao) =>
-          alteracao.dia === dia && alteracao.motivo.includes("RPL"),
-      ).length === 0)
-  ) {
-    return "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Lanche na planilha de Alimentação.";
-  } else if (
-    value &&
-    !["Mês anterior", "Mês posterior"].includes(value) &&
-    [NaN].includes(maxFrequencia) &&
-    (inputName.includes("lanche_4h") ||
-      inputName.includes("lanche") ||
-      inputName.includes("refeicao"))
-  ) {
-    return "Frequência acima inválida ou não preenchida.";
-  } else if (
-    inputName.includes("frequencia") &&
-    !location.state.periodo?.includes("INTEGRAL") &&
-    !location.state.recreioNasFerias &&
-    categoria !== idCategoriaAlimentacao &&
-    value &&
-    totalLanchesDieta &&
-    Number(value) < totalLanchesDieta
-  ) {
-    return "Quantidade de dietas especiais autorizadas foi excedida.";
-  } else if (
-    value &&
-    Number(value) !== 0 &&
-    ((somaDosValoresPorCampo("lanche") >
-      (existeAlteracaoAlimentacaoRPL
-        ? maxFrequenciaAlimentacao * 2
-        : maxFrequenciaAlimentacao + quantidadeLancheInclusaoAutorizadoNoDia) &&
-      rowName === "lanche") ||
-      (somaDosValoresPorCampo("lanche_4h") >
-        (existeAlteracaoAlimentacaoRPL
-          ? maxFrequenciaAlimentacao * 2
-          : maxFrequenciaAlimentacao +
-            quantidadeLanche4hInclusaoAutorizadoNoDia) &&
-        rowName === "lanche_4h"))
-  ) {
-    return "O número máximo de alimentações foi excedido. É preciso subtrair o aluno com Dieta Especial Autorizada do apontamento de Lanche na planilha de Alimentação.";
-  } else if (
-    value &&
-    existeAlteracaoAlimentacaoRPL &&
-    inputName.includes("lanche") &&
-    !inputName.includes("emergencial") &&
-    (!allValues[`refeicao__dia_${dia}__categoria_${categoria}`] ||
-      Number(allValues[`refeicao__dia_${dia}__categoria_${categoria}`]) === 0)
-  ) {
-    if (Number(value) > 2 * maxFrequencia) {
-      return "Lançamento maior que 2x a frequência de alunos desta dieta no dia.";
-    } else {
-      return undefined;
-    }
-  } else if (
-    value &&
-    Number(value) > maxFrequencia &&
-    (inputName.includes("refeicao") ||
-      inputName.includes("sobremesa") ||
-      inputName.includes("lanche")) &&
-    !inputName.includes("repeticao") &&
-    !inputName.includes("emergencial")
-  ) {
-    return "Lançamento maior que a frequência de alunos no dia.";
+  const regraAplicavel = REGRAS_TABELAS_DIETAS.find((regra) =>
+    regra.condicao(contexto),
+  );
+  if (regraAplicavel) {
+    return regraAplicavel.resultado(contexto);
   }
   if (
     escolaNaoPossuiAlunosRegulares(location.state.solicitacaoMedicaoInicial) ||

@@ -254,6 +254,23 @@ class WizardFormSegundaPagina extends React.Component {
     this.setState({ informacoes });
   };
 
+  renderCampoInformacaoNutricional =
+    (item, ehUsuarioEmpresa) =>
+    ({ input, meta }) => (
+      <InputText
+        input={{
+          ...input,
+          onBlur: (event) => {
+            input.onBlur(event);
+            this.onBlurField(item);
+          },
+        }}
+        meta={meta}
+        type="text"
+        disabled={ehUsuarioEmpresa}
+      />
+    );
+
   onBlurField = ({ uuid }) => {
     let { informacoes } = this.state;
     informacoes.forEach((item) => {
@@ -347,19 +364,9 @@ class WizardFormSegundaPagina extends React.Component {
                                     name={`${prefixo}.porcao`}
                                     validate={validadorItem}
                                   >
-                                    {({ input, meta }) => (
-                                      <InputText
-                                        input={{
-                                          ...input,
-                                          onBlur: (event) => {
-                                            input.onBlur(event);
-                                            this.onBlurField(item);
-                                          },
-                                        }}
-                                        meta={meta}
-                                        type="text"
-                                        disabled={ehUsuarioEmpresa}
-                                      />
+                                    {this.renderCampoInformacaoNutricional(
+                                      item,
+                                      ehUsuarioEmpresa,
                                     )}
                                   </Field>
                                 </div>
@@ -369,19 +376,9 @@ class WizardFormSegundaPagina extends React.Component {
                                     name={`${prefixo}.valor_diario`}
                                     validate={validadorItem}
                                   >
-                                    {({ input, meta }) => (
-                                      <InputText
-                                        input={{
-                                          ...input,
-                                          onBlur: (event) => {
-                                            input.onBlur(event);
-                                            this.onBlurField(item);
-                                          },
-                                        }}
-                                        meta={meta}
-                                        type="text"
-                                        disabled={ehUsuarioEmpresa}
-                                      />
+                                    {this.renderCampoInformacaoNutricional(
+                                      item,
+                                      ehUsuarioEmpresa,
                                     )}
                                   </Field>
                                 </div>
