@@ -531,7 +531,12 @@ export const NovoRelatorioVisitas = ({
                       <Botao
                         texto="Enviar Formulário"
                         className="ms-3"
-                        disabled={submitting || !formularioValido(form)}
+                        disabled={
+                          submitting ||
+                          !formularioValido(form) ||
+                          validarSomaQuantidades(values, tiposOcorrencia ?? [])
+                            .length > 0
+                        }
                         onClick={() => salvar(values)}
                         type={BUTTON_TYPE.BUTTON}
                         style={BUTTON_STYLE.GREEN}
