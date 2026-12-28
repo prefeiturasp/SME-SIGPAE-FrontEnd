@@ -255,6 +255,7 @@ jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
 }));
 
 jest.mock("../helpers", () => ({
+  validarSomaQuantidades: () => [],
   formataPayload: jest.fn(),
   formataPayloadUpdate: jest.fn(),
   validarFormulariosTiposOcorrencia: jest.fn(),
