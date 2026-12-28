@@ -135,6 +135,49 @@ describe("Testa Formulário de Solicitação de Dieta Especial - Aluno EOL", () 
     });
   });
 
+  it("Limpa os campos preenchidos sem enviar a solicitação", async () => {
+    mock.resetHistory();
+    const inputEolAluno = screen.getByTestId("input-codigo-eol-aluno");
+    fireEvent.change(inputEolAluno, { target: { value: codigoEolAluno } });
+
+    await waitFor(() => {
+      expect(screen.getByText("Solicitação: # 6EA2E")).toBeInTheDocument();
+    });
+
+    fireEvent.change(screen.getByTestId("input-nome-prescritor"), {
+      target: { value: "Dr. Prescritor de Teste" },
+    });
+    fireEvent.change(
+      screen.getByTestId("input-registro-funcional-prescritor"),
+      { target: { value: "123456" } },
+    );
+    const pdfFile = new File(["dummy pdf content"], "documento.pdf", {
+      type: "application/pdf",
+    });
+    fireEvent.change(screen.getByTestId("input-laudo-anexo"), {
+      target: { files: [pdfFile] },
+    });
+    await waitFor(() => {
+      expect(screen.getByText("documento.pdf")).toBeInTheDocument();
+    });
+
+    mock.onPost("/solicitacoes-dieta-especial/").reply(201, {});
+    fireEvent.click(screen.getByText("Limpar campos").closest("button"));
+
+    await waitFor(() => {
+      expect(screen.getByTestId("input-codigo-eol-aluno")).toHaveValue("");
+    });
+    expect(screen.getByTestId("input-nome-prescritor")).toHaveValue("");
+    expect(
+      screen.getByTestId("input-registro-funcional-prescritor"),
+    ).toHaveValue("");
+    expect(screen.queryByText("documento.pdf")).not.toBeInTheDocument();
+    expect(mock.history.post).toHaveLength(0);
+    expect(
+      screen.queryByText("Solicitação realizada com sucesso."),
+    ).not.toBeInTheDocument();
+  });
+
   it("Atualiza e deleta a foto do aluno", async () => {
     const inputEolAluno = screen.getByTestId("input-codigo-eol-aluno");
     fireEvent.change(inputEolAluno, { target: { value: codigoEolAluno } });
