@@ -21,11 +21,19 @@ jest.mock("react-final-form-arrays", () => ({
 }));
 
 jest.mock("../Formulario/components/Ocorrencia", () => ({
-  Ocorrencia: ({ indexFieldArray, name_grupos, somenteLeitura }) => (
+  Ocorrencia: ({
+    indexFieldArray,
+    name_grupos,
+    somenteLeitura,
+    obterErroQuantidade,
+  }) => (
     <tr>
       <td>
         Ocorrência {name_grupos} - índice {indexFieldArray} -
         {somenteLeitura ? " somente leitura" : " edição"}
+        <span data-testid={`erro-quantidade-${indexFieldArray}`}>
+          {obterErroQuantidade?.(UUID_PARAMETRIZACAO)}
+        </span>
       </td>
     </tr>
   ),
@@ -52,6 +60,7 @@ const UUID_CATEGORIA = "b6885eb3-7b2f-479f-b099-702cb21a3ecf";
 const UUID_OCORRENCIA = "43d218f7-d6f8-46ac-b5ca-e58006360d12";
 const UUID_OCORRENCIA_MESMA_POSICAO = "a83ad8e2-5928-4a82-aede-605193215040";
 const UUID_OUTRA_OCORRENCIA = "032f6ec4-f93a-4b7c-9677-e70bcb563f97";
+const UUID_OUTRA_PARAMETRIZACAO = "55fab9f0-10b5-470c-b9cc-02b893e2e487";
 const UUID_PARAMETRIZACAO = "55fab9f0-10b5-470c-b9cc-02b893e2e486";
 const UUID_RESPOSTA = "af9c1d5f-a043-4386-a2ac-3c95c7be24b2";
 
@@ -248,6 +257,65 @@ describe("Formulario", () => {
         `Ocorrência grupos_${UUID_OCORRENCIA}[0] - índice 0 - somente leitura`,
       ),
     ).toBeInTheDocument();
+  });
+
+  it("mantém os erros de quantidade nos grupos ainda inválidos", () => {
+    const tipo = {
+      ...criarTipoOcorrencia(),
+      titulo: "QUANTIDADE/QUALIDADE DE UTENSÍLIOS DE MESA",
+      parametrizacoes: [
+        {
+          uuid: UUID_OUTRA_PARAMETRIZACAO,
+          titulo: "Quantidade estimada servível do item",
+          tipo_pergunta: { nome: "Campo Numérico" },
+        },
+        {
+          uuid: UUID_PARAMETRIZACAO,
+          titulo: "Quantidade para reposição/adequação",
+          tipo_pergunta: { nome: "Campo Numérico" },
+        },
+      ],
+    };
+    const criarGrupo = (servivel, reposicao) => ({
+      [`tipoocorrencia_${tipo.uuid}_parametrizacao_${UUID_OUTRA_PARAMETRIZACAO}_uuid_`]:
+        servivel,
+      [`tipoocorrencia_${tipo.uuid}_parametrizacao_${UUID_PARAMETRIZACAO}_uuid_`]:
+        reposicao,
+    });
+    const criarValores = (grupos) => ({
+      maior_frequencia_no_periodo: 800,
+      [`ocorrencia_${tipo.uuid}`]: "nao",
+      [`grupos_${tipo.uuid}`]: grupos,
+    });
+    const mensagem =
+      "A soma da quantidade servível e da quantidade para reposição/adequação não pode ultrapassar a maior frequência registrada no período.";
+    const propriedades = {
+      escolaSelecionada,
+      form: { change: jest.fn() },
+      push: jest.fn(),
+      respostasOcorrenciaNaoSeAplica: [],
+      respostasOcorrencias: [],
+      tiposOcorrencia: [tipo],
+    };
+    const { rerender } = render(
+      <Formulario
+        {...propriedades}
+        values={criarValores([criarGrupo(600, 250), criarGrupo(700, 150)])}
+      />,
+    );
+
+    expect(screen.getByTestId("erro-quantidade-0")).toHaveTextContent(mensagem);
+    expect(screen.getByTestId("erro-quantidade-1")).toHaveTextContent(mensagem);
+
+    rerender(
+      <Formulario
+        {...propriedades}
+        values={criarValores([criarGrupo(550, 250), criarGrupo(700, 150)])}
+      />,
+    );
+
+    expect(screen.getByTestId("erro-quantidade-0")).toBeEmptyDOMElement();
+    expect(screen.getByTestId("erro-quantidade-1")).toHaveTextContent(mensagem);
   });
 
   describe("Comentários dos itens", () => {
