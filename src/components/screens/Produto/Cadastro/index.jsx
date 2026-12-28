@@ -662,7 +662,7 @@ class CadastroProduto extends Component {
   }
 }
 
-const componentNameForm = (props) => {
+const CadastroProdutoForm = (props) => {
   const formRef = React.useRef(null);
   return (
     <Form
@@ -699,4 +699,7 @@ const mapDispatchToProps = (dispatch) =>
     dispatch,
   );
 
-export default connect(mapStateToProps, mapDispatchToProps)(componentNameForm);
+export default connect(
+  mapStateToProps,
+  mapDispatchToProps,
+)(CadastroProdutoForm);

@@ -223,9 +223,8 @@ class SolicitacaoDeKitLancheBase extends Component {
     }
   }
 
-  async componentDidUpdate(prevProps) {
-    const { meusDados, proximos_dois_dias_uteis, formValues, dispatch } =
-      this.props;
+  componentDidUpdate(prevProps) {
+    const { meusDados, proximos_dois_dias_uteis } = this.props;
     const { loading } = this.state;
     const dadosDaAPItotalmenteCarregados =
       meusDados !== null && proximos_dois_dias_uteis !== null && loading;
@@ -234,6 +233,11 @@ class SolicitacaoDeKitLancheBase extends Component {
         loading: false,
       });
     }
+    this.atualizarFaixasEtarias(prevProps);
+  }
+
+  async atualizarFaixasEtarias(prevProps) {
+    const { meusDados, formValues, dispatch } = this.props;
     const previousValues = prevProps.formValues || {};
     if (
       escolaEhCei() &&

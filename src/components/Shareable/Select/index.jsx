@@ -94,7 +94,7 @@ export const Select = (props) => {
         }}
         name={name}
         id={id || name}
-        style={width && { width: width - 12 }}
+        style={width ? { width: width - 12 } : undefined}
       >
         {options &&
           options.length > 0 &&

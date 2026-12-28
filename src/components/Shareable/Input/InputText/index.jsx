@@ -200,9 +200,9 @@ export const InputText = (props) => {
         </div>
       )}
       {icone && <i className={icone} />}
-      {contador && (
+      {contador ? (
         <ContadorCaracteres atual={input?.value.length} max={contador} />
-      )}
+      ) : null}
       <HelpText helpText={helpText} />
       <InputErroMensagem meta={meta} />
     </div>
