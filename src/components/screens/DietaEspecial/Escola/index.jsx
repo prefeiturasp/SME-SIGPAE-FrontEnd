@@ -691,7 +691,7 @@ class SolicitacaoDietaEspecial extends Component {
   }
 }
 
-const componentNameForm = (props) => {
+const SolicitacaoDietaEspecialForm = (props) => {
   const formRef = React.useRef(null);
   return (
     <Form
@@ -734,4 +734,4 @@ const mapDispatchToProps = (dispatch) =>
 export default connect(
   mapStateToProps,
   mapDispatchToProps,
-)(withNavigationType(componentNameForm));
+)(withNavigationType(SolicitacaoDietaEspecialForm));
