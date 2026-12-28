@@ -40,6 +40,92 @@ const AtualizaNomeProtocoloPadrao = ({ form, protocoloPadrao }) => {
   return null;
 };
 
+const ehLeituraInativaNaoImportada = (dietaEspecial, card, editar) =>
+  ([
+    "TERMINADA_AUTOMATICAMENTE_SISTEMA",
+    "CODAE_AUTORIZADO",
+    "CODAE_AUTORIZOU_INATIVACAO",
+  ].includes(dietaEspecial.status_solicitacao) ||
+    (card && ["inativas", "inativas-temp"].includes(card))) &&
+  dietaEspecial.eh_importado === false &&
+  dietaEspecial.ativo === false &&
+  !editar;
+
+const ehLeituraAutorizadaNaoImportada = (dietaEspecial, card, editar) =>
+  dietaEspecial.eh_importado === false &&
+  !editar &&
+  (["TERMINADA_AUTOMATICAMENTE_SISTEMA", "CODAE_AUTORIZADO"].includes(
+    dietaEspecial.status_solicitacao,
+  ) ||
+    (card && ["autorizadas", "autorizadas-temp"].includes(card)));
+
+const ehCanceladaPrimeiroStepNaoImportada = (
+  dietaEspecial,
+  canceladaSegundoStep,
+) =>
+  [
+    "CANCELADO_ALUNO_MUDOU_ESCOLA",
+    "CANCELADO_ALUNO_NAO_PERTENCE_REDE",
+    "ESCOLA_CANCELOU",
+  ].includes(dietaEspecial.status_solicitacao) &&
+  !canceladaSegundoStep &&
+  dietaEspecial.eh_importado === false;
+
+const ehNegadaSemAlteracaoUe = (dietaEspecial) =>
+  dietaEspecial.status_solicitacao === "CODAE_NEGOU_PEDIDO" &&
+  dietaEspecial.tipo_solicitacao !== "ALTERACAO_UE";
+
+const ehNegadaAlteracaoUe = (dietaEspecial) =>
+  dietaEspecial.status_solicitacao === "CODAE_NEGOU_PEDIDO" &&
+  dietaEspecial.tipo_solicitacao === "ALTERACAO_UE";
+
+const ehImportadaComProtocoloPadrao = (dietaEspecial, editar) =>
+  dietaEspecial.eh_importado === true &&
+  dietaEspecial.protocolo_padrao &&
+  [
+    "CODAE_AUTORIZADO",
+    "TERCEIRIZADA_TOMOU_CIENCIA",
+    "CODAE_AUTORIZOU_INATIVACAO",
+    "TERCEIRIZADA_TOMOU_CIENCIA_INATIVACAO",
+    "INFORMADO",
+    "ESCOLA_CANCELOU",
+    "CANCELADO_ALUNO_MUDOU_ESCOLA",
+    "CANCELADO_ALUNO_NAO_PERTENCE_REDE",
+  ].includes(dietaEspecial.status_solicitacao) &&
+  !editar;
+
+const ehImportadaEmLeitura = (dietaEspecial, card, editar) =>
+  dietaEspecial.eh_importado === true &&
+  ([
+    "autorizadas",
+    "autorizadas-temp",
+    "pendentes-aut",
+    "inativas",
+    "inativas-temp",
+    "canceladas",
+    "aguardando-vigencia",
+  ].includes(card) ||
+    [
+      "TERMINADA_AUTOMATICAMENTE_SISTEMA",
+      "CODAE_AUTORIZADO",
+      "CODAE_AUTORIZOU_INATIVACAO",
+    ].includes(dietaEspecial.status_solicitacao)) &&
+  !editar;
+
+const ehAlteracaoUeNaoImportada = (dietaEspecial) =>
+  dietaEspecial.eh_importado === false &&
+  dietaEspecial.tipo_solicitacao === "ALTERACAO_UE" &&
+  ["CODAE_A_AUTORIZAR", "CODAE_AUTORIZADO"].includes(
+    dietaEspecial.status_solicitacao,
+  );
+
+const ehInativacaoOuCancelamentoNaoImportado = (dietaEspecial) =>
+  dietaEspecial.eh_importado === false &&
+  ["COMUM", "CANCELAMENTO_DIETA"].includes(dietaEspecial.tipo_solicitacao) &&
+  ["ESCOLA_SOLICITOU_INATIVACAO", "CODAE_NEGOU_CANCELAMENTO"].includes(
+    dietaEspecial.status_solicitacao,
+  );
+
 const CorpoRelatorio = ({
   dietaEspecial,
   dietaCancelada,
@@ -105,18 +191,20 @@ const CorpoRelatorio = ({
     );
   });
 
+  const renderPeriodoVigenciaComDatas = () =>
+    dietaEspecial.data_inicio &&
+    dietaEspecial.data_fim && <PeriodoVigencia key={5} />;
+
+  const renderAnexos = () =>
+    dietaEspecial.anexos.length > 0 && (
+      <div className="mt-0" key={4}>
+        <p className="mt-1 mb-2">Anexos</p>
+        <div className="row">{anexos}</div>
+      </div>
+    );
+
   const montaCorpoRelatorio = () => {
-    if (
-      ([
-        "TERMINADA_AUTOMATICAMENTE_SISTEMA",
-        "CODAE_AUTORIZADO",
-        "CODAE_AUTORIZOU_INATIVACAO",
-      ].includes(dietaEspecial.status_solicitacao) ||
-        (card && ["inativas", "inativas-temp"].includes(card))) &&
-      dietaEspecial.eh_importado === false &&
-      dietaEspecial.ativo === false &&
-      !editar
-    ) {
+    if (ehLeituraInativaNaoImportada(dietaEspecial, card, editar)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -129,23 +217,14 @@ const CorpoRelatorio = ({
           substituicoes={dietaEspecial.substituicoes}
           key={4}
         />,
-        dietaEspecial.data_inicio && dietaEspecial.data_fim && (
-          <PeriodoVigencia key={5} />
-        ),
+        renderPeriodoVigenciaComDatas(),
         <InformacoesAdicionaisLeitura
           informacoes_adicionais={dietaEspecial.informacoes_adicionais}
           key={6}
         />,
         <IdentificacaoNutricionista key={7} />,
       ];
-    } else if (
-      dietaEspecial.eh_importado === false &&
-      !editar &&
-      (["TERMINADA_AUTOMATICAMENTE_SISTEMA", "CODAE_AUTORIZADO"].includes(
-        dietaEspecial.status_solicitacao,
-      ) ||
-        (card && ["autorizadas", "autorizadas-temp"].includes(card)))
-    ) {
+    } else if (ehLeituraAutorizadaNaoImportada(dietaEspecial, card, editar)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -178,13 +257,7 @@ const CorpoRelatorio = ({
         <IdentificacaoNutricionista key={7} />,
       ];
     } else if (
-      [
-        "CANCELADO_ALUNO_MUDOU_ESCOLA",
-        "CANCELADO_ALUNO_NAO_PERTENCE_REDE",
-        "ESCOLA_CANCELOU",
-      ].includes(dietaEspecial.status_solicitacao) &&
-      !canceladaSegundoStep &&
-      dietaEspecial.eh_importado === false
+      ehCanceladaPrimeiroStepNaoImportada(dietaEspecial, canceladaSegundoStep)
     ) {
       return [
         <DiagnosticosLeitura key={0} />,
@@ -198,24 +271,16 @@ const CorpoRelatorio = ({
           substituicoes={dietaEspecial.substituicoes}
           key={4}
         />,
-        dietaEspecial.data_inicio && dietaEspecial.data_fim && (
-          <PeriodoVigencia key={5} />
-        ),
+        renderPeriodoVigenciaComDatas(),
         <InformacoesAdicionaisLeitura
           informacoes_adicionais={dietaEspecial.informacoes_adicionais}
           key={6}
         />,
         <IdentificacaoNutricionista key={7} />,
       ];
-    } else if (
-      dietaEspecial.status_solicitacao === "CODAE_NEGOU_PEDIDO" &&
-      dietaEspecial.tipo_solicitacao !== "ALTERACAO_UE"
-    ) {
+    } else if (ehNegadaSemAlteracaoUe(dietaEspecial)) {
       return <IdentificacaoNutricionista />;
-    } else if (
-      dietaEspecial.status_solicitacao === "CODAE_NEGOU_PEDIDO" &&
-      dietaEspecial.tipo_solicitacao === "ALTERACAO_UE"
-    ) {
+    } else if (ehNegadaAlteracaoUe(dietaEspecial)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -228,30 +293,14 @@ const CorpoRelatorio = ({
           substituicoes={dietaEspecial.substituicoes}
           key={4}
         />,
-        dietaEspecial.data_inicio && dietaEspecial.data_fim && (
-          <PeriodoVigencia key={5} />
-        ),
+        renderPeriodoVigenciaComDatas(),
         <InformacoesAdicionaisLeitura
           informacoes_adicionais={dietaEspecial.informacoes_adicionais}
           key={6}
         />,
         <IdentificacaoNutricionista key={7} />,
       ];
-    } else if (
-      dietaEspecial.eh_importado === true &&
-      dietaEspecial.protocolo_padrao &&
-      [
-        "CODAE_AUTORIZADO",
-        "TERCEIRIZADA_TOMOU_CIENCIA",
-        "CODAE_AUTORIZOU_INATIVACAO",
-        "TERCEIRIZADA_TOMOU_CIENCIA_INATIVACAO",
-        "INFORMADO",
-        "ESCOLA_CANCELOU",
-        "CANCELADO_ALUNO_MUDOU_ESCOLA",
-        "CANCELADO_ALUNO_NAO_PERTENCE_REDE",
-      ].includes(dietaEspecial.status_solicitacao) &&
-      !editar
-    ) {
+    } else if (ehImportadaComProtocoloPadrao(dietaEspecial, editar)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -273,31 +322,9 @@ const CorpoRelatorio = ({
         />,
         <IdentificacaoNutricionista key={7} />,
 
-        dietaEspecial.anexos.length > 0 && (
-          <div className="mt-0" key={4}>
-            <p className="mt-1 mb-2">Anexos</p>
-            <div className="row">{anexos}</div>
-          </div>
-        ),
+        renderAnexos(),
       ];
-    } else if (
-      dietaEspecial.eh_importado === true &&
-      ([
-        "autorizadas",
-        "autorizadas-temp",
-        "pendentes-aut",
-        "inativas",
-        "inativas-temp",
-        "canceladas",
-        "aguardando-vigencia",
-      ].includes(card) ||
-        [
-          "TERMINADA_AUTOMATICAMENTE_SISTEMA",
-          "CODAE_AUTORIZADO",
-          "CODAE_AUTORIZOU_INATIVACAO",
-        ].includes(dietaEspecial.status_solicitacao)) &&
-      !editar
-    ) {
+    } else if (ehImportadaEmLeitura(dietaEspecial, card, editar)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -305,20 +332,9 @@ const CorpoRelatorio = ({
         dietaEspecial.tipo_solicitacao === "ALTERACAO_UE" && (
           <PeriodoVigencia key={3} />
         ),
-        dietaEspecial.anexos.length > 0 && (
-          <div className="mt-0" key={4}>
-            <p className="mt-1 mb-2">Anexos</p>
-            <div className="row">{anexos}</div>
-          </div>
-        ),
+        renderAnexos(),
       ];
-    } else if (
-      dietaEspecial.eh_importado === false &&
-      dietaEspecial.tipo_solicitacao === "ALTERACAO_UE" &&
-      ["CODAE_A_AUTORIZAR", "CODAE_AUTORIZADO"].includes(
-        dietaEspecial.status_solicitacao,
-      )
-    ) {
+    } else if (ehAlteracaoUeNaoImportada(dietaEspecial)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,
@@ -338,15 +354,7 @@ const CorpoRelatorio = ({
         />,
         <IdentificacaoNutricionista key={7} />,
       ];
-    } else if (
-      dietaEspecial.eh_importado === false &&
-      ["COMUM", "CANCELAMENTO_DIETA"].includes(
-        dietaEspecial.tipo_solicitacao,
-      ) &&
-      ["ESCOLA_SOLICITOU_INATIVACAO", "CODAE_NEGOU_CANCELAMENTO"].includes(
-        dietaEspecial.status_solicitacao,
-      )
-    ) {
+    } else if (ehInativacaoOuCancelamentoNaoImportado(dietaEspecial)) {
       return [
         <DiagnosticosLeitura key={0} />,
         <ClassificacaoDaDietaLeitura key={1} />,

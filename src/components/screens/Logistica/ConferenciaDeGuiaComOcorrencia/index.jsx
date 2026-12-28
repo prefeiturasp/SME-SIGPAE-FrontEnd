@@ -43,6 +43,68 @@ const FORMATOS_IMAGEM = "PNG, JPG ou JPEG";
 
 let ocorrenciasApagadas = [];
 
+const obterEmbalagensAlimento = (embalagensAlimento) => {
+  if (embalagensAlimento.length > 1) {
+    return {
+      fechada:
+        embalagensAlimento[0].tipo_embalagem === "Fechada"
+          ? embalagensAlimento[0]
+          : embalagensAlimento[1],
+      fracionada:
+        embalagensAlimento[0].tipo_embalagem === "Fracionada"
+          ? embalagensAlimento[0]
+          : embalagensAlimento[1],
+    };
+  }
+  return {
+    fechada:
+      embalagensAlimento[0].tipo_embalagem === "Fechada"
+        ? embalagensAlimento[0]
+        : {},
+    fracionada:
+      embalagensAlimento[0].tipo_embalagem === "Fracionada"
+        ? embalagensAlimento[0]
+        : {},
+  };
+};
+
+const ehAlimentoFaltante = (
+  fechada,
+  fracionada,
+  recebidos_fechada,
+  recebidos_fracionada,
+) => {
+  if (
+    fechada.tipo_embalagem === "Fechada" &&
+    fracionada.tipo_embalagem === "Fracionada"
+  ) {
+    return recebidos_fechada === 0 && recebidos_fracionada === 0;
+  }
+  return recebidos_fechada === 0 || recebidos_fracionada === 0;
+};
+
+const marcarComoRecebido = (values, index) => {
+  values[`status_${index}`] = "Recebido";
+  if (values[`ocorrencias_${index}`] && values[`ocorrencias_${index}`].length) {
+    const oldOcorrenciasApagadas = ocorrenciasApagadas[index]
+      ? ocorrenciasApagadas[index]
+      : [];
+    ocorrenciasApagadas[index] = [
+      ...oldOcorrenciasApagadas,
+      ...values[`ocorrencias_${index}`],
+    ];
+  }
+
+  values[`ocorrencias_${index}`] = [];
+};
+
+const restaurarOcorrenciasApagadas = (values, index) => {
+  if (ocorrenciasApagadas[index] && ocorrenciasApagadas[index].length) {
+    values[`ocorrencias_${index}`] = ocorrenciasApagadas[index];
+    ocorrenciasApagadas[index] = [];
+  }
+};
+
 export default () => {
   const [guia, setGuia] = useState({});
   const [uuid, setUuid] = useState();
@@ -223,43 +285,19 @@ export default () => {
         );
         let dataEhDepois = comparaDataEntrega(values.data_entrega_real);
         let embalagensAlimento = guia.alimentos[index].embalagens;
-        let fechada;
-        let fracionada;
-        let alimentoFaltante;
-        if (embalagensAlimento.length > 1) {
-          fechada =
-            embalagensAlimento[0].tipo_embalagem === "Fechada"
-              ? embalagensAlimento[0]
-              : embalagensAlimento[1];
-          fracionada =
-            embalagensAlimento[0].tipo_embalagem === "Fracionada"
-              ? embalagensAlimento[0]
-              : embalagensAlimento[1];
-        } else {
-          fechada =
-            embalagensAlimento[0].tipo_embalagem === "Fechada"
-              ? embalagensAlimento[0]
-              : {};
-          fracionada =
-            embalagensAlimento[0].tipo_embalagem === "Fracionada"
-              ? embalagensAlimento[0]
-              : {};
-        }
+        const { fechada, fracionada } =
+          obterEmbalagensAlimento(embalagensAlimento);
 
         if (guia.status === "Insucesso de entrega") dataEhDepois = false;
         let alimentoParcial =
           recebidos_fechada < fechada.qtd_volume ||
           recebidos_fracionada < fracionada.qtd_volume;
-        if (
-          fechada.tipo_embalagem === "Fechada" &&
-          fracionada.tipo_embalagem === "Fracionada"
-        ) {
-          alimentoFaltante =
-            recebidos_fechada === 0 && recebidos_fracionada === 0;
-        } else {
-          alimentoFaltante =
-            recebidos_fechada === 0 || recebidos_fracionada === 0;
-        }
+        const alimentoFaltante = ehAlimentoFaltante(
+          fechada,
+          fracionada,
+          recebidos_fechada,
+          recebidos_fracionada,
+        );
         let newFlagAlimento = flagAlimento;
         newFlagAlimento[index] = alimentoFaltante || alimentoParcial;
         setFlagAlimento(newFlagAlimento);
@@ -276,27 +314,9 @@ export default () => {
           !alimentoFaltante &&
           (!isNaN(recebidos_fechada) || !isNaN(recebidos_fracionada))
         ) {
-          values[`status_${index}`] = "Recebido";
-          if (
-            values[`ocorrencias_${index}`] &&
-            values[`ocorrencias_${index}`].length
-          ) {
-            let oldOcorrenciasApagadas = ocorrenciasApagadas[index]
-              ? ocorrenciasApagadas[index]
-              : [];
-            ocorrenciasApagadas[index] = [
-              ...oldOcorrenciasApagadas,
-              ...values[`ocorrencias_${index}`],
-            ];
-          }
-
-          values[`ocorrencias_${index}`] = [];
-        } else if (
-          ocorrenciasApagadas[index] &&
-          ocorrenciasApagadas[index].length
-        ) {
-          values[`ocorrencias_${index}`] = ocorrenciasApagadas[index];
-          ocorrenciasApagadas[index] = [];
+          marcarComoRecebido(values, index);
+        } else {
+          restaurarOcorrenciasApagadas(values, index);
         }
 
         if (

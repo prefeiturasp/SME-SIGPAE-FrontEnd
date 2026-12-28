@@ -39,6 +39,9 @@ const PLACEHOLDER_UNIDADE_MEDIDA = {
   nome: "Selecione uma unidade de medida",
 };
 
+const removerItemPorIndice = (lista, indice) =>
+  lista.filter((_, i) => i !== indice);
+
 const RegistrarMemorandoOcorrencia = () => {
   const navigate = useNavigate();
   const valoresIniciais = useMemo(
@@ -124,7 +127,7 @@ const RegistrarMemorandoOcorrencia = () => {
     setAnexosPorOcorrencia((atuais) =>
       atuais.map((lista, index) =>
         index === ocorrenciaIndex
-          ? lista.filter((_, i) => i !== fileIndex)
+          ? removerItemPorIndice(lista, fileIndex)
           : lista,
       ),
     );

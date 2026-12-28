@@ -132,6 +132,7 @@ import {
 import {
   diaDentroDoPeriodoApontamento,
   ehMedicaoDividida,
+  montarParametrosDetalhamentoLancamento,
   rotuloComEmpresa,
 } from "../LancamentoMedicaoInicial/helper";
 import "./styles.scss";
@@ -442,54 +443,21 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     setMesAnoConsiderado(mesAnoSelecionado);
     setMesAnoFormatadoState(mesAnoFormatado);
 
-    const fetch = async () => {
-      const response = await getMeusDados();
-      const meusDados = response.data;
-      const escola =
-        meusDados.vinculo_atual && meusDados.vinculo_atual.instituicao;
-      const periodo = location.state ? location.state.periodo : "INTEGRAL";
+    const obterRecreioNasFeriasUuid = () =>
+      typeof location?.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias ===
+      "string"
+        ? location.state.solicitacaoMedicaoInicial.recreio_nas_ferias
+        : location?.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias
+            ?.uuid ||
+          new URLSearchParams(window.location.search).get("recreio_nas_ferias");
 
-      const mes = format(mesAnoSelecionado, "MM");
-      const ano = getYear(mesAnoSelecionado);
-
-      getDiasLetivosSIGPAE(escola.uuid);
-      getDiasSuspensaoAtividades(escola.uuid);
-
-      const response_faixas_etarias = await getFaixasEtarias();
-      if (response_faixas_etarias.status === HTTP_STATUS.OK) {
-        setFaixasEtarias(response_faixas_etarias.data.results);
-      }
-
-      let response_sobremesa_doce = [];
-      response_sobremesa_doce = await getListaDiasSobremesaDoceAsync(
-        escola.uuid,
-        mes,
-        ano,
-      );
-      setDiasSobremesaDoce(response_sobremesa_doce);
-
-      let response_inclusoes_autorizadas = [];
-      const recreioNasFeriasUuid =
-        typeof location?.state?.solicitacaoMedicaoInicial
-          ?.recreio_nas_ferias === "string"
-          ? location.state.solicitacaoMedicaoInicial.recreio_nas_ferias
-          : location?.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias
-              ?.uuid ||
-            new URLSearchParams(window.location.search).get(
-              "recreio_nas_ferias",
-            );
-
-      response_inclusoes_autorizadas =
-        await getSolicitacoesInclusaoAutorizadasAsync(
-          escola.uuid,
-          mes,
-          ano,
-          location && location.state && location.state.periodosInclusaoContinua
-            ? Object.keys(location.state.periodosInclusaoContinua)
-            : [periodo],
-          location,
-        );
-      setInclusoesAutorizadas(response_inclusoes_autorizadas);
+    const carregarMatriculadosInclusoesParcial = async (
+      escola,
+      mes,
+      ano,
+      periodo,
+      response_inclusoes_autorizadas,
+    ) => {
       let response_log_matriculados_por_faixa_etaria_dia_inclusoes = [];
       if (
         !ehCEIDaCEMEI &&
@@ -518,46 +486,16 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
           );
         }
       }
+      return response_log_matriculados_por_faixa_etaria_dia_inclusoes;
+    };
 
-      let response_alteracoes_alimentacao_autorizadas = [];
-      response_alteracoes_alimentacao_autorizadas =
-        await getSolicitacoesAlteracoesAlimentacaoAutorizadasAsync(
-          escola.uuid,
-          mes,
-          ano,
-          ehGrupoSolicitacoesAlimentacao ? undefined : periodo,
-          false,
-          recreioNasFeriasUuid,
-        );
-      setAlteracoesAlimentacaoAutorizadas(
-        response_alteracoes_alimentacao_autorizadas,
-      );
-
-      if (ehPeriodoInfantilEmeiDaCemei()) {
-        const response_alteracoes_lanche_emergencial_autorizadas =
-          await getSolicitacoesAlteracoesAlimentacaoAutorizadasAsync(
-            escola.uuid,
-            mes,
-            ano,
-            ehGrupoSolicitacoesAlimentacao ? undefined : periodo,
-            true,
-            recreioNasFeriasUuid,
-          );
-        setAlteracoesLancheEmergencialAutorizadas(
-          response_alteracoes_lanche_emergencial_autorizadas,
-        );
-      }
-
-      let response_suspensoes_autorizadas = [];
-      response_suspensoes_autorizadas =
-        await getSolicitacoesSuspensoesAutorizadasAsync(
-          escola.uuid,
-          mes,
-          ano,
-          periodo,
-        );
-      setSuspensoesAutorizadas(response_suspensoes_autorizadas);
-
+    const carregarKitLanchesAutorizados = async (
+      escola,
+      mes,
+      ano,
+      periodo,
+      recreioNasFeriasUuid,
+    ) => {
       let response_kit_lanches_autorizadas = [];
       const ehPeriodoIntegral = periodo === "INTEGRAL";
       if (ehSolicitacoesAlimentacaoSomente || ehPeriodoIntegral) {
@@ -572,7 +510,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
         setKitLanchesAutorizadas(response_kit_lanches_autorizadas);
 
         if (ehSolicitacoesAlimentacaoSomente) {
-          response_alteracoes_alimentacao_autorizadas =
+          const response_alteracoes_alimentacao_autorizadas =
             await getSolicitacoesAlteracoesAlimentacaoAutorizadasAsync(
               escola.uuid,
               mes,
@@ -586,21 +524,21 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
           );
         }
       }
+      return response_kit_lanches_autorizadas;
+    };
 
+    const carregarDadosPorTipoPeriodo = async (
+      escola,
+      mes,
+      ano,
+      periodo,
+      calendario,
+    ) => {
       let response_log_matriculados_por_faixa_etaria_dia = [];
       let response_log_dietas_autorizadas_cei = [];
       let response_matriculados_emei_da_cemei = [];
       let response_log_dietas_autorizadas_emei_da_cemei = [];
       let response_permissoes_lancamentos_especiais_mes_ano_por_periodo = [];
-
-      let response_categorias_medicao = await getCategoriasDeMedicao();
-
-      const params_dias_calendario = {
-        escola_uuid: escola.uuid,
-        mes: mes,
-        ano: ano,
-      };
-      const calendario = await obterDiasLetivosCorretos(params_dias_calendario);
 
       if (ehEmeiDaCemeiLocation) {
         response_permissoes_lancamentos_especiais_mes_ano_por_periodo =
@@ -706,6 +644,16 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
         setLogQtdDietasAutorizadasCEI(response_log_dietas_autorizadas_cei.data);
       }
 
+      return {
+        response_log_matriculados_por_faixa_etaria_dia,
+        response_log_dietas_autorizadas_cei,
+        response_matriculados_emei_da_cemei,
+        response_log_dietas_autorizadas_emei_da_cemei,
+        response_permissoes_lancamentos_especiais_mes_ano_por_periodo,
+      };
+    };
+
+    const obterTiposAlimentacaoBase = (response_inclusoes_autorizadas) => {
       let tiposAlimentacaoBase = location.state.tiposAlimentacao;
       if (
         ehProgramasEProjetosLocation &&
@@ -727,6 +675,213 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
           ];
         }
       }
+      return tiposAlimentacaoBase;
+    };
+
+    const montarParamsValoresPeriodos = (periodo) => {
+      let params = {
+        uuid_solicitacao_medicao: uuid,
+        nome_grupo:
+          ehEmeiDaCemeiLocation ||
+          ehGrupoSolicitacoesAlimentacao ||
+          ehProgramasEProjetosLocation
+            ? periodo
+            : location.state.grupo,
+      };
+      if (
+        !(
+          ehEmeiDaCemeiLocation ||
+          ehGrupoSolicitacoesAlimentacao ||
+          ehProgramasEProjetosLocation ||
+          ehRecreioNasFerias()
+        )
+      ) {
+        params = {
+          ...params,
+          nome_periodo_escolar: periodo,
+        };
+      }
+      return params;
+    };
+
+    const montarLinhasTabelasDietasCEI = (
+      tiposAlimentacaoBase,
+      response_log_dietas_autorizadas_cei,
+    ) => {
+      let linhasTabelasDietasCEI =
+        ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation
+          ? formatarLinhasTabelasDietasEmeiDaCemei(tiposAlimentacaoBase)
+          : formatarLinhasTabelasDietasCEI(
+              response_log_dietas_autorizadas_cei,
+              periodoGrupo,
+            );
+
+      if (ehRecreioNasFerias() && ehEmeiDaCemeiLocation) {
+        linhasTabelasDietasCEI.sort(
+          (a, b) =>
+            (ORDEM_CAMPOS_DIETAS_RECREIO[a.nome] ?? 999) -
+            (ORDEM_CAMPOS_DIETAS_RECREIO[b.nome] ?? 999),
+        );
+      }
+      return linhasTabelasDietasCEI;
+    };
+
+    const montarLinhasTabelaDietaEnteral = (
+      tiposAlimentacaoBase,
+      linhasTabelasDietasCEI,
+    ) => {
+      let linhasTabelaDietaEnteral = [];
+      if (ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) {
+        linhasTabelaDietaEnteral = formatarLinhasTabelaDietaEnteral(
+          tiposAlimentacaoBase,
+          linhasTabelasDietasCEI,
+        );
+
+        if (ehRecreioNasFerias()) {
+          linhasTabelaDietaEnteral.sort(
+            (a, b) =>
+              (ORDEM_CAMPOS_DIETAS_RECREIO[a.nome] ?? 999) -
+              (ORDEM_CAMPOS_DIETAS_RECREIO[b.nome] ?? 999),
+          );
+        }
+
+        setTabelaDietaEnteralRows(linhasTabelaDietaEnteral);
+      }
+      return linhasTabelaDietaEnteral;
+    };
+
+    const carregarDiasFrequenciaZerada = async () => {
+      const response_dias = await getDiasFrequenciaZerada({
+        uuid_solicitacao: uuid,
+      });
+      if (response_dias.status === HTTP_STATUS.OK) {
+        setDiasFrequenciaZeradas(response_dias.data);
+      }
+    };
+
+    const fetch = async () => {
+      const response = await getMeusDados();
+      const meusDados = response.data;
+      const escola =
+        meusDados.vinculo_atual && meusDados.vinculo_atual.instituicao;
+      const periodo = location.state ? location.state.periodo : "INTEGRAL";
+
+      const mes = format(mesAnoSelecionado, "MM");
+      const ano = getYear(mesAnoSelecionado);
+
+      getDiasLetivosSIGPAE(escola.uuid);
+      getDiasSuspensaoAtividades(escola.uuid);
+
+      const response_faixas_etarias = await getFaixasEtarias();
+      if (response_faixas_etarias.status === HTTP_STATUS.OK) {
+        setFaixasEtarias(response_faixas_etarias.data.results);
+      }
+
+      let response_sobremesa_doce = [];
+      response_sobremesa_doce = await getListaDiasSobremesaDoceAsync(
+        escola.uuid,
+        mes,
+        ano,
+      );
+      setDiasSobremesaDoce(response_sobremesa_doce);
+
+      let response_inclusoes_autorizadas = [];
+      const recreioNasFeriasUuid = obterRecreioNasFeriasUuid();
+
+      response_inclusoes_autorizadas =
+        await getSolicitacoesInclusaoAutorizadasAsync(
+          escola.uuid,
+          mes,
+          ano,
+          location && location.state && location.state.periodosInclusaoContinua
+            ? Object.keys(location.state.periodosInclusaoContinua)
+            : [periodo],
+          location,
+        );
+      setInclusoesAutorizadas(response_inclusoes_autorizadas);
+      const response_log_matriculados_por_faixa_etaria_dia_inclusoes =
+        await carregarMatriculadosInclusoesParcial(
+          escola,
+          mes,
+          ano,
+          periodo,
+          response_inclusoes_autorizadas,
+        );
+
+      let response_alteracoes_alimentacao_autorizadas = [];
+      response_alteracoes_alimentacao_autorizadas =
+        await getSolicitacoesAlteracoesAlimentacaoAutorizadasAsync(
+          escola.uuid,
+          mes,
+          ano,
+          ehGrupoSolicitacoesAlimentacao ? undefined : periodo,
+          false,
+          recreioNasFeriasUuid,
+        );
+      setAlteracoesAlimentacaoAutorizadas(
+        response_alteracoes_alimentacao_autorizadas,
+      );
+
+      if (ehPeriodoInfantilEmeiDaCemei()) {
+        const response_alteracoes_lanche_emergencial_autorizadas =
+          await getSolicitacoesAlteracoesAlimentacaoAutorizadasAsync(
+            escola.uuid,
+            mes,
+            ano,
+            ehGrupoSolicitacoesAlimentacao ? undefined : periodo,
+            true,
+            recreioNasFeriasUuid,
+          );
+        setAlteracoesLancheEmergencialAutorizadas(
+          response_alteracoes_lanche_emergencial_autorizadas,
+        );
+      }
+
+      let response_suspensoes_autorizadas = [];
+      response_suspensoes_autorizadas =
+        await getSolicitacoesSuspensoesAutorizadasAsync(
+          escola.uuid,
+          mes,
+          ano,
+          periodo,
+        );
+      setSuspensoesAutorizadas(response_suspensoes_autorizadas);
+
+      const response_kit_lanches_autorizadas =
+        await carregarKitLanchesAutorizados(
+          escola,
+          mes,
+          ano,
+          periodo,
+          recreioNasFeriasUuid,
+        );
+
+      let response_categorias_medicao = await getCategoriasDeMedicao();
+
+      const params_dias_calendario = {
+        escola_uuid: escola.uuid,
+        mes: mes,
+        ano: ano,
+      };
+      const calendario = await obterDiasLetivosCorretos(params_dias_calendario);
+
+      const {
+        response_log_matriculados_por_faixa_etaria_dia,
+        response_log_dietas_autorizadas_cei,
+        response_matriculados_emei_da_cemei,
+        response_log_dietas_autorizadas_emei_da_cemei,
+        response_permissoes_lancamentos_especiais_mes_ano_por_periodo,
+      } = await carregarDadosPorTipoPeriodo(
+        escola,
+        mes,
+        ano,
+        periodo,
+        calendario,
+      );
+
+      const tiposAlimentacaoBase = obterTiposAlimentacaoBase(
+        response_inclusoes_autorizadas,
+      );
       let linhasTabelaAlimentacaoCEI =
         ehEmeiDaCemeiLocation ||
         ehGrupoSolicitacoesAlimentacao ||
@@ -752,40 +907,16 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
             );
       setTabelaAlimentacaoCEIRows(linhasTabelaAlimentacaoCEI);
 
-      let linhasTabelasDietasCEI =
-        ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation
-          ? formatarLinhasTabelasDietasEmeiDaCemei(tiposAlimentacaoBase)
-          : formatarLinhasTabelasDietasCEI(
-              response_log_dietas_autorizadas_cei,
-              periodoGrupo,
-            );
-
-      if (ehRecreioNasFerias() && ehEmeiDaCemeiLocation) {
-        linhasTabelasDietasCEI.sort(
-          (a, b) =>
-            (ORDEM_CAMPOS_DIETAS_RECREIO[a.nome] ?? 999) -
-            (ORDEM_CAMPOS_DIETAS_RECREIO[b.nome] ?? 999),
-        );
-      }
+      const linhasTabelasDietasCEI = montarLinhasTabelasDietasCEI(
+        tiposAlimentacaoBase,
+        response_log_dietas_autorizadas_cei,
+      );
       setTabelaDietaCEIRows(linhasTabelasDietasCEI);
 
-      let linhasTabelaDietaEnteral = [];
-      if (ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) {
-        linhasTabelaDietaEnteral = formatarLinhasTabelaDietaEnteral(
-          tiposAlimentacaoBase,
-          linhasTabelasDietasCEI,
-        );
-
-        if (ehRecreioNasFerias()) {
-          linhasTabelaDietaEnteral.sort(
-            (a, b) =>
-              (ORDEM_CAMPOS_DIETAS_RECREIO[a.nome] ?? 999) -
-              (ORDEM_CAMPOS_DIETAS_RECREIO[b.nome] ?? 999),
-          );
-        }
-
-        setTabelaDietaEnteralRows(linhasTabelaDietaEnteral);
-      }
+      const linhasTabelaDietaEnteral = montarLinhasTabelaDietaEnteral(
+        tiposAlimentacaoBase,
+        linhasTabelasDietasCEI,
+      );
 
       response_categorias_medicao = categoriasParaExibir(
         ehEmeiDaCemeiLocation,
@@ -802,28 +933,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       );
       setCategoriasDeMedicao(response_categorias_medicao);
 
-      let params = {
-        uuid_solicitacao_medicao: uuid,
-        nome_grupo:
-          ehEmeiDaCemeiLocation ||
-          ehGrupoSolicitacoesAlimentacao ||
-          ehProgramasEProjetosLocation
-            ? periodo
-            : location.state.grupo,
-      };
-      if (
-        !(
-          ehEmeiDaCemeiLocation ||
-          ehGrupoSolicitacoesAlimentacao ||
-          ehProgramasEProjetosLocation ||
-          ehRecreioNasFerias()
-        )
-      ) {
-        params = {
-          ...params,
-          nome_periodo_escolar: periodo,
-        };
-      }
+      const params = montarParamsValoresPeriodos(periodo);
       const response_valores_periodos =
         await getValoresPeriodosLancamentos(params);
       setValoresPeriodosLancamentos(response_valores_periodos.data);
@@ -843,12 +953,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       setFeriadosNoMes(response_feriados_no_mes.data.results);
 
       if (periodo === "Programas e Projetos") {
-        const response_dias = await getDiasFrequenciaZerada({
-          uuid_solicitacao: uuid,
-        });
-        if (response_dias.status === HTTP_STATUS.OK) {
-          setDiasFrequenciaZeradas(response_dias.data);
-        }
+        await carregarDiasFrequenciaZerada();
       }
 
       await formatarDadosValoresMedicao(
@@ -1240,6 +1345,24 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       });
   };
 
+  const obterPeriodoEscolarEJustificativa = () => {
+    let periodoEscolar = "MANHA";
+    let justificativaPeriodo = "";
+    if (location.state) {
+      justificativaPeriodo = location.state.justificativa_periodo;
+      if (location.state.grupo && location.state.periodo) {
+        periodoEscolar = location.state.recreioNasFerias
+          ? `${location.state.grupo}`
+          : `${location.state.periodo}`;
+      } else if (location.state.grupo) {
+        periodoEscolar = `${location.state.grupo}`;
+      } else {
+        periodoEscolar = `${location.state.periodo}`;
+      }
+    }
+    return { periodoEscolar, justificativaPeriodo };
+  };
+
   const formatarDadosValoresMedicao = async (
     mesAnoFormatado,
     valoresMedicao,
@@ -1265,20 +1388,8 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     let dadosValoresZeroDietasAutorizadasEmeiDaCemei = {};
     let dadosValoresKitLanchesAutorizadas = {};
     let dadosValoresAlunos = {};
-    let periodoEscolar = "MANHA";
-    let justificativaPeriodo = "";
-    if (location.state) {
-      justificativaPeriodo = location.state.justificativa_periodo;
-      if (location.state.grupo && location.state.periodo) {
-        periodoEscolar = location.state.recreioNasFerias
-          ? `${location.state.grupo}`
-          : `${location.state.periodo}`;
-      } else if (location.state.grupo) {
-        periodoEscolar = `${location.state.grupo}`;
-      } else {
-        periodoEscolar = `${location.state.periodo}`;
-      }
-    }
+    const { periodoEscolar, justificativaPeriodo } =
+      obterPeriodoEscolarEJustificativa();
     setPeriodoGrupo(periodoEscolar);
     const formataPeriodoSolAlimentacoesInfantil = (periodoEscolar) => {
       if (periodoEscolar === "Solicitações de Alimentação") {
@@ -1874,6 +1985,45 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     atualizarBotaoSalvarObservacao(values, valorPeriodoEscolar);
   };
 
+  const enviarValoresPeriodo = (payload) =>
+    valoresPeriodosLancamentos.length
+      ? updateValoresPeriodosLancamentos(
+          valoresPeriodosLancamentos[0].medicao_uuid,
+          payload,
+        )
+      : setPeriodoLancamento(payload);
+
+  const valoresPeriodoForamSalvos = (response) =>
+    response.status ===
+    (valoresPeriodosLancamentos.length ? HTTP_STATUS.OK : HTTP_STATUS.CREATED);
+
+  const salvarCorrecoesDaMedicao = async (payload) => {
+    const payloadParaCorrecao = formatarPayloadParaCorrecao(payload);
+    const medicaoParaCorrecaoUuid =
+      valoresPeriodosLancamentos[0]?.medicao_uuid ||
+      diasParaCorrecao?.[0]?.medicao;
+    if (!medicaoParaCorrecaoUuid) {
+      return toastError("Erro ao salvar correções.");
+    }
+    const response = await escolaCorrigeMedicao(
+      medicaoParaCorrecaoUuid,
+      payloadParaCorrecao,
+    );
+    if (response.status === HTTP_STATUS.OK) {
+      const searchParams = montarParametrosDetalhamentoLancamento(
+        location,
+        location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias?.uuid,
+      );
+
+      navigate(
+        `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?${searchParams.toString()}`,
+      );
+      return toastSuccess("Correções salvas com sucesso!");
+    } else {
+      return toastError("Erro ao salvar correções.");
+    }
+  };
+
   const onSubmit = async (
     values,
     dadosValoresInclusoesAutorizadasState,
@@ -1932,76 +2082,18 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       );
 
     if (ehCorrecao) {
-      const payloadParaCorrecao = formatarPayloadParaCorrecao(payload);
-      const medicaoParaCorrecaoUuid =
-        valoresPeriodosLancamentos[0]?.medicao_uuid ||
-        diasParaCorrecao?.[0]?.medicao;
-      if (!medicaoParaCorrecaoUuid) {
-        return toastError("Erro ao salvar correções.");
-      }
-      const response = await escolaCorrigeMedicao(
-        medicaoParaCorrecaoUuid,
-        payloadParaCorrecao,
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        let mes = new Date(location.state.mesAnoSelecionado).getMonth() + 1;
-        const ano = new Date(location.state.mesAnoSelecionado).getFullYear();
-        const searchParams = new URLSearchParams();
-        mes = String(mes).length === 1 ? "0" + String(mes) : String(mes);
-        searchParams.set("mes", mes);
-        searchParams.set("ano", String(ano));
-
-        const recreioNasFeriasUuid =
-          location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias?.uuid;
-        if (recreioNasFeriasUuid) {
-          searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
-        }
-
-        if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
-          searchParams.set(
-            "solicitacao",
-            location.state.solicitacaoMedicaoInicial.uuid,
-          );
-        }
-
-        navigate(
-          `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?${searchParams.toString()}`,
-        );
-        return toastSuccess("Correções salvas com sucesso!");
-      } else {
-        return toastError("Erro ao salvar correções.");
-      }
+      return salvarCorrecoesDaMedicao(payload);
     }
 
-    let valores_medicao_response = [];
-    if (valoresPeriodosLancamentos.length) {
-      setLoading(true);
-      const response = await updateValoresPeriodosLancamentos(
-        valoresPeriodosLancamentos[0].medicao_uuid,
-        payload,
+    setLoading(true);
+    const response = await enviarValoresPeriodo(payload);
+    if (!valoresPeriodoForamSalvos(response)) {
+      return (
+        !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
       );
-      if (response.status === HTTP_STATUS.OK) {
-        !ehSalvamentoAutomatico &&
-          toastSuccess("Lançamentos salvos com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return (
-          !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
-        );
-      }
-    } else {
-      setLoading(true);
-      const response = await setPeriodoLancamento(payload);
-      if (response.status === HTTP_STATUS.CREATED) {
-        !ehSalvamentoAutomatico &&
-          toastSuccess("Lançamentos salvos com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return (
-          !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
-        );
-      }
     }
+    !ehSalvamentoAutomatico && toastSuccess("Lançamentos salvos com sucesso");
+    const valores_medicao_response = response.data.valores_medicao;
     setValoresPeriodosLancamentos(valores_medicao_response);
     if (chamarFuncaoFormatar) {
       await formatarDadosValoresMedicao(
@@ -2194,6 +2286,193 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     }
   };
 
+  const atualizarBotaoSalvarAoAlterarValor = (
+    value,
+    previous,
+    formValuesAtualizados,
+  ) => {
+    if (
+      (value || previous) &&
+      value !== previous &&
+      !["Mês anterior", "Mês posterior"].includes(value) &&
+      !["Mês anterior", "Mês posterior"].includes(previous)
+    ) {
+      setExibirTooltip(false);
+      setDisableBotaoSalvarLancamentos(false);
+    } else if (typeof value === "string") {
+      value.match(/\d+/g) !== null && valuesInputArray.push(value);
+      if (value === null) {
+        valuesInputArray.length = 0;
+      }
+      if (value.match(/\d+/g) !== null && valuesInputArray.length > 0) {
+        setDisableBotaoSalvarLancamentos(false);
+      } else {
+        desabilitaTooltip(formValuesAtualizados);
+        setDisableBotaoSalvarLancamentos(true);
+      }
+    }
+  };
+
+  const existeTooltipSemObservacaoNaColuna = (
+    formValuesAtualizados,
+    dia,
+    categoria,
+    column,
+    row,
+  ) =>
+    (exibirTooltipRPLAutorizadas(
+      formValuesAtualizados,
+      row,
+      column,
+      categoria,
+      alteracoesAlimentacaoAutorizadas,
+    ) ||
+      exibirTooltipPeriodosZeradosNoProgramasProjetos(
+        row.name,
+        dia,
+        categoria,
+        formValuesAtualizados,
+        diasFrequenciaZerada,
+        location.state.periodo,
+      ) ||
+      (categoria.nome.includes("ALIMENTAÇÃO") &&
+        (exibirTooltipAlimentacoesAutorizadasDiaNaoLetivoCEI(
+          inclusoesAutorizadas,
+          row,
+          column,
+          categoria,
+          formValuesAtualizados,
+        ) ||
+          (!ehEmeiDaCemeiLocation &&
+            frequenciaComSuspensaoAutorizadaPreenchidaESemObservacao(
+              formValuesAtualizados,
+              column,
+              categoria,
+              suspensoesAutorizadas,
+              categoriasDeMedicao,
+            )) ||
+          campoAlimentacoesAutorizadasDiaNaoLetivoCEINaoPreenchidoESemObservacao(
+            inclusoesAutorizadas,
+            column,
+            categoria,
+            formValuesAtualizados,
+          ) ||
+          exibirTooltipLPRAutorizadas(
+            formValuesAtualizados,
+            row,
+            column,
+            categoria,
+            alteracoesAlimentacaoAutorizadas,
+          ) ||
+          exibeTooltipInclusoesAutorizadasComZero(
+            formValuesAtualizados,
+            row,
+            column,
+            categoria,
+            inclusoesAutorizadas,
+            ehProgramasEProjetosLocation,
+            alteracoesAlimentacaoAutorizadas,
+          ) ||
+          (ehEmeiDaCemeiLocation &&
+            exibirTooltipSuspensoesAutorizadas(
+              formValuesAtualizados,
+              row,
+              column,
+              categoria,
+              suspensoesAutorizadas,
+            )) ||
+          (categoria.nome.includes("SOLICITAÇÕES") &&
+            (exibirTooltipQtdKitLancheDiferenteSolAlimentacoesAutorizadas(
+              formValuesAtualizados,
+              row,
+              column,
+              categoria,
+              kitLanchesAutorizadas,
+            ) ||
+              exibirTooltipKitLancheSolAlimentacoes(
+                formValuesAtualizados,
+                row,
+                column,
+                categoria,
+                kitLanchesAutorizadas,
+              ) ||
+              (!ehSolicitacoesAlimentacaoExtraordinariasLocation &&
+                exibirTooltipLancheEmergencialAutorizado(
+                  formValuesAtualizados,
+                  row,
+                  column,
+                  categoria,
+                  alteracoesAlimentacaoAutorizadas,
+                )) ||
+              (!ehSolicitacoesAlimentacaoExtraordinariasLocation &&
+                exibirTooltipLancheEmergencialNaoAutorizado(
+                  formValuesAtualizados,
+                  row,
+                  column,
+                  categoria,
+                  alteracoesAlimentacaoAutorizadas,
+                )))))) ||
+      ((ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) &&
+        campoFrequenciaValor0ESemObservacao(
+          column.dia,
+          categoria,
+          formValuesAtualizados,
+        ))) &&
+    !formValuesAtualizados[
+      `observacoes__dia_${column.dia}__categoria_${categoria.id}`
+    ];
+
+  const existeCampoComPendenciaDeObservacao = (
+    formValuesAtualizados,
+    value,
+    categoria,
+    column,
+    row,
+  ) =>
+    (!ehEmeiDaCemeiLocation &&
+      campoDietaComInclusaoAutorizadaSemObservacao(
+        formValuesAtualizados,
+        column,
+        categoria,
+        inclusoesAutorizadas,
+        logQtdDietasAutorizadasCEI,
+      )) ||
+    (ehProgramasEProjetosLocation &&
+      repeticaoSobremesaDoceComValorESemObservacao &&
+      repeticaoSobremesaDoceComValorESemObservacao(
+        formValuesAtualizados,
+        column.dia,
+        categoria,
+        diasSobremesaDoce,
+        location,
+      )) ||
+    (!ehEmeiDaCemeiLocation &&
+      existeAlgumCampoComFrequenciaAlimentacaoZeroESemObservacaoCEI(
+        formValuesAtualizados,
+        categoriasDeMedicao,
+        weekColumns,
+        faixaEtaria,
+        tabelaDietaCEIRows,
+        tabelaDietaEnteralRows,
+        value,
+        row,
+        column,
+        categoria,
+        ehRecreioNasFerias(),
+      )) ||
+    (ehEmeiDaCemeiLocation &&
+      existeAlgumCampoComFrequenciaAlimentacaoZeroESemObservacao(
+        formValuesAtualizados,
+        categoriasDeMedicao,
+        weekColumns,
+        tabelaDietaCEIRows,
+        tabelaDietaEnteralRows,
+        value,
+        row,
+        column,
+        categoria,
+      ));
+
   const onChangeInput = (
     value,
     previous,
@@ -2217,26 +2496,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
         tabelaDietaEnteralRows,
         formValuesAtualizados,
       );
-    if (
-      (value || previous) &&
-      value !== previous &&
-      !["Mês anterior", "Mês posterior"].includes(value) &&
-      !["Mês anterior", "Mês posterior"].includes(previous)
-    ) {
-      setExibirTooltip(false);
-      setDisableBotaoSalvarLancamentos(false);
-    } else if (typeof value === "string") {
-      value.match(/\d+/g) !== null && valuesInputArray.push(value);
-      if (value === null) {
-        valuesInputArray.length = 0;
-      }
-      if (value.match(/\d+/g) !== null && valuesInputArray.length > 0) {
-        setDisableBotaoSalvarLancamentos(false);
-      } else {
-        desabilitaTooltip(formValuesAtualizados);
-        setDisableBotaoSalvarLancamentos(true);
-      }
-    }
+    atualizarBotaoSalvarAoAlterarValor(value, previous, formValuesAtualizados);
 
     if (Object.keys(errors).length > 0) {
       setDisableBotaoSalvarLancamentos(true);
@@ -2261,156 +2521,26 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     }
 
     if (
-      (exibirTooltipRPLAutorizadas(
+      existeTooltipSemObservacaoNaColuna(
         formValuesAtualizados,
-        row,
-        column,
+        dia,
         categoria,
-        alteracoesAlimentacaoAutorizadas,
-      ) ||
-        exibirTooltipPeriodosZeradosNoProgramasProjetos(
-          row.name,
-          dia,
-          categoria,
-          formValuesAtualizados,
-          diasFrequenciaZerada,
-          location.state.periodo,
-        ) ||
-        (categoria.nome.includes("ALIMENTAÇÃO") &&
-          (exibirTooltipAlimentacoesAutorizadasDiaNaoLetivoCEI(
-            inclusoesAutorizadas,
-            row,
-            column,
-            categoria,
-            formValuesAtualizados,
-          ) ||
-            (!ehEmeiDaCemeiLocation &&
-              frequenciaComSuspensaoAutorizadaPreenchidaESemObservacao(
-                formValuesAtualizados,
-                column,
-                categoria,
-                suspensoesAutorizadas,
-                categoriasDeMedicao,
-              )) ||
-            campoAlimentacoesAutorizadasDiaNaoLetivoCEINaoPreenchidoESemObservacao(
-              inclusoesAutorizadas,
-              column,
-              categoria,
-              formValuesAtualizados,
-            ) ||
-            exibirTooltipLPRAutorizadas(
-              formValuesAtualizados,
-              row,
-              column,
-              categoria,
-              alteracoesAlimentacaoAutorizadas,
-            ) ||
-            exibeTooltipInclusoesAutorizadasComZero(
-              formValuesAtualizados,
-              row,
-              column,
-              categoria,
-              inclusoesAutorizadas,
-              ehProgramasEProjetosLocation,
-              alteracoesAlimentacaoAutorizadas,
-            ) ||
-            (ehEmeiDaCemeiLocation &&
-              exibirTooltipSuspensoesAutorizadas(
-                formValuesAtualizados,
-                row,
-                column,
-                categoria,
-                suspensoesAutorizadas,
-              )) ||
-            (categoria.nome.includes("SOLICITAÇÕES") &&
-              (exibirTooltipQtdKitLancheDiferenteSolAlimentacoesAutorizadas(
-                formValuesAtualizados,
-                row,
-                column,
-                categoria,
-                kitLanchesAutorizadas,
-              ) ||
-                exibirTooltipKitLancheSolAlimentacoes(
-                  formValuesAtualizados,
-                  row,
-                  column,
-                  categoria,
-                  kitLanchesAutorizadas,
-                ) ||
-                (!ehSolicitacoesAlimentacaoExtraordinariasLocation &&
-                  exibirTooltipLancheEmergencialAutorizado(
-                    formValuesAtualizados,
-                    row,
-                    column,
-                    categoria,
-                    alteracoesAlimentacaoAutorizadas,
-                  )) ||
-                (!ehSolicitacoesAlimentacaoExtraordinariasLocation &&
-                  exibirTooltipLancheEmergencialNaoAutorizado(
-                    formValuesAtualizados,
-                    row,
-                    column,
-                    categoria,
-                    alteracoesAlimentacaoAutorizadas,
-                  )))))) ||
-        ((ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) &&
-          campoFrequenciaValor0ESemObservacao(
-            column.dia,
-            categoria,
-            formValuesAtualizados,
-          ))) &&
-      !formValuesAtualizados[
-        `observacoes__dia_${column.dia}__categoria_${categoria.id}`
-      ]
+        column,
+        row,
+      )
     ) {
       setDisableBotaoSalvarLancamentos(true);
       setExibirTooltip(true);
     }
 
     if (
-      (!ehEmeiDaCemeiLocation &&
-        campoDietaComInclusaoAutorizadaSemObservacao(
-          formValuesAtualizados,
-          column,
-          categoria,
-          inclusoesAutorizadas,
-          logQtdDietasAutorizadasCEI,
-        )) ||
-      (ehProgramasEProjetosLocation &&
-        repeticaoSobremesaDoceComValorESemObservacao &&
-        repeticaoSobremesaDoceComValorESemObservacao(
-          formValuesAtualizados,
-          column.dia,
-          categoria,
-          diasSobremesaDoce,
-          location,
-        )) ||
-      (!ehEmeiDaCemeiLocation &&
-        existeAlgumCampoComFrequenciaAlimentacaoZeroESemObservacaoCEI(
-          formValuesAtualizados,
-          categoriasDeMedicao,
-          weekColumns,
-          faixaEtaria,
-          tabelaDietaCEIRows,
-          tabelaDietaEnteralRows,
-          value,
-          row,
-          column,
-          categoria,
-          ehRecreioNasFerias(),
-        )) ||
-      (ehEmeiDaCemeiLocation &&
-        existeAlgumCampoComFrequenciaAlimentacaoZeroESemObservacao(
-          formValuesAtualizados,
-          categoriasDeMedicao,
-          weekColumns,
-          tabelaDietaCEIRows,
-          tabelaDietaEnteralRows,
-          value,
-          row,
-          column,
-          categoria,
-        ))
+      existeCampoComPendenciaDeObservacao(
+        formValuesAtualizados,
+        value,
+        categoria,
+        column,
+        row,
+      )
     ) {
       setDisableBotaoSalvarLancamentos(true);
       setExibirTooltip(true);
@@ -2451,6 +2581,50 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     }
   };
 
+  const ehCampoParaCorrecaoObrigatoria = (rowName, dia, idCategoria) =>
+    [
+      "MEDICAO_CORRECAO_SOLICITADA",
+      "MEDICAO_CORRECAO_SOLICITADA_CODAE",
+      "MEDICAO_CORRIGIDA_PELA_UE",
+      "MEDICAO_CORRIGIDA_PARA_CODAE",
+    ].includes(location.state?.status_periodo) &&
+    ehDiaParaCorrigir(dia, idCategoria, diasParaCorrecao) &&
+    ![
+      "matriculados",
+      "numero_de_alunos",
+      "dietas_autorizadas",
+      "participantes",
+    ].includes(rowName);
+
+  const temAlunosNoLogDeCorrecao = (
+    allValues,
+    nomeCategoria,
+    idCategoria,
+    dia,
+    trechoFaixaEtaria,
+  ) => {
+    const ehRecreio = ehRecreioNasFerias();
+    const ehDieta = nomeCategoria.includes("DIETA");
+
+    let prefixo = "matriculados";
+    if (ehDieta) {
+      prefixo = "dietas_autorizadas";
+    } else if (ehRecreio) {
+      prefixo = "participantes";
+    }
+
+    const idCatLog = ehDieta
+      ? idCategoria
+      : (categoriasDeMedicao.find((cat) => cat.nome === "ALIMENTAÇÃO")?.id ??
+        idCategoria);
+
+    const chaveLog = `${prefixo}${trechoFaixaEtaria}__dia_${dia}__categoria_${idCatLog}`;
+    return allValues[chaveLog] && Number(allValues[chaveLog]) > 0;
+  };
+
+  const valorNaoPreenchido = (value) =>
+    value === "" || value === null || value === undefined;
+
   const fieldValidationsTabelasCEI =
     (rowName, dia, categoria, nomeCategoria, uuidFaixaEtaria) =>
     (value, allValues) => {
@@ -2459,44 +2633,17 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       }
 
       if (
-        [
-          "MEDICAO_CORRECAO_SOLICITADA",
-          "MEDICAO_CORRECAO_SOLICITADA_CODAE",
-          "MEDICAO_CORRIGIDA_PELA_UE",
-          "MEDICAO_CORRIGIDA_PARA_CODAE",
-        ].includes(location.state?.status_periodo) &&
-        ehDiaParaCorrigir(dia, categoria.id, diasParaCorrecao) &&
-        ![
-          "matriculados",
-          "numero_de_alunos",
-          "dietas_autorizadas",
-          "participantes",
-        ].includes(rowName)
+        ehCampoParaCorrecaoObrigatoria(rowName, dia, categoria.id) &&
+        temAlunosNoLogDeCorrecao(
+          allValues,
+          nomeCategoria,
+          categoria.id,
+          dia,
+          `__faixa_${uuidFaixaEtaria}`,
+        ) &&
+        valorNaoPreenchido(value)
       ) {
-        const ehRecreio = ehRecreioNasFerias();
-        const ehDieta = nomeCategoria.includes("DIETA");
-
-        const prefixo = ehDieta
-          ? "dietas_autorizadas"
-          : ehRecreio
-            ? "participantes"
-            : "matriculados";
-
-        const idCatLog = ehDieta
-          ? categoria.id
-          : (categoriasDeMedicao.find((cat) => cat.nome === "ALIMENTAÇÃO")
-              ?.id ?? categoria.id);
-
-        const chaveLog = `${prefixo}__faixa_${uuidFaixaEtaria}__dia_${dia}__categoria_${idCatLog}`;
-        const temAlunosNoSlot =
-          allValues[chaveLog] && Number(allValues[chaveLog]) > 0;
-
-        if (
-          temAlunosNoSlot &&
-          (value === "" || value === null || value === undefined)
-        ) {
-          return "Preenchimento obrigatório.";
-        }
+        return "Preenchimento obrigatório.";
       }
 
       const idCategoria = categoria.id;
@@ -2574,46 +2721,19 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
       }
 
       if (
-        [
-          "MEDICAO_CORRECAO_SOLICITADA",
-          "MEDICAO_CORRECAO_SOLICITADA_CODAE",
-          "MEDICAO_CORRIGIDA_PELA_UE",
-          "MEDICAO_CORRIGIDA_PARA_CODAE",
-        ].includes(location.state?.status_periodo) &&
-        ehDiaParaCorrigir(dia, idCategoria, diasParaCorrecao) &&
-        ![
-          "matriculados",
-          "numero_de_alunos",
-          "dietas_autorizadas",
-          "participantes",
-        ].includes(rowName)
+        ehCampoParaCorrecaoObrigatoria(rowName, dia, idCategoria) &&
+        (temAlunosNoLogDeCorrecao(
+          allValues,
+          nomeCategoria,
+          idCategoria,
+          dia,
+          "",
+        ) ||
+          ehSolicitacoesAlimentacaoExtraordinariasLocation) &&
+        valorNaoPreenchido(value) &&
+        !ehSolicitacoesAlimentacaoSomente
       ) {
-        const ehRecreio = ehRecreioNasFerias();
-        const ehDieta = nomeCategoria.includes("DIETA");
-
-        const prefixo = ehDieta
-          ? "dietas_autorizadas"
-          : ehRecreio
-            ? "participantes"
-            : "matriculados";
-
-        const idCatLog = ehDieta
-          ? idCategoria
-          : (categoriasDeMedicao.find((cat) => cat.nome === "ALIMENTAÇÃO")
-              ?.id ?? idCategoria);
-
-        const chaveLog = `${prefixo}__dia_${dia}__categoria_${idCatLog}`;
-        const temAlunosNoDia =
-          allValues[chaveLog] && Number(allValues[chaveLog]) > 0;
-
-        if (
-          (temAlunosNoDia ||
-            ehSolicitacoesAlimentacaoExtraordinariasLocation) &&
-          (value === "" || value === null || value === undefined) &&
-          !ehSolicitacoesAlimentacaoSomente
-        ) {
-          return "Preenchimento obrigatório.";
-        }
+        return "Preenchimento obrigatório.";
       }
 
       if (nomeCategoria.includes("SOLICITAÇÕES")) {
@@ -3338,6 +3458,173 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
     );
   };
 
+  const botaoObservacaoObrigatorio = (column, row, categoria) =>
+    (exibirTooltipAoSalvar &&
+      inputsInclusaoComErro.some(
+        (inputComErro) =>
+          inputComErro.nome ===
+          `${row.name}__dia_${column.dia}__categoria_${categoria.id}`,
+      ) &&
+      botaoAdicionarObrigatorioTabelaAlimentacao(
+        column,
+        categoria,
+        inclusoesAutorizadas,
+        formValuesAtualizados[
+          `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+        ],
+        formValuesAtualizados,
+      )) ||
+    (ehPeriodoInfantilEmeiDaCemei() &&
+      existeAlgumLancheEmergencialAutorizadoTipoAlimentacaoNoDiaSemObservacao(
+        column.dia,
+        categoria,
+        formValuesAtualizados,
+        alteracoesLancheEmergencialAutorizadas,
+        permissoesLancamentosEspeciaisPorDia,
+      )) ||
+    alimentacoesFrequenciaZeroESemObservacaoCEI(
+      formValuesAtualizados,
+      column.dia,
+      categoria,
+      categoriasDeMedicao,
+      faixaEtaria,
+      ehRecreioNasFerias(),
+    ) ||
+    campoAlimentacoesAutorizadasDiaNaoLetivoCEINaoPreenchidoESemObservacao(
+      inclusoesAutorizadas,
+      column,
+      categoria,
+      formValuesAtualizados,
+    ) ||
+    campoRefeicaoComRPLAutorizadaESemObservacao(
+      formValuesAtualizados,
+      column,
+      categoria,
+      alteracoesAlimentacaoAutorizadas,
+    ) ||
+    campoDietaComInclusaoAutorizadaSemObservacao(
+      formValuesAtualizados,
+      column,
+      categoria,
+      inclusoesAutorizadas,
+      logQtdDietasAutorizadasCEI,
+    ) ||
+    campoComInclusaoAutorizadaValorZeroESemObservacao(
+      formValuesAtualizados,
+      column,
+      categoria,
+      inclusoesAutorizadas,
+      ehProgramasEProjetosLocation,
+      alteracoesAlimentacaoAutorizadas,
+    ) ||
+    campoLancheComLPRAutorizadaESemObservacao(
+      formValuesAtualizados,
+      column,
+      categoria,
+      alteracoesAlimentacaoAutorizadas,
+    ) ||
+    (!ehEmeiDaCemeiLocation &&
+      frequenciaComSuspensaoAutorizadaPreenchidaESemObservacao(
+        formValuesAtualizados,
+        column,
+        categoria,
+        suspensoesAutorizadas,
+        categoriasDeMedicao,
+      )) ||
+    (ehEmeiDaCemeiLocation &&
+      campoComSuspensaoAutorizadaESemObservacao(
+        formValuesAtualizados,
+        column,
+        categoria,
+        suspensoesAutorizadas,
+      )) ||
+    (ehEmeiDaCemeiLocation &&
+      alimentacoesFrequenciaZeroESemObservacao(
+        formValuesAtualizados,
+        column.dia,
+        categoria,
+        categoriasDeMedicao,
+      )) ||
+    (ehGrupoSolicitacoesAlimentacao &&
+      (campoLancheEmergencialComZeroOuSemObservacao(
+        formValuesAtualizados,
+        column,
+        categoria,
+        alteracoesAlimentacaoAutorizadas,
+      ) ||
+        campoLancheEmergencialSemAutorizacaoSemObservacao(
+          formValuesAtualizados,
+          column,
+          categoria,
+          alteracoesAlimentacaoAutorizadas,
+        ) ||
+        camposKitLancheSolicitacoesAlimentacaoESemObservacao(
+          formValuesAtualizados,
+          column,
+          categoria,
+          kitLanchesAutorizadas,
+        ))) ||
+    ((ehEmeiDaCemeiLocation || ehProgramasEProjetosLocation) &&
+      campoFrequenciaValor0ESemObservacao(
+        column.dia,
+        categoria,
+        formValuesAtualizados,
+        diasFrequenciaZerada,
+        location.state.periodo,
+        feriadosNoMes,
+      )) ||
+    verificarDiaZerado(column.dia, categoria) ||
+    (ehProgramasEProjetosLocation &&
+      (habitarBotaoAdicionar(
+        "frequencia",
+        column.dia,
+        categoria,
+        formValuesAtualizados,
+        diasFrequenciaZerada,
+        location.state.periodo,
+      ) ||
+        repeticaoSobremesaDoceComValorESemObservacao(
+          formValuesAtualizados,
+          column.dia,
+          categoria,
+          diasSobremesaDoce,
+          location,
+        ) ||
+        obrigarAdiocionarFeriadoProgramasProjetos(
+          feriadosNoMes,
+          column,
+          categoria,
+          formValuesAtualizados,
+        )));
+
+  const estiloBotaoObservacao = (column, row, categoria) => {
+    if (ehSolicitacoesAlimentacaoExtraordinariasLocation) {
+      return BUTTON_STYLE.GREEN_OUTLINE;
+    }
+    if (botaoObservacaoObrigatorio(column, row, categoria)) {
+      return textoBotaoObservacao(
+        formValuesAtualizados[
+          `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+        ],
+        valoresObservacoes,
+        column.dia,
+        categoria.id,
+      ) === "Visualizar"
+        ? BUTTON_STYLE.RED
+        : BUTTON_STYLE.RED_OUTLINE;
+    }
+    return textoBotaoObservacao(
+      formValuesAtualizados[
+        `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+      ],
+      valoresObservacoes,
+      column.dia,
+      categoria.id,
+    ) === "Visualizar"
+      ? BUTTON_STYLE.GREEN
+      : BUTTON_STYLE.GREEN_OUTLINE_WHITE;
+  };
+
   const renderizarColunaLancamento = (column, row, categoria, index, form) => {
     const campoDesabilitado = desabilitarFieldNoPeriodo(
       column.dia,
@@ -3406,168 +3693,7 @@ export const PeriodoLancamentoMedicaoInicialCEI = () => {
                 diasParaCorrecao,
               )}
               type={BUTTON_TYPE.BUTTON}
-              style={
-                ehSolicitacoesAlimentacaoExtraordinariasLocation
-                  ? BUTTON_STYLE.GREEN_OUTLINE
-                  : (exibirTooltipAoSalvar &&
-                        inputsInclusaoComErro.some(
-                          (inputComErro) =>
-                            inputComErro.nome ===
-                            `${row.name}__dia_${column.dia}__categoria_${categoria.id}`,
-                        ) &&
-                        botaoAdicionarObrigatorioTabelaAlimentacao(
-                          column,
-                          categoria,
-                          inclusoesAutorizadas,
-                          formValuesAtualizados[
-                            `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                          ],
-                          formValuesAtualizados,
-                        )) ||
-                      (ehPeriodoInfantilEmeiDaCemei() &&
-                        existeAlgumLancheEmergencialAutorizadoTipoAlimentacaoNoDiaSemObservacao(
-                          column.dia,
-                          categoria,
-                          formValuesAtualizados,
-                          alteracoesLancheEmergencialAutorizadas,
-                          permissoesLancamentosEspeciaisPorDia,
-                        )) ||
-                      alimentacoesFrequenciaZeroESemObservacaoCEI(
-                        formValuesAtualizados,
-                        column.dia,
-                        categoria,
-                        categoriasDeMedicao,
-                        faixaEtaria,
-                        ehRecreioNasFerias(),
-                      ) ||
-                      campoAlimentacoesAutorizadasDiaNaoLetivoCEINaoPreenchidoESemObservacao(
-                        inclusoesAutorizadas,
-                        column,
-                        categoria,
-                        formValuesAtualizados,
-                      ) ||
-                      campoRefeicaoComRPLAutorizadaESemObservacao(
-                        formValuesAtualizados,
-                        column,
-                        categoria,
-                        alteracoesAlimentacaoAutorizadas,
-                      ) ||
-                      campoDietaComInclusaoAutorizadaSemObservacao(
-                        formValuesAtualizados,
-                        column,
-                        categoria,
-                        inclusoesAutorizadas,
-                        logQtdDietasAutorizadasCEI,
-                      ) ||
-                      campoComInclusaoAutorizadaValorZeroESemObservacao(
-                        formValuesAtualizados,
-                        column,
-                        categoria,
-                        inclusoesAutorizadas,
-                        ehProgramasEProjetosLocation,
-                        alteracoesAlimentacaoAutorizadas,
-                      ) ||
-                      campoLancheComLPRAutorizadaESemObservacao(
-                        formValuesAtualizados,
-                        column,
-                        categoria,
-                        alteracoesAlimentacaoAutorizadas,
-                      ) ||
-                      (!ehEmeiDaCemeiLocation &&
-                        frequenciaComSuspensaoAutorizadaPreenchidaESemObservacao(
-                          formValuesAtualizados,
-                          column,
-                          categoria,
-                          suspensoesAutorizadas,
-                          categoriasDeMedicao,
-                        )) ||
-                      (ehEmeiDaCemeiLocation &&
-                        campoComSuspensaoAutorizadaESemObservacao(
-                          formValuesAtualizados,
-                          column,
-                          categoria,
-                          suspensoesAutorizadas,
-                        )) ||
-                      (ehEmeiDaCemeiLocation &&
-                        alimentacoesFrequenciaZeroESemObservacao(
-                          formValuesAtualizados,
-                          column.dia,
-                          categoria,
-                          categoriasDeMedicao,
-                        )) ||
-                      (ehGrupoSolicitacoesAlimentacao &&
-                        (campoLancheEmergencialComZeroOuSemObservacao(
-                          formValuesAtualizados,
-                          column,
-                          categoria,
-                          alteracoesAlimentacaoAutorizadas,
-                        ) ||
-                          campoLancheEmergencialSemAutorizacaoSemObservacao(
-                            formValuesAtualizados,
-                            column,
-                            categoria,
-                            alteracoesAlimentacaoAutorizadas,
-                          ) ||
-                          camposKitLancheSolicitacoesAlimentacaoESemObservacao(
-                            formValuesAtualizados,
-                            column,
-                            categoria,
-                            kitLanchesAutorizadas,
-                          ))) ||
-                      ((ehEmeiDaCemeiLocation ||
-                        ehProgramasEProjetosLocation) &&
-                        campoFrequenciaValor0ESemObservacao(
-                          column.dia,
-                          categoria,
-                          formValuesAtualizados,
-                          diasFrequenciaZerada,
-                          location.state.periodo,
-                          feriadosNoMes,
-                        )) ||
-                      verificarDiaZerado(column.dia, categoria) ||
-                      (ehProgramasEProjetosLocation &&
-                        (habitarBotaoAdicionar(
-                          "frequencia",
-                          column.dia,
-                          categoria,
-                          formValuesAtualizados,
-                          diasFrequenciaZerada,
-                          location.state.periodo,
-                        ) ||
-                          repeticaoSobremesaDoceComValorESemObservacao(
-                            formValuesAtualizados,
-                            column.dia,
-                            categoria,
-                            diasSobremesaDoce,
-                            location,
-                          ) ||
-                          obrigarAdiocionarFeriadoProgramasProjetos(
-                            feriadosNoMes,
-                            column,
-                            categoria,
-                            formValuesAtualizados,
-                          )))
-                    ? textoBotaoObservacao(
-                        formValuesAtualizados[
-                          `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                        ],
-                        valoresObservacoes,
-                        column.dia,
-                        categoria.id,
-                      ) === "Visualizar"
-                      ? BUTTON_STYLE.RED
-                      : BUTTON_STYLE.RED_OUTLINE
-                    : textoBotaoObservacao(
-                          formValuesAtualizados[
-                            `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                          ],
-                          valoresObservacoes,
-                          column.dia,
-                          categoria.id,
-                        ) === "Visualizar"
-                      ? BUTTON_STYLE.GREEN
-                      : BUTTON_STYLE.GREEN_OUTLINE_WHITE
-              }
+              style={estiloBotaoObservacao(column, row, categoria)}
               onClick={() => onClickBotaoObservacao(column.dia, categoria.id)}
             />
           )

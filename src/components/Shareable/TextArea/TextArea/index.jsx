@@ -83,9 +83,9 @@ export const TextArea = (props) => {
         required={required}
         value={valorInicial || input?.value}
       />
-      {contador && (
+      {contador ? (
         <ContadorCaracteres atual={input?.value.length} max={contador} />
-      )}
+      ) : null}
       <div className="help-text">{helpText}</div>
       <InputErroMensagem meta={meta} />
     </div>
