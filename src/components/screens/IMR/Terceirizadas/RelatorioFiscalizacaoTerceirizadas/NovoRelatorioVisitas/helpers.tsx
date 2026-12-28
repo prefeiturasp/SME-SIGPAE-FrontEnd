@@ -1,3 +1,4 @@
+import { ENVIRONMENT } from "src/constants/config";
 import {
   ArquivoInterface,
   TipoOcorrenciaInterface,
@@ -243,6 +244,8 @@ export const validarFormulariosParaCategoriasDeNotificacao = (
   return _validarFormulariosTiposOcorrencia;
 };
 
+const HABILITAR_VALIDACAO_QUANTIDADES = !ENVIRONMENT.includes("production");
+
 const normalizarTituloQuantidade = (titulo: string): string =>
   trocaAcentuadasPorSemAcento(titulo).trim().toLowerCase();
 
@@ -250,6 +253,8 @@ export const validarSomaQuantidades = (
   values: NovoRelatorioVisitasFormInterface,
   tiposOcorrencia: Array<TipoOcorrenciaInterface>,
 ) => {
+  if (!HABILITAR_VALIDACAO_QUANTIDADES) return [];
+
   const frequencia = values.maior_frequencia_no_periodo;
   if (!Number.isFinite(frequencia)) return [];
 
