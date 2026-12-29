@@ -98,11 +98,15 @@ export default ({ reposicao }) => {
     } else {
       recebeGuiaComOcorrencia(payload)
         .then(() => {
-          let toastMsg = reposicao
-            ? "Reposição de alimentos faltantes registrada com sucesso"
-            : flagOcorrencia
-            ? "Guia de Remessa registrada com ocorrência"
-            : "Guia de Remessa recebida com sucesso";
+          let toastMsg;
+          if (reposicao) {
+            toastMsg =
+              "Reposição de alimentos faltantes registrada com sucesso";
+          } else if (flagOcorrencia) {
+            toastMsg = "Guia de Remessa registrada com ocorrência";
+          } else {
+            toastMsg = "Guia de Remessa recebida com sucesso";
+          }
           toastSuccess(toastMsg);
           setLoading(false);
           goToConferir();
@@ -144,7 +148,7 @@ export default ({ reposicao }) => {
     navigate(
       `/${LOGISTICA}/${
         reposicao ? REPOSICAO_GUIA : CONFERENCIA_GUIA_COM_OCORRENCIA
-      }/?uuid=${uuid}&autofill=true`
+      }/?uuid=${uuid}&autofill=true`,
     );
   };
 
@@ -273,14 +277,14 @@ export default ({ reposicao }) => {
                       : item.embalagens;
                     const fracionada = filtraEmbalagemPorTipo(
                       embalagens,
-                      "FRACIONADA"
+                      "FRACIONADA",
                     );
                     const arquivoExiste = valoresForm[index].arquivo
                       ? valoresForm[index].arquivo.length > 0
                       : false;
                     const fechada = filtraEmbalagemPorTipo(
                       embalagens,
-                      "FECHADA"
+                      "FECHADA",
                     );
                     return (
                       <>
@@ -342,7 +346,7 @@ export default ({ reposicao }) => {
                           </td>
                           <td
                             className={`recebimento ${getClassStatus(
-                              valoresForm[index]
+                              valoresForm[index],
                             )}`}
                           >
                             <strong>{valoresForm[index].status}</strong>

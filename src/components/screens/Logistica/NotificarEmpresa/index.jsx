@@ -361,7 +361,7 @@ export default ({ naoEditavel = false, botaoVoltar, voltarPara, fiscal }) => {
                     />
                   </div>
                   <div className="col-6 align-self-end pb-2">
-                    Acesso ao Processo SEI:&nbsp;
+                    {"Acesso ao Processo SEI:\u00A0"}
                     <a
                       target="_blank"
                       rel="noopener noreferrer"
@@ -378,7 +378,7 @@ export default ({ naoEditavel = false, botaoVoltar, voltarPara, fiscal }) => {
                       return (
                         <>
                           <hr />
-                          <div className="ocorrencia" key={index}>
+                          <div className="ocorrencia" key={ocorrencia}>
                             <div className="titulo-verde">
                               {labelOcorrencia(ocorrencia)}
                               <div className="row float-end">
@@ -406,23 +406,20 @@ export default ({ naoEditavel = false, botaoVoltar, voltarPara, fiscal }) => {
                                   </div>
                                 )}
 
-                                {fiscal &&
-                                  aprovacoes[index] &&
-                                  aprovacoes[index].aprovado && (
-                                    <div className="col-12">
-                                      <div className="texto-aprovacao">
-                                        <i className="fas fa-check me-2" />
-                                        {
-                                          aprovacoes[index]
-                                            .justificativa_alteracao
-                                        }
-                                      </div>
+                                {fiscal && aprovacoes[index]?.aprovado && (
+                                  <div className="col-12">
+                                    <div className="texto-aprovacao">
+                                      <i className="fas fa-check me-2" />
+                                      {
+                                        aprovacoes[index]
+                                          .justificativa_alteracao
+                                      }
                                     </div>
-                                  )}
+                                  </div>
+                                )}
 
                                 {fiscal &&
-                                  aprovacoes[index] &&
-                                  aprovacoes[index].aprovado === false && (
+                                  aprovacoes[index]?.aprovado === false && (
                                     <div className="col-12">
                                       <Botao
                                         texto="Solicitação Justificada"
