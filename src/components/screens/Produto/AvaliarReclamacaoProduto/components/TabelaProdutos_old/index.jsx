@@ -48,12 +48,8 @@ export const TabelaProdutos = ({
                     key={key}
                   >
                     <td className="col-3">{produto.nome}</td>
-                    <td className="col-2">
-                      {produto.marca && produto.marca.nome}
-                    </td>
-                    <td className="col-3">
-                      {produto.fabricante && produto.fabricante.nome}
-                    </td>
+                    <td className="col-2">{produto.marca?.nome}</td>
+                    <td className="col-3">{produto.fabricante?.nome}</td>
                     <td className="col-4">
                       {produto.ultima_homologacao &&
                         NOME_STATUS[produto.ultima_homologacao.status]}

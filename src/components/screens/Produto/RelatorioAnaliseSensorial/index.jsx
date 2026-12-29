@@ -373,9 +373,12 @@ class RelatorioAnaliseSensorial extends Component {
                                 <div>VD%</div>
                               </div>
                               {informacao.informacoes_nutricionais.map(
-                                (info, index) => {
+                                (info) => {
                                   return (
-                                    <div key={index} className="item-detalhe">
+                                    <div
+                                      key={info.uuid}
+                                      className="item-detalhe"
+                                    >
                                       <div>{info.nome}</div>
                                       <div>
                                         {info.quantidade_porcao} {info.medida}
@@ -472,7 +475,7 @@ class RelatorioAnaliseSensorial extends Component {
                     <div>
                       {homologacao.produto.imagens.map((anexo, key) => {
                         return (
-                          <div key={key}>
+                          <div key={anexo.uuid}>
                             <a
                               href={anexo.arquivo}
                               className="value-important link"

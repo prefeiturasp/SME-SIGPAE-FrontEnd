@@ -153,7 +153,7 @@ const AtivacaoSuspencaoProduto = () => {
         status.push(
           "CODAE_HOMOLOGADO",
           "CODAE_SUSPENDEU",
-          "CODAE_AUTORIZOU_RECLAMACAO"
+          "CODAE_AUTORIZOU_RECLAMACAO",
         );
     }
     setFiltros({ ...formValues, status });

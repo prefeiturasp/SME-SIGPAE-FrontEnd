@@ -98,9 +98,7 @@ const TabelaProdutos = ({
                   </div>
                   <div className="com-botao botoes-produto">
                     <i
-                      className={`fas fa-angle-${
-                        isProdutoAtivo ? "up" : "down"
-                      }`}
+                      className={`fas fa-angle-${isProdutoAtivo ? "up" : "down"}`}
                       role="button"
                       tabIndex={0}
                       aria-expanded={isProdutoAtivo}
