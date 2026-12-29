@@ -399,9 +399,9 @@ class SuspensaoAlimentacaoDeCEI extends Component {
                 <section className="form-check-periodos">
                   {periodos
                     .filter((periodo) => periodo.possui_alunos_regulares)
-                    .map((periodo, index) => {
+                    .map((periodo) => {
                       return (
-                        <div className="row" key={index}>
+                        <div className="row" key={periodo.uuid}>
                           <div className="col-12">
                             <label
                               className={`container check-${periodo.nome}`}
