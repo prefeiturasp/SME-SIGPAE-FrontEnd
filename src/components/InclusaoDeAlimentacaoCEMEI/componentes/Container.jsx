@@ -55,10 +55,10 @@ export const Container = () => {
             (periodo) => periodo.tipo_unidade_escolar.iniciais === "EMEI",
           );
         }
-        periodos_.map((periodo) => {
-          return (periodo.tipos_alimentacao = vinculos.data.results.find(
+        periodos_.forEach((periodo) => {
+          periodo.tipos_alimentacao = vinculos.data.results.find(
             (v) => v.periodo_escolar.nome === periodo.nome,
-          ).tipos_alimentacao);
+          ).tipos_alimentacao;
         });
         setPeriodosInclusaoContinua(
           abstraiPeriodosComAlunosMatriculados(
