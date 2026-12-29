@@ -45,7 +45,7 @@ export default ({
     const permissao = usuarioEhEmpresaTerceirizada();
     if (permissao) {
       const result = respTipos.data.filter(
-        (data) => data.tipo === "MARCA" || data.tipo === "FABRICANTE"
+        (data) => data.tipo === "MARCA" || data.tipo === "FABRICANTE",
       );
       setTipos(result);
     } else {
@@ -102,8 +102,7 @@ export default ({
                 <div className="row mb-3">
                   <div className="col-4">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Tipo
+                      <span className="asterisco">* </span>Tipo
                     </label>
                     <Field
                       name="tipo"
@@ -116,7 +115,7 @@ export default ({
                         tipos &&
                           tipos.map((tipo) => {
                             return { uuid: tipo.tipo, nome: tipo.tipo_display };
-                          })
+                          }),
                       )}
                       required
                       validate={selectValidate}
@@ -124,8 +123,7 @@ export default ({
                   </div>
                   <div className="col-8">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Nome
+                      <span className="asterisco">* </span>Nome
                     </label>
                     <Field
                       name="nome"
@@ -135,7 +133,7 @@ export default ({
                       validate={composeValidators(
                         required,
                         alphaNumericAndSingleSpaceBetweenCharacters,
-                        noSpaceStartOrEnd
+                        noSpaceStartOrEnd,
                       )}
                       toUppercaseActive
                     />

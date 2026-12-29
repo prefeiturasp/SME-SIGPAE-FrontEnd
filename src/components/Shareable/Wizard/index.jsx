@@ -12,19 +12,14 @@ class Wizard extends Component {
       <ul className="wizard">
         {arrayOfObjects &&
           arrayOfObjects.map((item, index) => {
+            const obterClassePasso = () => {
+              if (index === currentStep) return "current-step";
+              if (index < currentStep) return "past-step";
+              if (index === currentStep + 1) return "next next-step";
+              return "next-step";
+            };
             return (
-              <li
-                key={index}
-                className={
-                  index === currentStep
-                    ? "current-step"
-                    : index < currentStep
-                    ? "past-step"
-                    : index === currentStep + 1
-                    ? "next next-step"
-                    : "next-step"
-                }
-              >
+              <li key={index} className={obterClassePasso()}>
                 <div>{item[outerParam][`${nameItem}`]}</div>
               </li>
             );

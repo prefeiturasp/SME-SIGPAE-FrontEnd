@@ -59,7 +59,7 @@ export const ModalNaoValidarFinalForm = ({ ...props }) => {
         closeModal();
         if (loadSolicitacao) {
           const response = await loadSolicitacao(solicitacao.uuid);
-          if (response && response.status === HTTP_STATUS.OK) {
+          if (response?.status === HTTP_STATUS.OK) {
             solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
               response.data,
             );

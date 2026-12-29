@@ -6,24 +6,24 @@ export default () => (
     <div className="caption-choices">
       <span className="me-0">
         <i className="fas fa-check" />
-        Solicitação Autorizada
+        {"Solicitação Autorizada"}
       </span>
       <span className="me-0">
         <i className="fas fa-exclamation-triangle" />
-        Solicitação Aguardando Autorização
+        {"Solicitação Aguardando Autorização"}
       </span>
       <span className="me-0">
         <i className="fas fa-exclamation-triangle" />
-        Solicitação Aguardando Resposta da Empresa
+        {"Solicitação Aguardando Resposta da Empresa"}
       </span>
       <span className="me-0">
         <i className="fas fa-ban" />
-        Solicitação Negada
+        {"Solicitação Negada"}
       </span>
 
       <span>
         <i className="fas fa-times-circle" />
-        Solicitação Cancelada
+        {"Solicitação Cancelada"}
       </span>
     </div>
   </div>

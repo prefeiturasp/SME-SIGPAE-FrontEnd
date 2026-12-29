@@ -59,8 +59,7 @@ export const Page = ({ ...props }) => {
         }
         if (
           ["escola", "terceirizada"].includes(meusDados.tipo_usuario) &&
-          meusDados.vinculo_atual &&
-          meusDados.vinculo_atual.instituicao
+          meusDados.vinculo_atual?.instituicao
         ) {
           setNomeEscolaOuTerceirizada(meusDados.vinculo_atual.instituicao.nome);
         }

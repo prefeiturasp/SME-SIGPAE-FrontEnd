@@ -65,7 +65,7 @@ export default ({ closeModal, showModal, produto, changePage, onFinish }) => {
       await cadastrarProdutoEdital(payload)
         .then(() => {
           toastSuccess(
-            "Cadastro de Produto Proveniente de Edital Efetuado com sucesso."
+            "Cadastro de Produto Proveniente de Edital Efetuado com sucesso.",
           );
           if (typeof onFinish === "function") onFinish();
           aposSalvar();
@@ -94,8 +94,7 @@ export default ({ closeModal, showModal, produto, changePage, onFinish }) => {
                 <div className="row mb-3">
                   <div className="col-4">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Status
+                      <span className="asterisco">* </span>Status
                     </label>
                     <Field
                       dataTestId="produto-status-select"
@@ -109,7 +108,7 @@ export default ({ closeModal, showModal, produto, changePage, onFinish }) => {
                               tipos &&
                                 tipos.map((tipo) => {
                                   return { uuid: tipo.uuid, nome: tipo.status };
-                                })
+                                }),
                             )
                           : []
                       }
@@ -120,8 +119,7 @@ export default ({ closeModal, showModal, produto, changePage, onFinish }) => {
                   </div>
                   <div className="col-8 ajuste-height">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Nome
+                      <span className="asterisco">* </span>Nome
                     </label>
                     <Field
                       dataTestId="produto-nome-input"
@@ -132,7 +130,7 @@ export default ({ closeModal, showModal, produto, changePage, onFinish }) => {
                       validate={composeValidators(
                         required,
                         apenasLetras,
-                        noSpaceStartOrEnd
+                        noSpaceStartOrEnd,
                       )}
                       toUppercaseActive
                     />

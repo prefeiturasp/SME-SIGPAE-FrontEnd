@@ -67,25 +67,15 @@ export class InputComData extends Component {
 
   handleChange(date) {
     const { input, inputOnChange } = this.props;
-    input.onChange(
-      date
-        ? this.props.writable
-          ? date
-          : moment(date).format(
-              this.props.dateFormat || this.defaultProps.dateFormat,
-            )
-        : null,
-    );
-    inputOnChange &&
-      inputOnChange(
-        date
-          ? this.props.writable
-            ? date
-            : moment(date).format(
-                this.props.dateFormat || this.defaultProps.dateFormat,
-              )
-          : null,
+    const obterValor = () => {
+      if (!date) return null;
+      if (this.props.writable) return date;
+      return moment(date).format(
+        this.props.dateFormat || this.defaultProps.dateFormat,
       );
+    };
+    input.onChange(obterValor());
+    inputOnChange && inputOnChange(obterValor());
   }
 
   openDatepicker = () => {
@@ -173,6 +163,11 @@ export class InputComData extends Component {
     const selectedDate = this.dataSelecionada(input.value);
     const openToDate = this.dataAbertura(selectedDate);
 
+    const obterClasseCalendario = () => {
+      if (activeCalendar) return "input-group active-calendar";
+      if (textoLabel) return "input-group calendar";
+      return "input-group";
+    };
     return (
       <div className="datepicker" data-testid={dataTestId}>
         {label && [
@@ -199,15 +194,7 @@ export class InputComData extends Component {
           />
         )}
         {tooltipText && <TooltipIcone tooltipText={tooltipText} />}
-        <div
-          className={
-            activeCalendar
-              ? "input-group active-calendar"
-              : textoLabel
-                ? "input-group calendar"
-                : "input-group"
-          }
-        >
+        <div className={obterClasseCalendario()}>
           {textoLabel && (
             <div className="input-group-prepend">
               <span className="input-group-text" id="basic-addon1">

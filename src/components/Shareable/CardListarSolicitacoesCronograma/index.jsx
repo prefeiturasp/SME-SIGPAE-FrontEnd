@@ -30,11 +30,14 @@ export default ({
                   Boolean(value.eh_ficha_tecnica_flv) ||
                   ehFLV(value.categoria);
 
-                const classeDestaque = ehPontoAPontoOuFlv
-                  ? "categoria-na-cor-verde"
-                  : value.programa_leve_leite
-                    ? "programa-leve-leite"
-                    : "";
+                let classeDestaque;
+                if (ehPontoAPontoOuFlv) {
+                  classeDestaque = "categoria-na-cor-verde";
+                } else if (value.programa_leve_leite) {
+                  classeDestaque = "programa-leve-leite";
+                } else {
+                  classeDestaque = "";
+                }
 
                 return (
                   <div key={key} className="row">

@@ -7,15 +7,15 @@ export const RequisitosSenha = ({ letra, numero, tamanho, ultimasSenhas }) => {
       <div className="title">Requisitos de segurança da senha:</div>
       <div className="requirements">
         <div className={`${letra ? "accepted" : "denied"}`}>
-          Ao menos uma letra
+          {"Ao menos uma letra"}
           <i className={`fas fa-${letra ? "check" : "times"} fa-lg`} />
         </div>
         <div className={`${numero ? "accepted" : "denied"}`}>
-          Ao menos um número
+          {"Ao menos um número"}
           <i className={`fas fa-${numero ? "check" : "times"} fa-lg`} />
         </div>
         <div className={`${tamanho ? "accepted" : "denied"}`}>
-          Mínimo 8 caracteres
+          {"Mínimo 8 caracteres"}
           <i className={`fas fa-${tamanho ? "check" : "times"} fa-lg`} />
         </div>
         {ultimasSenhas && (

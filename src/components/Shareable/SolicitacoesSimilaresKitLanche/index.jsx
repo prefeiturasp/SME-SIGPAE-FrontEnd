@@ -226,7 +226,7 @@ export const SolicitacoesSimilaresKitLanche = ({ ...props }) => {
                             </td>
                           </tr>
                         );
-                      }
+                      },
                     )}
                     <tr className="row">
                       <td className="col-8">Total</td>

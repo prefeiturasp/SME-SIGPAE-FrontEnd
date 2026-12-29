@@ -110,8 +110,8 @@ const MenuGestaoDeProduto = ({ activeMenu, onSubmenuClick }) => {
         activeMenu={activeMenu}
         dataTestId="consulta-solicitacoes-gp"
       >
-        {menuItems.map((item, index) => (
-          <LeafItem key={index} to={`/${GESTAO_PRODUTO}/${item.rota}`}>
+        {menuItems.map((item) => (
+          <LeafItem key={item.id} to={`/${GESTAO_PRODUTO}/${item.rota}`}>
             {item.titulo_menu || item.titulo}
           </LeafItem>
         ))}
@@ -124,8 +124,8 @@ const MenuGestaoDeProduto = ({ activeMenu, onSubmenuClick }) => {
           title="Cadastros"
           activeMenu={activeMenu}
         >
-          {cadastroItems.map((item, index) => (
-            <LeafItem key={index} to={`/${GESTAO_PRODUTO}/${item.rota}`}>
+          {cadastroItems.map((item) => (
+            <LeafItem key={item.titulo} to={`/${GESTAO_PRODUTO}/${item.rota}`}>
               <div className="quebra-titulos">{item.titulo}</div>
             </LeafItem>
           ))}

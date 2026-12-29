@@ -118,11 +118,11 @@ export const FluxoDeStatus = (props) => {
   };
 
   const RFouCPF = (key, novoStatus) => {
-    return cloneListaDeStatus[key].usuario.tipo_usuario === "terceirizada"
-      ? `CPF: ${novoStatus.usuario.cpf}`
-      : novoStatus.usuario.registro_funcional
-        ? `RF: ${novoStatus.usuario.registro_funcional || "sem RF"}`
-        : "";
+    if (cloneListaDeStatus[key].usuario.tipo_usuario === "terceirizada")
+      return `CPF: ${novoStatus.usuario.cpf}`;
+    if (novoStatus.usuario.registro_funcional)
+      return `RF: ${novoStatus.usuario.registro_funcional || "sem RF"}`;
+    return "";
   };
 
   const tipoPerfil = localStorage.getItem("tipo_perfil");
@@ -181,17 +181,15 @@ export const FluxoDeStatus = (props) => {
               eh_dieta_especial &&
               novoStatus.status_evento_explicacao === "Solicitação Realizada" &&
               Boolean(nome_escola_origem);
+            const obterClasseStatus = () => {
+              if (tipoDeStatusClasse(novoStatus) !== "pending")
+                return tipoDeStatusClasse(novoStatus);
+              if (fluxoNaoFinalizado || temStatusDeAnaliseSensorialCancelada)
+                return "pending";
+              return "";
+            };
             return (
-              <li
-                key={key}
-                className={`${
-                  tipoDeStatusClasse(novoStatus) !== "pending"
-                    ? tipoDeStatusClasse(novoStatus)
-                    : fluxoNaoFinalizado || temStatusDeAnaliseSensorialCancelada
-                      ? "pending"
-                      : ""
-                }`}
-              >
+              <li key={key} className={obterClasseStatus()}>
                 {novoStatus.criado_em}
                 <br />
                 {ehSolicitacaoRealizadaComDietaOrigem ? (
@@ -214,7 +212,7 @@ export const FluxoDeStatus = (props) => {
                     <span>
                       {RFouCPF(key, novoStatus)}
                       {RFouCPF(key, novoStatus) && <br />}
-                      {novoStatus.usuario && novoStatus.usuario.nome}
+                      {novoStatus.usuario?.nome}
                     </span>
                   )
                 )}

@@ -39,7 +39,7 @@ export default function Breadcrumb({
           <li>
             <Link className={`home ${!atual && "is-active"}`} to={home}>
               <i className="fas fa-home home" />
-              Início
+              {"Início"}
             </Link>
           </li>
           {anteriores &&
