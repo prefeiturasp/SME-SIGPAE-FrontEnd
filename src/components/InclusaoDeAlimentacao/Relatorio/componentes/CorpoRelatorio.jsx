@@ -54,10 +54,10 @@ const renderParteAvulsa = (
               </tr>
               <tr className="row">
                 <td className="col-2">{motivo}</td>
-                {datas.map((dia, key) => {
+                {datas.map((dia) => {
                   return (
                     <td
-                      key={key}
+                      key={dia}
                       className={`col-2 ${
                         getDia(dia).cancelado ||
                         inclusaoDeAlimentacao.status === "ESCOLA_CANCELOU"
