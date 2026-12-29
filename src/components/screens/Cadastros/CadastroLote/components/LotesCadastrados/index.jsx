@@ -74,7 +74,7 @@ class LotesCadastrados extends Component {
                     <i className="fas fa-search" />
                   </th>
                 </tr>
-                {lotesFiltrados.map((lote, key) => {
+                {lotesFiltrados.map((lote) => {
                   return [
                     <tr
                       className={
@@ -82,13 +82,10 @@ class LotesCadastrados extends Component {
                           ? "relationed-companies title"
                           : ""
                       }
-                      key={key}
+                      key={lote.uuid}
                     >
                       <td>{`${lote.nome} ${lote.iniciais}`}</td>
-                      <td>
-                        {lote.diretoria_regional &&
-                          lote.diretoria_regional.nome}
-                      </td>
+                      <td>{lote.diretoria_regional?.nome}</td>
                       <td
                         colSpan={
                           lote.terceirizada === null &&
@@ -97,7 +94,7 @@ class LotesCadastrados extends Component {
                           2
                         }
                       >
-                        {lote.tipo_gestao && lote.tipo_gestao.nome}{" "}
+                        {lote.tipo_gestao?.nome}{" "}
                         {lote.ativo &&
                           (lote.terceirizada !== null ||
                             lote.escolas.length > 0) && (

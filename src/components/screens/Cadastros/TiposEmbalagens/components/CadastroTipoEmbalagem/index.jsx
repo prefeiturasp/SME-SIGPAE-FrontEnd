@@ -76,7 +76,7 @@ export default () => {
         setCarregando(false);
         setShowModalSalvar(false);
       }
-    } catch (error) {
+    } catch {
       toastError("Ocorreu um erro ao salvar a embalagem");
       setCarregando(false);
       setShowModalSalvar(false);
@@ -112,7 +112,7 @@ export default () => {
         });
         setCarregando(false);
       }
-    } catch (e) {
+    } catch {
       toastError("Ocorreu um erro ao carregar dados do Tipo de Embalagem");
       setCarregando(false);
     }
@@ -164,7 +164,7 @@ export default () => {
                         required,
                         validaNomeEmbalagem,
                         alphaNumericAndSingleSpaceBetweenCharacters,
-                        noSpaceStartOrEnd
+                        noSpaceStartOrEnd,
                       )}
                       required
                       toUppercaseActive
@@ -244,7 +244,7 @@ export default () => {
                       onClick={() => {
                         setShowModalCancelar(false);
                         navigate(
-                          `/${CONFIGURACOES}/${CADASTROS}/${TIPOS_EMBALAGENS}`
+                          `/${CONFIGURACOES}/${CADASTROS}/${TIPOS_EMBALAGENS}`,
                         );
                       }}
                       style={BUTTON_STYLE.GREEN}

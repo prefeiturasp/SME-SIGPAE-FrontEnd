@@ -214,7 +214,7 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
       alimentacoes_lancamento_especial: [],
     };
 
-    if (location.state && location.state.permissao) {
+    if (location.state?.permissao) {
       const permissao: PermissaoLancamentosEspeciaisInterface =
         location.state.permissao;
       await getEscolasTercTotalAsync(permissao.diretoria_regional.uuid);
@@ -508,8 +508,10 @@ export const NovaPermissaoLancamentoEspecial: React.FC = () => {
                           !values.diretoria_regional ||
                           !ehEscolaValida(values.escola) ||
                           !values.periodo_escolar ||
-                          !values.alimentacoes_lancamento_especial ||
-                          !values.alimentacoes_lancamento_especial.length
+                          !(
+                            values.alimentacoes_lancamento_especial &&
+                            values.alimentacoes_lancamento_especial.length
+                          )
                         }
                       />
                     </div>
