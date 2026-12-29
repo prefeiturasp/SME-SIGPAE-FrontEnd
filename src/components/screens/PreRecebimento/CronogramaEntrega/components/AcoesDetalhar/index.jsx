@@ -39,7 +39,7 @@ export default ({ cronograma }) => {
         }
       })
       .catch((e) => {
-        if (e.response && e.response.status === 401) {
+        if (e.response?.status === 401) {
           toastError(MSG_SENHA_INVALIDA);
         } else {
           toastError(e.response.data.detail);

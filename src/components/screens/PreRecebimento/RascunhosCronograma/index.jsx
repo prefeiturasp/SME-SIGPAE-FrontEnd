@@ -29,9 +29,9 @@ export default ({ listaRascunhos, editarRoute }) => {
             <div className="card-body body-rascunho">
               <span className="titulo-rascunho">Rascunhos</span>
               <div className="tabela-rascunho">
-                {listaRascunhos.map((rascunho, idx) => {
+                {listaRascunhos.map((rascunho) => {
                   return (
-                    <div key={idx} className="row row-rascunho">
+                    <div key={rascunho.uuid} className="row row-rascunho">
                       <div className="col-5 numero-rascunho">{`Cronograma #${rascunho.numero}`}</div>
                       <div className="col-7 data-rascunho ">
                         {`Rascunho salvo em ${so_data(

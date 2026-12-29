@@ -79,15 +79,15 @@ export default ({
   const textoFaltante = () => {
     let textoPadrao = (
       <div>
-        Faltam
+        {"Faltam"}
         <span className="fw-bold">
           &nbsp;
           {formataMilharDecimal(restante?.toString().replace(",", "."))}
           &nbsp;
-          {unidadeMedida && unidadeMedida.nome}
+          {unidadeMedida?.nome}
           &nbsp;
         </span>
-        para programar
+        {"para programar"}
       </div>
     );
 

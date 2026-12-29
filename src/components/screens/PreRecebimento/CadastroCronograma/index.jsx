@@ -478,8 +478,8 @@ export default () => {
                     </div>
                     <div className="col-4">
                       <label className="col-form-label">
-                        <span className="required-asterisk">* </span>
-                        Nº do Contrato
+                        <span className="required-asterisk">* </span>Nº do
+                        Contrato
                       </label>
                       <Field
                         className="input-cronograma"
@@ -584,7 +584,7 @@ export default () => {
                               <div className="col-6">
                                 <label className="col-form-label">
                                   <span className="required-asterisk">* </span>
-                                  Ficha Técnica e Produto
+                                  {"Ficha Técnica e Produto"}
                                 </label>
                                 <Field
                                   className={`input-cronograma ${

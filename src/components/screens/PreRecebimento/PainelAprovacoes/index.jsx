@@ -247,8 +247,8 @@ export default () => {
             </div>
           </div>
           <div className="row">
-            {cardsCronograma.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cardsCronograma.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}
@@ -313,8 +313,8 @@ export default () => {
             </div>
           </div>
           <div className="row">
-            {cardsAlteracao.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cardsAlteracao.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}

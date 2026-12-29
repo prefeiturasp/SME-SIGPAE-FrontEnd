@@ -76,9 +76,9 @@ export const InserirDocumentoPagamento: React.FC<Props> = ({
         />
 
         <label className="col-12 label-imagem" data-testid="label-arquivo">
-          <span className="red">*Campo Obrigatório: </span>
-          Envie um ou mais arquivos nos formatos: PDF, PNG, JPG ou JPEG, com até
-          10 MB por arquivo.
+          <span className="red">*Campo Obrigatório: </span>Envie um ou mais
+          arquivos nos formatos: PDF, PNG, JPG ou JPEG, com até 10 MB por
+          arquivo.
         </label>
       </div>
     </div>

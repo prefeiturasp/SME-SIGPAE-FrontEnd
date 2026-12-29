@@ -308,7 +308,7 @@ export default () => {
 
           <div className="row">
             <div className="col-6">
-              Data da Solicitação:
+              {"Data da Solicitação:"}
               <span className="green-bold">
                 {" "}
                 {objeto?.logs?.slice(-1)[0].criado_em.split(" ")[0]}
@@ -316,7 +316,7 @@ export default () => {
             </div>
 
             <div className="col-6">
-              Status:
+              {"Status:"}
               <span className="orange-bold">
                 {" "}
                 {objeto?.status === "Enviado para Correção" &&

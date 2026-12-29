@@ -189,8 +189,8 @@ export default () => {
           </div>
 
           <div className="row mt-4">
-            {cardsAprovacaoLayout.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cardsAprovacaoLayout.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}
@@ -207,8 +207,8 @@ export default () => {
           <h5 className="card-title col-12 mt-3">Alteração de Layout</h5>
 
           <div className="row mt-4">
-            {cardsAlteracaoLayout.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cardsAlteracaoLayout.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}

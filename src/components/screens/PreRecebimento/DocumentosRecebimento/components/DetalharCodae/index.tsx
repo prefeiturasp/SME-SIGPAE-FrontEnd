@@ -184,7 +184,7 @@ export default () => {
               <div className="subtitulo laranja">Solicitação de Correção</div>
               <div className="row">
                 <div className="col-6">
-                  Data da Solicitação:
+                  {"Data da Solicitação:"}
                   <strong>
                     {" "}
                     {objeto?.logs?.slice(-1)[0].criado_em.split(" ")[0]}
@@ -192,7 +192,7 @@ export default () => {
                 </div>
 
                 <div className="col-6">
-                  Solicitado por:
+                  {"Solicitado por:"}
                   <strong> {objeto?.logs?.slice(-1)[0].usuario.nome}</strong>
                 </div>
               </div>
