@@ -56,7 +56,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
         _resposta.parametrizacao.uuid === parametrizacao.uuid &&
         _resposta.grupo === indexFieldArray + 1,
     );
-    UUIDResposta = _resposta && _resposta.uuid ? _resposta.uuid : "";
+    UUIDResposta = _resposta?.uuid ? _resposta.uuid : "";
 
     return UUIDResposta;
   };

@@ -139,11 +139,7 @@ class DashboardTerceirizada extends Component {
   }
 
   componentDidMount() {
-    if (
-      this.props.location &&
-      this.props.location.state &&
-      this.props.location.state.botaoVoltar
-    ) {
+    if (this.props.location?.state?.botaoVoltar) {
       this.setState({
         secao: MENU_DASHBOARD_TERCEIRIZADAS.GESTAO_DE_ALIMENTACAO,
       });

@@ -42,19 +42,22 @@ export const RecuperarSenha = ({ ...props }: RecuperarSenhaProps) => {
                   <span className="texto-simples-verde fw-bold">
                     Servidor Municipal:{" "}
                   </span>
-                  Digite seu <strong>RF</strong>.
+                  {"Digite seu "}
+                  <strong>RF</strong>.
                 </div>
                 <div className="texto-simples mt-3">
                   <span className="texto-simples-verde fw-bold">
                     Fornecedor ou Distribuidor:{" "}
                   </span>
-                  Digite seu <strong>CPF</strong>.
+                  {"Digite seu "}
+                  <strong>CPF</strong>.
                 </div>
                 <div className="texto-simples mt-3">
                   <span className="texto-simples-verde fw-bold">
                     Rede Parceira:{" "}
                   </span>
-                  Digite seu <strong>CPF</strong>.
+                  {"Digite seu "}
+                  <strong>CPF</strong>.
                 </div>
 
                 <Field

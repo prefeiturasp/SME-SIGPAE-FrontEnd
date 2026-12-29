@@ -180,7 +180,7 @@ const grupoEstaValido = (
         _resp.grupo === indexGrupo + 1 &&
         _resp.parametrizacao === _parametrizacao.uuid,
     );
-    return (_resposta && _resposta.resposta) || false;
+    return _resposta?.resposta || false;
   });
 
 export const validarFormulariosTiposOcorrencia = (

@@ -324,9 +324,9 @@ export const Formulario = ({ ...props }: FormularioType) => {
                       <FieldArray name={`grupos_${tipoOcorrencia.uuid}`}>
                         {({ fields }) =>
                           fields.map((name, indexFieldArray) => (
-                            <React.Fragment key={indexFieldArray}>
+                            <React.Fragment key={name}>
                               <Ocorrencia
-                                key={indexFieldArray}
+                                key={name}
                                 name_grupos={name}
                                 tipoOcorrencia={tipoOcorrencia}
                                 form={form}

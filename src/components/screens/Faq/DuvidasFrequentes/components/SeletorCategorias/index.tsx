@@ -37,8 +37,7 @@ const SeletorCategorias = ({
   return (
     <div className="campo-formulario seletor-categorias">
       <label htmlFor="categoria" className="col-form-label">
-        <span className="required-asterisk">*</span>
-        Categoria
+        <span className="required-asterisk">*</span>Categoria
       </label>
 
       <AutoComplete<OpcaoCategoria>

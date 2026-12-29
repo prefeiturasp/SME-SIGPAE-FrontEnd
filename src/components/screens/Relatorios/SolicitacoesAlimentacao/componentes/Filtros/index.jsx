@@ -235,10 +235,9 @@ export const Filtros = ({ ...props }) => {
                     name="lotes"
                     selected={
                       values.lotes ||
-                      (unidadeEducacional &&
-                        unidadeEducacional.lote && [
-                          unidadeEducacional.lote.uuid,
-                        ]) ||
+                      (unidadeEducacional?.lote && [
+                        unidadeEducacional.lote.uuid,
+                      ]) ||
                       []
                     }
                     options={lotes}
