@@ -142,7 +142,7 @@ class ReclamacaoProduto extends Component {
               produtos.length > 0 && (
                 <>
                   <div className="label-resultados-busca">
-                    {formValues && formValues.nome_produto
+                    {formValues?.nome_produto
                       ? `Veja os resultados para: "${formValues.nome_produto}"`
                       : "Veja os resultados para a busca:"}
                   </div>
@@ -167,8 +167,7 @@ class ReclamacaoProduto extends Component {
                 </>
               )}
             {this.state.edital &&
-              produtos &&
-              produtos.length === 0 &&
+              produtos?.length === 0 &&
               formValues !== undefined && (
                 <div className="text-center mt-5">
                   A consulta retornou 0 resultados.

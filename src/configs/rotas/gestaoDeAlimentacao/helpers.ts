@@ -44,11 +44,9 @@ export const painelGestaoAlimentacao = () => {
 };
 
 export const inclusaoAlimentacao = () => {
-  return escolaEhCei()
-    ? InclusaoDeAlimentacaoCEIPage
-    : escolaEhCEMEI()
-      ? InclusaoDeAlimentacaoCEMEIPage
-      : InclusaoDeAlimentacaoPage;
+  if (escolaEhCei()) return InclusaoDeAlimentacaoCEIPage;
+  if (escolaEhCEMEI()) return InclusaoDeAlimentacaoCEMEIPage;
+  return InclusaoDeAlimentacaoPage;
 };
 
 export const relatoriosInclusaoDeAlimentacao = () => {
@@ -78,11 +76,9 @@ export const relatoriosInclusaoDeAlimentacaoCEMEI = () => {
 };
 
 export const alteracaoCardapio = () => {
-  return escolaEhCei()
-    ? AlteracaoDeCardapioCEIPage
-    : escolaEhCEMEI()
-      ? AlteracaoDeCardapioCEMEIPage
-      : AlteracaoDeCardapioPage;
+  if (escolaEhCei()) return AlteracaoDeCardapioCEIPage;
+  if (escolaEhCEMEI()) return AlteracaoDeCardapioCEMEIPage;
+  return AlteracaoDeCardapioPage;
 };
 
 export const relatoriosAlteracaoDeCardapio = () => {

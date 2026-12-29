@@ -19,7 +19,7 @@ import { ErrorHandlerFunction } from "./service-helpers";
 const SOLICITACOES_DRE = `${API_URL}/diretoria-regional-solicitacoes`;
 
 export const getResumoPendenciasDREAlteracoesDeCardapio = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -35,11 +35,11 @@ export const getResumoPendenciasDREAlteracoesDeCardapio = async (
   const [avulsos, cei] = await Promise.all([
     dreListarSolicitacoesDeAlteracaoDeCardapio(
       filtro,
-      TIPO_SOLICITACAO.SOLICITACAO_NORMAL
+      TIPO_SOLICITACAO.SOLICITACAO_NORMAL,
     ),
     dreListarSolicitacoesDeAlteracaoDeCardapio(
       filtro,
-      TIPO_SOLICITACAO.SOLICITACAO_CEI
+      TIPO_SOLICITACAO.SOLICITACAO_CEI,
     ),
   ]);
 
@@ -60,7 +60,7 @@ export const getResumoPendenciasDREAlteracoesDeCardapio = async (
 
 const getResumoPendenciasDREInclusaoDeAlimentacaoAvulsa = async (
   //FIXME: must include CEI?
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -76,11 +76,11 @@ const getResumoPendenciasDREInclusaoDeAlimentacaoAvulsa = async (
   const [avulsos, cei] = await Promise.all([
     dreListarSolicitacoesDeInclusaoDeAlimentacao(
       filtro,
-      TIPO_SOLICITACAO.SOLICITACAO_NORMAL
+      TIPO_SOLICITACAO.SOLICITACAO_NORMAL,
     ),
     dreListarSolicitacoesDeInclusaoDeAlimentacao(
       filtro,
-      TIPO_SOLICITACAO.SOLICITACAO_CEI
+      TIPO_SOLICITACAO.SOLICITACAO_CEI,
     ),
   ]);
 
@@ -100,7 +100,7 @@ const getResumoPendenciasDREInclusaoDeAlimentacaoAvulsa = async (
 };
 
 const getResumoPendenciasDREInclusaoDeAlimentacaoContinua = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -115,7 +115,7 @@ const getResumoPendenciasDREInclusaoDeAlimentacaoContinua = async (
 
   const solicitacoes = await dreListarSolicitacoesDeInclusaoDeAlimentacao(
     filtro,
-    TIPO_SOLICITACAO.SOLICITACAO_CONTINUA
+    TIPO_SOLICITACAO.SOLICITACAO_CONTINUA,
   );
 
   if (solicitacoes) {
@@ -133,7 +133,7 @@ const getResumoPendenciasDREInclusaoDeAlimentacaoContinua = async (
 };
 
 export const getResumoPendenciasDREInclusaoDeAlimentacao = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -142,9 +142,8 @@ export const getResumoPendenciasDREInclusaoDeAlimentacao = async (
     regular: 0,
   };
 
-  const resumoAvulsa = await getResumoPendenciasDREInclusaoDeAlimentacaoAvulsa(
-    filtro
-  );
+  const resumoAvulsa =
+    await getResumoPendenciasDREInclusaoDeAlimentacaoAvulsa(filtro);
   const resumoContinua =
     await getResumoPendenciasDREInclusaoDeAlimentacaoContinua(filtro);
 
@@ -177,7 +176,7 @@ export const getResumoPendenciasDREInversaoDeDiaDeCardapio = async () => {
 };
 
 export const getResumoPendenciasDREKitLanche = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -211,7 +210,7 @@ export const getResumoPendenciasDREKitLanche = async (
 };
 
 export const getResumoPendenciasDRESuspensaoDeAlimentacao = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -227,7 +226,7 @@ export const getResumoPendenciasDRESuspensaoDeAlimentacao = async (
 };
 
 export const getResumoPendenciasDRESolicitacoesUnificadas = async (
-  filtro = "sem_filtro"
+  filtro = "sem_filtro",
 ) => {
   let resposta = {
     total: 0,
@@ -243,18 +242,13 @@ export const getResumoPendenciasDRESolicitacoesUnificadas = async (
   const solicitacoes = await getCODAEPedidosSolicitacoesUnificadas(filtro);
 
   if (solicitacoes) {
+    const tipoSolicitacao = "solicitacao_kit_lanche";
     pedidosPrioritarios = filtraPrioritarios(
       solicitacoes.results,
-      (filtro = "solicitacao_kit_lanche")
+      tipoSolicitacao,
     );
-    pedidosLimite = filtraNoLimite(
-      solicitacoes.results,
-      (filtro = "solicitacao_kit_lanche")
-    );
-    pedidosRegular = filtraRegular(
-      solicitacoes.results,
-      (filtro = "solicitacao_kit_lanche")
-    );
+    pedidosLimite = filtraNoLimite(solicitacoes.results, tipoSolicitacao);
+    pedidosRegular = filtraRegular(solicitacoes.results, tipoSolicitacao);
   }
 
   resposta.limite = pedidosLimite.length;
@@ -268,7 +262,7 @@ export const getResumoPendenciasDRESolicitacoesUnificadas = async (
 export const getSolicitacoesPendentesValidacaoDRE = async (
   filtroAplicado,
   tipoVisao,
-  params
+  params,
 ) => {
   const url = `${SOLICITACOES_DRE}/${SOLICITACOES.PENDENTES_VALIDACAO_DRE}/${filtroAplicado}/${tipoVisao}/`;
   const response = await axios.get(url, { params }).catch(ErrorHandlerFunction);

@@ -4,7 +4,7 @@ import { acionaComEnterOuEspaco } from "src/helpers/utilities";
 export class Rascunhos extends Component {
   render() {
     const { rascunhos, removerRascunho, carregarRascunho } = this.props;
-    if (rascunhos && rascunhos.length) {
+    if (rascunhos?.length) {
       const cardsProdutos = rascunhos.map((rascunho, key) => {
         const { produto } = rascunho;
         let backgroundColor = "#DADADA";

@@ -29,6 +29,11 @@ export default ({
     return `${formataMesNome(mes)}/${ano}`;
   };
 
+  const obterTitulo = () => {
+    if (solicitacaoAlteracaoCronograma) return "Dados do Produto";
+    if (ehPontoAPonto) return "Dados do Produto e Data de Entrega";
+    return "Dados do produto e datas das entregas";
+  };
   return (
     <>
       <div className="row my-3">
@@ -147,13 +152,7 @@ export default ({
           <hr />
 
           <div className="row my-2">
-            <p className="head-green">
-              {solicitacaoAlteracaoCronograma
-                ? "Dados do Produto"
-                : ehPontoAPonto
-                  ? "Dados do Produto e Data de Entrega"
-                  : "Dados do produto e datas das entregas"}
-            </p>
+            <p className="head-green">{obterTitulo()}</p>
           </div>
 
           {!ehPontoAPonto ? (
@@ -314,7 +313,7 @@ export default ({
                       : cronograma.etapas;
                     return etapas.map((etapa, key) => {
                       return (
-                        <tr key={key}>
+                        <tr key={etapa.uuid}>
                           {!ehPontoAPonto && (
                             <td className="borda-crono text-center">
                               {etapa.numero_empenho}
@@ -393,11 +392,11 @@ export default ({
             </thead>
             <tbody>
               {cronograma.etapas.length > 0 &&
-                cronograma.etapas.map((etapa, key) => {
+                cronograma.etapas.map((etapa) => {
                   return (
-                    <tr key={key}>
+                    <tr key={etapa.uuid}>
                       <td className="borda-crono text-center">
-                        {cronograma.empresa && cronograma.empresa.nome_fantasia}
+                        {cronograma.empresa?.nome_fantasia}
                       </td>
                       <td className="borda-crono text-center">
                         <div className="d-flex justify-content-center align-items-center gap-4">
@@ -417,7 +416,7 @@ export default ({
                         {formataMilharDecimal(etapa.quantidade)}
                       </td>
                       <td className="borda-crono text-center">
-                        {cronograma.armazem && cronograma.armazem.nome_fantasia}
+                        {cronograma.armazem?.nome_fantasia}
                       </td>
                       <td className="borda-crono text-center">
                         {cronograma.status}

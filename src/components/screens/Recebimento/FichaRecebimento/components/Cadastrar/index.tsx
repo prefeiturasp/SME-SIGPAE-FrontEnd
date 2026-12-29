@@ -1202,7 +1202,7 @@ export default () => {
                                     Saldo do Laudo
                                   </th>
                                   <th className="borda-crono">
-                                    Qtde Recebida
+                                    {"Qtde Recebida"}
                                     <span className="required-asterisk bg-transparent">
                                       *
                                     </span>

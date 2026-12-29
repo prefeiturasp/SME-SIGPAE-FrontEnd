@@ -14,7 +14,7 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
 
   const temMotivoEspecifico =
     inclusaoDeAlimentacao.dias_motivos_da_inclusao_cemei.some(
-      (inc) => inc.motivo.nome === "Evento Específico"
+      (inc) => inc.motivo.nome === "Evento Específico",
     );
 
   const getVinculosMotivoEspecificoCEMEIAsync = async (vinculosAlimentacao) => {
@@ -25,7 +25,7 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
     });
     if (response.status === HTTP_STATUS.OK) {
       const vincuosNormaisEMEI = vinculosAlimentacao.filter(
-        (vinculo) => vinculo.tipo_unidade_escolar.iniciais === "EMEI"
+        (vinculo) => vinculo.tipo_unidade_escolar.iniciais === "EMEI",
       );
 
       let vinculosEspecificos = response.data.map((vinculo) => {
@@ -33,14 +33,14 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
         let tipos_de_alimentacao = vinculo.tipos_alimentacao;
 
         let vinculoNormal = vincuosNormaisEMEI.find(
-          (obj) => obj.periodo_escolar.nome === periodo
+          (obj) => obj.periodo_escolar.nome === periodo,
         );
         if (!vinculoNormal) {
           vinculoNormal = vincuosNormaisEMEI.find(
-            (obj) => obj.periodo_escolar.nome === "INTEGRAL"
+            (obj) => obj.periodo_escolar.nome === "INTEGRAL",
           );
           tipos_de_alimentacao = response.data.find(
-            (p) => p.periodo_escolar.nome === "INTEGRAL"
+            (p) => p.periodo_escolar.nome === "INTEGRAL",
           ).tipos_alimentacao;
           vinculo.tipos_alimentacao = tipos_de_alimentacao;
         }
@@ -48,7 +48,7 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
         return vinculo;
       });
       vinculosEspecificos = vinculosEspecificos.sort((obj1, obj2) =>
-        obj1.periodo_escolar.posicao > obj2.periodo_escolar.posicao ? 1 : -1
+        obj1.periodo_escolar.posicao > obj2.periodo_escolar.posicao ? 1 : -1,
       );
       setVinculosMotivoEspecifico(vinculosEspecificos);
     }
@@ -57,7 +57,7 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
   const nomes_periodos = unique(
     inclusaoDeAlimentacao.quantidade_alunos_cei_da_inclusao_cemei
       .concat(inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei)
-      .map((qa) => qa.periodo_escolar.nome)
+      .map((qa) => qa.periodo_escolar.nome),
   );
 
   const getVinculosAlimentacao = async () => {
@@ -77,11 +77,11 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
     <>
       {vinculosAlimentacao &&
         !temMotivoEspecifico &&
-        nomes_periodos.map((periodo, idx) => {
+        nomes_periodos.map((periodo) => {
           const vinculosCEI = vinculosAlimentacao.find(
             (vinc) =>
               vinc.periodo_escolar.nome === periodo &&
-              vinc.tipo_unidade_escolar.iniciais === "CEI DIRET"
+              vinc.tipo_unidade_escolar.iniciais === "CEI DIRET",
           );
           const tiposAlimentacaoCEI = vinculosCEI.tipos_alimentacao
             .map((ta) => ta.nome)
@@ -89,11 +89,11 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
           const vinculosEMEI = vinculosAlimentacao.find(
             (vinc) =>
               vinc.periodo_escolar.nome === periodo &&
-              vinc.tipo_unidade_escolar.iniciais === "EMEI"
+              vinc.tipo_unidade_escolar.iniciais === "EMEI",
           );
           const tiposAlimentacaoEMEI =
             inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei.find(
-              (q) => q.periodo_escolar.nome === periodo
+              (q) => q.periodo_escolar.nome === periodo,
             )?.tipos_alimentacao?.length
               ? inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei
                   .find((q) => q.periodo_escolar.nome === periodo)
@@ -102,11 +102,11 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
               : vinculosEMEI.tipos_alimentacao.map((ta) => ta.nome).join(", ");
           const faixasCEI =
             inclusaoDeAlimentacao.quantidade_alunos_cei_da_inclusao_cemei.filter(
-              (qa) => qa.periodo_escolar.nome === periodo
+              (qa) => qa.periodo_escolar.nome === periodo,
             );
           const faixasEMEI =
             inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei.filter(
-              (qa) => qa.periodo_escolar.nome === periodo
+              (qa) => qa.periodo_escolar.nome === periodo,
             );
           const total = faixasCEI.reduce(function (acc, v) {
             return acc + (v.quantidade || v.quantidade_alunos);
@@ -115,7 +115,7 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
             return acc + (v.matriculados_quando_criado || 0);
           }, 0);
           return (
-            <Fragment key={idx}>
+            <Fragment key={periodo}>
               <div className="row">
                 <div className="col-12">
                   <label
@@ -249,11 +249,11 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
                     <div className="container-fluid pe-0">
                       <table className="table table-bordered table-items">
                         <thead>
-                          {faixasEMEI.map((faixa, idxFaixa) => {
+                          {faixasEMEI.map((faixa) => {
                             return (
                               <tr
                                 className="row table-head-items"
-                                key={idxFaixa}
+                                key={faixa.uuid}
                               >
                                 <th className="col-8">
                                   Alunos Matriculados:{" "}
@@ -279,15 +279,15 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
         })}
       {vinculosMotivoEspecifico &&
         temMotivoEspecifico &&
-        nomes_periodos.map((periodo, idx) => {
+        nomes_periodos.map((periodo) => {
           const vinculosEMEI = vinculosMotivoEspecifico.find(
             (vinc) =>
               vinc.periodo_escolar.nome === periodo &&
-              vinc.tipo_unidade_escolar.iniciais === "EMEI"
+              vinc.tipo_unidade_escolar.iniciais === "EMEI",
           );
           const tiposAlimentacaoEMEI =
             inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei.find(
-              (q) => q.periodo_escolar.nome === periodo
+              (q) => q.periodo_escolar.nome === periodo,
             )?.tipos_alimentacao?.length
               ? inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei
                   .find((q) => q.periodo_escolar.nome === periodo)
@@ -297,10 +297,10 @@ export const InclusoesCEMEI = ({ inclusaoDeAlimentacao }) => {
 
           const faixasEMEI =
             inclusaoDeAlimentacao.quantidade_alunos_emei_da_inclusao_cemei.filter(
-              (qa) => qa.periodo_escolar.nome === periodo
+              (qa) => qa.periodo_escolar.nome === periodo,
             );
           return (
-            <Fragment key={idx}>
+            <Fragment key={periodo}>
               {faixasEMEI.length ? (
                 <div className="row">
                   <div className="col-12">

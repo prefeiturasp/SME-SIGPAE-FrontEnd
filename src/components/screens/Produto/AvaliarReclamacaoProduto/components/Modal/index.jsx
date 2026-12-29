@@ -30,14 +30,16 @@ export default class ModalProsseguirReclamacao extends Component {
       [
         "ESCOLA_OU_NUTRICIONISTA_RECLAMOU",
         "TERCEIRIZADA_RESPONDEU_RECLAMACAO",
-      ].includes(h.status)
+      ].includes(h.status),
     );
-    const endpoint =
-      tituloModal === "Questionar terceirizada"
-        ? CODAEPedeAnaliseReclamacao
-        : tituloModal === "Recusar reclamação"
-        ? CODAERecusaReclamacao
-        : CODAEAceitaReclamacao;
+    let endpoint;
+    if (tituloModal === "Questionar terceirizada") {
+      endpoint = CODAEPedeAnaliseReclamacao;
+    } else if (tituloModal === "Recusar reclamação") {
+      endpoint = CODAERecusaReclamacao;
+    } else {
+      endpoint = CODAEAceitaReclamacao;
+    }
     const response = await endpoint(homologacaoComReclamacao.uuid, values);
     if (response.status === HTTP_STATUS.OK) {
       toastSuccess(getMensagemSucesso(tituloModal));

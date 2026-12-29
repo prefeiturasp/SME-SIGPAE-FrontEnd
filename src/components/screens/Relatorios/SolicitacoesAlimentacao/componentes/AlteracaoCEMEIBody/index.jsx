@@ -76,9 +76,9 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                 </p>
               </div>
             </div>
-            {solicitacao.datas_intervalo.map((data_intervalo, key) => {
+            {solicitacao.datas_intervalo.map((data_intervalo) => {
               return (
-                <div key={key} className="row">
+                <div key={data_intervalo.uuid} className="row">
                   <div className="offset-3 col-3">
                     <p>
                       <b className={`${ehDiaCancelado(data_intervalo)}`}>
@@ -96,7 +96,7 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                 </div>
               );
             })}
-            {nomes_periodos.map((periodo, idx) => {
+            {nomes_periodos.map((periodo) => {
               const substituicoesCEI =
                 solicitacao.substituicoes_cemei_cei_periodo_escolar.filter(
                   (s) => s.periodo_escolar.nome === periodo,
@@ -106,7 +106,7 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                   (s) => s.periodo_escolar.nome === periodo,
                 );
               return (
-                <Fragment key={idx}>
+                <Fragment key={periodo}>
                   <div className="row mt-3">
                     <div className="col-12">
                       <label className="label-periodo-cei-cemei">
@@ -114,7 +114,7 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                       </label>
                     </div>
                   </div>
-                  {substituicoesCEI.map((substituicaoCEI, idxCEI) => {
+                  {substituicoesCEI.map((substituicaoCEI) => {
                     const total = substituicaoCEI.faixas_etarias.reduce(
                       function (acc, v) {
                         return acc + (v.quantidade || v.quantidade_alunos);
@@ -126,7 +126,10 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                         return acc + (v.matriculados_quando_criado || 0);
                       }, 0);
                     return (
-                      <div className="container-fluid pe-0" key={idxCEI}>
+                      <div
+                        className="container-fluid pe-0"
+                        key={substituicaoCEI.uuid}
+                      >
                         <div className="row mt-3">
                           <div className="col-12">
                             <label className="label-periodo-cei-cemei">
@@ -171,24 +174,22 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                                 </tr>
                               </thead>
                               <tbody>
-                                {substituicaoCEI.faixas_etarias.map(
-                                  (faixa, idxFaixa) => {
-                                    return (
-                                      <tr
-                                        className="table-body-items"
-                                        key={idxFaixa}
-                                      >
-                                        <td>{faixa.faixa_etaria.__str__}</td>
-                                        <td className="text-center">
-                                          {faixa.matriculados_quando_criado}
-                                        </td>
-                                        <td className="text-center">
-                                          {faixa.quantidade}
-                                        </td>
-                                      </tr>
-                                    );
-                                  },
-                                )}
+                                {substituicaoCEI.faixas_etarias.map((faixa) => {
+                                  return (
+                                    <tr
+                                      className="table-body-items"
+                                      key={faixa.uuid}
+                                    >
+                                      <td>{faixa.faixa_etaria.__str__}</td>
+                                      <td className="text-center">
+                                        {faixa.matriculados_quando_criado}
+                                      </td>
+                                      <td className="text-center">
+                                        {faixa.quantidade}
+                                      </td>
+                                    </tr>
+                                  );
+                                })}
                                 <tr className="table-head-items">
                                   <td>Total</td>
                                   <td className="text-center">
@@ -203,9 +204,12 @@ export const AlteracaoCEMEIBody = ({ ...props }) => {
                       </div>
                     );
                   })}
-                  {substituicoesEMEI.map((substituicaoEMEI, idxEMEI) => {
+                  {substituicoesEMEI.map((substituicaoEMEI) => {
                     return (
-                      <div className="container-fluid pe-0" key={idxEMEI}>
+                      <div
+                        className="container-fluid pe-0"
+                        key={substituicaoEMEI.uuid}
+                      >
                         <div className="row mt-3">
                           <div className="col-12">
                             <label className="label-periodo-cei-cemei">

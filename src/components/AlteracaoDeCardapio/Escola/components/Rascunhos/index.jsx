@@ -1,3 +1,9 @@
+const formatarDatas = ({ data, data_inicial, data_final, alterar_dia }) => {
+  if (data) return `Dia: ${data}`;
+  if (data_inicial === data_final) return `Dia: ${data_inicial || alterar_dia}`;
+  return `De ${data_inicial} a ${data_final}`;
+};
+
 export const Rascunhos = ({ ...props }) => {
   const { rascunhos, removerRascunho, carregarRascunho, form, values } = props;
 
@@ -20,47 +26,23 @@ export const Rascunhos = ({ ...props }) => {
         </div>
         <div className="icon-draft-card float-end">
           Salvo em: {alteracaoDeCardapio.criado_em}
-          <span
+          <button
+            type="button"
             data-testid="botao-remover-rascunho"
-            role="button"
-            tabIndex={0}
             onClick={() => removerRascunho(id_externo, uuid, form)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                removerRascunho(id_externo, uuid, form);
-              }
-            }}
           >
             <i className="fas fa-trash" aria-hidden="true" />
-          </span>
-          <span
+          </button>
+          <button
+            type="button"
             data-testid="botao-carregar-rascunho"
-            role="button"
-            tabIndex={0}
             onClick={() => carregarRascunho(alteracaoDeCardapio, form, values)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" || e.key === " ") {
-                e.preventDefault();
-                carregarRascunho(alteracaoDeCardapio, form, values);
-              }
-            }}
           >
             <i className="fas fa-edit" aria-hidden="true" />
-          </span>
+          </button>
         </div>
         <div className="ms-3">
-          <p>
-            {alteracaoDeCardapio.data
-              ? `Dia: ${alteracaoDeCardapio.data}`
-              : alteracaoDeCardapio.data_inicial ===
-                  alteracaoDeCardapio.data_final
-                ? `Dia: ${
-                    alteracaoDeCardapio.data_inicial ||
-                    alteracaoDeCardapio.alterar_dia
-                  }`
-                : `De ${alteracaoDeCardapio.data_inicial} a ${alteracaoDeCardapio.data_final}`}
-          </p>
+          <p>{formatarDatas(alteracaoDeCardapio)}</p>
         </div>
       </div>
     );

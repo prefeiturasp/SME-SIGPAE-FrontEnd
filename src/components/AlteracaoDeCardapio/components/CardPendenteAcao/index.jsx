@@ -111,11 +111,11 @@ export const CardPendenteAcao = ({
               </tr>
             </thead>
             <tbody>
-              {pedidosFiltrados.map((pedido, key) => {
+              {pedidosFiltrados.map((pedido) => {
                 const dataMaisProxima = pedido.inclusoes?.[0].data;
                 return (
                   <Link
-                    key={key}
+                    key={pedido.uuid}
                     to={gerarLinkRelatorio(
                       pedido.alunos_cei_e_ou_emei
                         ? ALTERACAO_TIPO_ALIMENTACAO_CEMEI

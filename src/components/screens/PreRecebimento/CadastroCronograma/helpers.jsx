@@ -3,7 +3,7 @@ import { stringDecimalToNumber } from "src/helpers/parsers";
 import { formatarNumeroEProdutoFichaTecnica } from "src/helpers/preRecebimento";
 
 export const getOpcoesContrato = (empresaSelecionada) => {
-  if (!empresaSelecionada || !empresaSelecionada.contratos) return [];
+  if (!empresaSelecionada?.contratos) return [];
   return empresaSelecionada.contratos.map((contrato) => ({
     nome: contrato.numero,
     uuid: contrato.uuid,

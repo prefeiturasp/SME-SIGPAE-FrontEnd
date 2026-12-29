@@ -429,26 +429,25 @@ export default class TabelaProdutos extends Component {
                               )
                             }
                           />
-                          {reclamacao.usuario &&
-                            reclamacao.usuario.tipo_usuario ===
-                              "supervisao_nutricao" && (
-                              <Botao
-                                texto="Questionar nutricionista supervisor"
-                                className="ms-3"
-                                type={BUTTON_TYPE.BUTTON}
-                                style={BUTTON_STYLE.GREEN_OUTLINE}
-                                disabled={desabilitaQuestionarNutrisupervisao}
-                                onClick={() =>
-                                  this.abreModalJustificativa(
-                                    this.QUESTIONAR_NUTRISUPERVISOR,
-                                    reclamacao.uuid,
-                                    produto,
-                                    null,
-                                    reclamacao.escola,
-                                  )
-                                }
-                              />
-                            )}
+                          {reclamacao.usuario?.tipo_usuario ===
+                            "supervisao_nutricao" && (
+                            <Botao
+                              texto="Questionar nutricionista supervisor"
+                              className="ms-3"
+                              type={BUTTON_TYPE.BUTTON}
+                              style={BUTTON_STYLE.GREEN_OUTLINE}
+                              disabled={desabilitaQuestionarNutrisupervisao}
+                              onClick={() =>
+                                this.abreModalJustificativa(
+                                  this.QUESTIONAR_NUTRISUPERVISOR,
+                                  reclamacao.uuid,
+                                  produto,
+                                  null,
+                                  reclamacao.escola,
+                                )
+                              }
+                            />
+                          )}
                           <Botao
                             texto="Questionar U.E"
                             className="ms-3"

@@ -66,15 +66,17 @@ const ListagemSolicitacoes = ({
                     } acoes verde`}
                     variant="link"
                     onClick={() => {
-                      ativos && ativos.includes(solicitacao.uuid)
-                        ? setAtivos(
-                            ativos.filter((el) => el !== solicitacao.uuid)
-                          )
-                        : setAtivos(
-                            ativos
-                              ? [...ativos, solicitacao.uuid]
-                              : [solicitacao.uuid]
-                          );
+                      if (ativos && ativos.includes(solicitacao.uuid)) {
+                        setAtivos(
+                          ativos.filter((el) => el !== solicitacao.uuid),
+                        );
+                      } else {
+                        setAtivos(
+                          ativos
+                            ? [...ativos, solicitacao.uuid]
+                            : [solicitacao.uuid],
+                        );
+                      }
                     }}
                   >
                     {toggleText}

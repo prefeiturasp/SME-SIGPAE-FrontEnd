@@ -69,7 +69,7 @@ export const CardHistorico = ({
                           tabIndex={0}
                           className="checkbox-custom"
                         />
-                        Selecionar todos
+                        {"Selecionar todos"}
                       </label>
                       <div className="float-end">
                         <Botao

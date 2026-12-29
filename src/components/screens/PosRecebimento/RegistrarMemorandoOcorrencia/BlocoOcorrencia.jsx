@@ -470,8 +470,8 @@ const BlocoOcorrencia = ({
         </p>
         <div className="col-3">
           <p className="anexos-obrigatorio mb-2">
-            <span className="required-asterisk">*</span>
-            Obrigatório anexar Fotos do Produto
+            <span className="required-asterisk">*</span>Obrigatório anexar Fotos
+            do Produto
           </p>
           <InputFile
             name={`${name}.anexos`}

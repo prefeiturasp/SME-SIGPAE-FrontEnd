@@ -627,8 +627,8 @@ export const CadastrarDocumentosPagamento: React.FC = () => {
                           className="col-12 label-imagem"
                           data-testid={`label-arquivo-nota-fiscal-${index}`}
                         >
-                          <span className="red">*Campo Obrigatório: </span>
-                          Envie um arquivo no formato PDF com até 10 MB
+                          <span className="red">*Campo Obrigatório: </span>Envie
+                          um arquivo no formato PDF com até 10 MB
                         </label>
                       </div>
                     </div>

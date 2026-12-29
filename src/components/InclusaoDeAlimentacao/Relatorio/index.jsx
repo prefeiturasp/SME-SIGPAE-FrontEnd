@@ -215,6 +215,13 @@ export const Relatorio = ({ ...props }) => {
 
   const tipoPerfil = localStorage.getItem("tipo_perfil");
 
+  const obterEndpoint = () => {
+    if (tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_CEI)
+      return "inclusoes-alimentacao-da-cei";
+    if (tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_NORMAL)
+      return "grupos-inclusao-alimentacao-normal";
+    return "inclusoes-alimentacao-continua";
+  };
   return (
     <div className="report">
       {ModalNaoAprova && showNaoAprovaModal && (
@@ -248,13 +255,7 @@ export const Relatorio = ({ ...props }) => {
           closeModal={() => setShowModalMarcarConferencia(false)}
           onMarcarConferencia={getSolicitacaoAsync}
           uuid={uuid}
-          endpoint={
-            tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_CEI
-              ? "inclusoes-alimentacao-da-cei"
-              : tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_NORMAL
-                ? "grupos-inclusao-alimentacao-normal"
-                : "inclusoes-alimentacao-continua"
-          }
+          endpoint={obterEndpoint()}
         />
       )}
       {ModalCodaeAutoriza && (
@@ -344,16 +345,20 @@ export const Relatorio = ({ ...props }) => {
                               <Botao
                                 texto={textoBotaoAprova}
                                 type={BUTTON_TYPE.BUTTON}
-                                onClick={() =>
-                                  visao === DRE
-                                    ? onSubmit(values)
-                                    : exibirModalAutorizacaoAposQuestionamento(
-                                          inclusaoDeAlimentacao,
-                                          visao,
-                                        )
-                                      ? setShowAutorizarModal(true)
-                                      : setShowModalCodaeAutorizar(true)
-                                }
+                                onClick={() => {
+                                  if (visao === DRE) {
+                                    onSubmit(values);
+                                  } else if (
+                                    exibirModalAutorizacaoAposQuestionamento(
+                                      inclusaoDeAlimentacao,
+                                      visao,
+                                    )
+                                  ) {
+                                    setShowAutorizarModal(true);
+                                  } else {
+                                    setShowModalCodaeAutorizar(true);
+                                  }
+                                }}
                                 disabled={submitting || isSubmitting}
                                 style={BUTTON_STYLE.GREEN}
                                 className="ms-3"
@@ -408,7 +413,7 @@ export const Relatorio = ({ ...props }) => {
                                 {inclusaoDeAlimentacao.terceirizada_conferiu_gestao ? (
                                   <label className="ms-3 conferido">
                                     <i className="fas fa-check me-2" />
-                                    Solicitação Conferida
+                                    {"Solicitação Conferida"}
                                   </label>
                                 ) : (
                                   <BotaoMarcarConferencia

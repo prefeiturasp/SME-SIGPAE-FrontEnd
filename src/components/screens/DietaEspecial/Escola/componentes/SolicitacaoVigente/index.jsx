@@ -65,7 +65,7 @@ export const SolicitacaoVigente = (props) => {
             const corIcone = dietaEstaAtiva ? "green" : "red";
 
             return (
-              <div className="pb-2" key={key}>
+              <div className="pb-2" key={solicitacaoVigente.uuid}>
                 <div
                   className="school-container col-md-12 me-4"
                   style={
@@ -101,8 +101,8 @@ export const SolicitacaoVigente = (props) => {
                         <div className="flex-row report-label-value mb-3">
                           <p className="mb-0">Relação por Diagnóstico:</p>
                           {solicitacaoVigente.alergias_intolerancias.map(
-                            (alergia, index) => (
-                              <div className="value mx-1" key={index}>
+                            (alergia) => (
+                              <div className="value mx-1" key={alergia.id}>
                                 {alergia.descricao}
                               </div>
                             ),

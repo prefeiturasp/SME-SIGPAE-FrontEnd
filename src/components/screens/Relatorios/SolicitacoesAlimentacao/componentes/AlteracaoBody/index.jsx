@@ -12,6 +12,13 @@ export const AlteracaoBody = ({ ...props }) => {
       : "";
   };
 
+  const obterPeriodo = () => {
+    if (solicitacao.data_final)
+      return solicitacao.data_inicial === solicitacao.data_final
+        ? solicitacao.data_inicial
+        : `${solicitacao.data_inicial} - ${solicitacao.data_final}`;
+    return solicitacao.alterar_dia;
+  };
   return [
     <tr className="table-body-items" key={index}>
       <td>
@@ -23,13 +30,7 @@ export const AlteracaoBody = ({ ...props }) => {
         <td>{item.escola_nome}</td>
       )}
       <td>{item.desc_doc}</td>
-      <td className="text-center">
-        {solicitacao.data_final
-          ? solicitacao.data_inicial === solicitacao.data_final
-            ? solicitacao.data_inicial
-            : `${solicitacao.data_inicial} - ${solicitacao.data_final}`
-          : solicitacao.alterar_dia}
-      </td>
+      <td className="text-center">{obterPeriodo()}</td>
       <td className="text-center">
         {item.numero_alunos !== 0 ? item.numero_alunos : "-"}
       </td>
@@ -70,9 +71,9 @@ export const AlteracaoBody = ({ ...props }) => {
                 </p>
               </div>
             </div>
-            {solicitacao.datas_intervalo.map((data_intervalo, key) => {
+            {solicitacao.datas_intervalo.map((data_intervalo) => {
               return (
-                <div key={key} className="row">
+                <div key={data_intervalo.uuid} className="row">
                   <div className="offset-3 col-3">
                     <p>
                       <b className={`${ehDiaCancelado(data_intervalo)}`}>
@@ -102,9 +103,9 @@ export const AlteracaoBody = ({ ...props }) => {
               </div>
             </div>
 
-            {solicitacao.substituicoes.map((substituicao, idx) => {
+            {solicitacao.substituicoes.map((substituicao) => {
               return (
-                <div className="row" key={idx}>
+                <div className="row" key={substituicao.uuid}>
                   <div className="col-3">
                     <p>
                       <b>{substituicao.periodo_escolar.nome}</b>

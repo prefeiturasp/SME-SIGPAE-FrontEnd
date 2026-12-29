@@ -214,7 +214,7 @@ class RelatorioSuspensaoAlimentacao extends Component {
                         )
                         .map((suspensao, key, array) => {
                           return (
-                            <div key={key}>
+                            <div key={suspensao.uuid}>
                               {suspensao.data}
                               {" - "}
                               justificativa: {suspensao.cancelado_justificativa}
@@ -262,7 +262,7 @@ class RelatorioSuspensaoAlimentacao extends Component {
                     {suspensaoAlimentacao.terceirizada_conferiu_gestao ? (
                       <label className="ms-3 conferido">
                         <i className="fas fa-check me-2" />
-                        Solicitação Conferida
+                        {"Solicitação Conferida"}
                       </label>
                     ) : (
                       <BotaoMarcarConferencia

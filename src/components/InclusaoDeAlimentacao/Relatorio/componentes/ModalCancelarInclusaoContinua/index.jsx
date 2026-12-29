@@ -127,10 +127,10 @@ export const ModalCancelarInclusaoContinua = ({ ...props }) => {
                       {solicitacao.motivo.nome !== "ETEC" && (
                         <div className="col-3">
                           <td className="weekly">
-                            {WEEK.map((day, key_) => {
+                            {WEEK.map((day) => {
                               return (
                                 <span
-                                  key={key_}
+                                  key={day.value}
                                   className={
                                     quantidade_periodo.dias_semana
                                       .map(String)

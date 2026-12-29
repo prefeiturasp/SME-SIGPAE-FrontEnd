@@ -41,9 +41,9 @@ export default ({ resultado, changePage }) => {
                 </tr>
               </thead>
               <tbody>
-                {resultado.map((item, idx) => {
+                {resultado.map((item) => {
                   return (
-                    <Fragment key={idx}>
+                    <Fragment key={item.uuid}>
                       <tr className="table-body-items">
                         <td>{item.produto.nome}</td>
                         <td>{item.marca.nome}</td>
@@ -65,7 +65,7 @@ export default ({ resultado, changePage }) => {
                             onClick={() => {
                               let e = document.getElementById(item.uuid);
                               let i = document.getElementById(
-                                `${item.uuid}-angle`
+                                `${item.uuid}-angle`,
                               );
 
                               if (e.classList.contains("d-none")) {

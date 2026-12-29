@@ -18,7 +18,7 @@ import { InputText } from "src/components/Shareable/Input/InputText";
 import { createEmailsTerceirizadasPorModulo } from "src/services/terceirizada.service";
 
 const exibirErroDeCadastro = (erro) => {
-  if (!erro.response || erro.response.status !== BAD_REQUEST) {
+  if (erro.response?.status !== BAD_REQUEST) {
     return;
   }
   const { terceirizada, email: errosDeEmail } = erro.response.data;

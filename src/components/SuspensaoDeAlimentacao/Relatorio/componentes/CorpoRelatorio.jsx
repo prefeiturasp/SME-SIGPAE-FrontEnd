@@ -27,16 +27,13 @@ export const CorpoRelatorio = (props) => {
         <div className="ps-2 my-auto offset-1 col-5">
           <span className="requester">Escola Solicitante</span>
           <br />
-          <span className="dre-name">
-            {suspensaoAlimentacao.escola && suspensaoAlimentacao.escola.nome}
-          </span>
+          <span className="dre-name">{suspensaoAlimentacao.escola?.nome}</span>
         </div>
         <div className="my-auto col-2">
           <span className="requester">Código EOL</span>
           <br />
           <span className="dre-name">
-            {suspensaoAlimentacao.escola &&
-              suspensaoAlimentacao.escola.codigo_eol}
+            {suspensaoAlimentacao.escola?.codigo_eol}
           </span>
         </div>
         <p className={`col-2 title-message pe-3`}>
@@ -48,7 +45,7 @@ export const CorpoRelatorio = (props) => {
             onClick={() =>
               imprimeRelatorioSuspensaoAlimentacao(
                 suspensaoAlimentacao.uuid,
-                suspensaoAlimentacao?.escola?.nome
+                suspensaoAlimentacao?.escola?.nome,
               )
             }
           />
@@ -76,8 +73,7 @@ export const CorpoRelatorio = (props) => {
         <div className="col-3 report-label-value">
           <p>Empresa</p>
           <p className="value-important">
-            {suspensaoAlimentacao.rastro_terceirizada &&
-              suspensaoAlimentacao.rastro_terceirizada.nome_fantasia}
+            {suspensaoAlimentacao.rastro_terceirizada?.nome_fantasia}
           </p>
         </div>
       </div>
@@ -98,7 +94,7 @@ export const CorpoRelatorio = (props) => {
             <th
               className={
                 suspensaoAlimentacao.suspensoes_alimentacao.some(
-                  (s) => s.cancelado
+                  (s) => s.cancelado,
                 )
                   ? "col-3"
                   : "col-6"
@@ -109,7 +105,7 @@ export const CorpoRelatorio = (props) => {
             <th
               className={
                 suspensaoAlimentacao.suspensoes_alimentacao.some(
-                  (s) => s.cancelado
+                  (s) => s.cancelado,
                 )
                   ? "col-3"
                   : "col-6"
@@ -118,58 +114,56 @@ export const CorpoRelatorio = (props) => {
               Dia(s) de suspensão
             </th>
             {suspensaoAlimentacao.suspensoes_alimentacao.some(
-              (suspensao) => suspensao.cancelado
+              (suspensao) => suspensao.cancelado,
             ) && <th className="col-6">Justificativa</th>}
           </tr>
         </thead>
         <tbody>
-          {suspensaoAlimentacao.suspensoes_alimentacao.map(
-            (suspensao, index) => (
-              <tr className="row" key={index}>
-                <td
-                  className={
-                    suspensaoAlimentacao.suspensoes_alimentacao.some(
-                      (s) => s.cancelado
-                    )
-                      ? "col-3"
-                      : "col-6"
-                  }
-                >
-                  {suspensao.motivo.nome.includes("Outro")
-                    ? `${suspensao.motivo.nome} - ${suspensao.outro_motivo}`
-                    : suspensao.motivo.nome}
-                </td>
-                <td
-                  className={`${
-                    suspensaoAlimentacao.suspensoes_alimentacao.some(
-                      (s) => s.cancelado
-                    )
-                      ? "col-3"
-                      : "col-6"
-                  } ${suspensao.cancelado ? "dia-cancelado" : ""}`}
-                >
+          {suspensaoAlimentacao.suspensoes_alimentacao.map((suspensao) => (
+            <tr className="row" key={suspensao.uuid}>
+              <td
+                className={
+                  suspensaoAlimentacao.suspensoes_alimentacao.some(
+                    (s) => s.cancelado,
+                  )
+                    ? "col-3"
+                    : "col-6"
+                }
+              >
+                {suspensao.motivo.nome.includes("Outro")
+                  ? `${suspensao.motivo.nome} - ${suspensao.outro_motivo}`
+                  : suspensao.motivo.nome}
+              </td>
+              <td
+                className={`${
+                  suspensaoAlimentacao.suspensoes_alimentacao.some(
+                    (s) => s.cancelado,
+                  )
+                    ? "col-3"
+                    : "col-6"
+                } ${suspensao.cancelado ? "dia-cancelado" : ""}`}
+              >
+                {suspensao.cancelado ? (
+                  <span className="dark-red">{suspensao.data}</span>
+                ) : (
+                  <span>{suspensao.data}</span>
+                )}
+              </td>
+              {suspensaoAlimentacao.suspensoes_alimentacao.some(
+                (s) => s.cancelado,
+              ) && (
+                <td className="col-6">
                   {suspensao.cancelado ? (
-                    <span className="dark-red">{suspensao.data}</span>
+                    <span className="dark-red">
+                      {suspensao.cancelado_justificativa}
+                    </span>
                   ) : (
-                    <span>{suspensao.data}</span>
+                    ""
                   )}
                 </td>
-                {suspensaoAlimentacao.suspensoes_alimentacao.some(
-                  (s) => s.cancelado
-                ) && (
-                  <td className="col-6">
-                    {suspensao.cancelado ? (
-                      <span className="dark-red">
-                        {suspensao.cancelado_justificativa}
-                      </span>
-                    ) : (
-                      ""
-                    )}
-                  </td>
-                )}
-              </tr>
-            )
-          )}
+              )}
+            </tr>
+          ))}
         </tbody>
       </table>
       <table className="table-report mt-3">
@@ -179,23 +173,20 @@ export const CorpoRelatorio = (props) => {
           <th>Nº de Alunos</th>
         </tr>
         {suspensaoAlimentacao.quantidades_por_periodo.map(
-          (quantidade_por_periodo, key) => {
+          (quantidade_por_periodo) => {
             return (
-              <tr key={key}>
-                <td>
-                  {quantidade_por_periodo.periodo_escolar &&
-                    quantidade_por_periodo.periodo_escolar.nome}
-                </td>
+              <tr key={quantidade_por_periodo.uuid}>
+                <td>{quantidade_por_periodo.periodo_escolar?.nome}</td>
                 <td>
                   {stringSeparadaPorVirgulas(
                     quantidade_por_periodo.tipos_alimentacao,
-                    "nome"
+                    "nome",
                   )}
                 </td>
                 <td>{quantidade_por_periodo.numero_alunos}</td>
               </tr>
             );
-          }
+          },
         )}
       </table>
       <div className="row">

@@ -105,7 +105,7 @@ export const LotesFormSet = (props) => {
               <div className="row pt-3">
                 <div className="col-12">
                   <label className="label fw-normal pb-3">
-                    Lotes de atendimento
+                    {"Lotes de atendimento"}
                     <span
                       role="button"
                       tabIndex={0}

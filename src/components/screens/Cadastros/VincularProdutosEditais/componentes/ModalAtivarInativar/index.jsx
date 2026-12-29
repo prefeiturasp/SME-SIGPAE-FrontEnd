@@ -21,7 +21,7 @@ export default ({ closeModal, showModal, item, changePage }) => {
     await ativarInativarProduto(item.uuid)
       .then(() => {
         toastSuccess(
-          `Produto ${item.ativo ? "inativado" : "ativado"} com sucesso`
+          `Produto ${item.ativo ? "inativado" : "ativado"} com sucesso`,
         );
       })
       .catch((error) => {
@@ -36,7 +36,7 @@ export default ({ closeModal, showModal, item, changePage }) => {
     <Modal dialogClassName="modal-50w" show={showModal} onHide={closeModal}>
       <Modal.Header closeButton>
         <Modal.Title>
-          {item && item.ativo
+          {item?.ativo
             ? "Inativar produto vinculado ao edital"
             : "Ativar produto vinculado ao edital"}
         </Modal.Title>
@@ -50,7 +50,7 @@ export default ({ closeModal, showModal, item, changePage }) => {
                 <div className="row">
                   <div className="col-12">
                     <p>
-                      {item && item.ativo
+                      {item?.ativo
                         ? "Deseja inativar este produto vinculado ao edital?"
                         : "Deseja ativar este produto vinculado ao edital?"}
                     </p>

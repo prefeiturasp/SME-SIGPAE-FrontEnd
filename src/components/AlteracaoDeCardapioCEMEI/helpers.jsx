@@ -130,8 +130,7 @@ export const totalSolicitacao = (values, periodoCEI) => {
   values.substituicoes.forEach((substituicao) => {
     if (
       periodoCEI.periodo_escolar.uuid === substituicao.periodo_uuid &&
-      substituicao.cei &&
-      substituicao.cei.faixas_etarias
+      substituicao.cei?.faixas_etarias
     ) {
       substituicao.cei.faixas_etarias.forEach((faixa) => {
         total += faixa.quantidade_alunos
@@ -148,7 +147,7 @@ export const formatarPayload = (values, meusDados, vinculos) => {
   let substituicoes_cemei_emei_periodo_escolar = [];
 
   values.substituicoes.forEach((substituicao) => {
-    if (substituicao && substituicao.checked) {
+    if (substituicao?.checked) {
       if (substituicao.cei) {
         substituicoes_cemei_cei_periodo_escolar.push({
           periodo_escolar: substituicao.periodo_uuid,

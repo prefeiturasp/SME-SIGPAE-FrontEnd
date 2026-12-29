@@ -78,9 +78,9 @@ export const Container = () => {
         await getVinculosTipoAlimentacaoPorEscola(escola_uuid);
       if (vinculos.status === HTTP_STATUS.OK) {
         periodos_.forEach((periodo) => {
-          return (periodo.tipos_alimentacao = vinculos.data.results.find(
+          periodo.tipos_alimentacao = vinculos.data.results.find(
             (v) => v.periodo_escolar.nome === periodo.nome,
-          ).tipos_alimentacao);
+          ).tipos_alimentacao;
         });
         setPeriodos(
           abstraiPeriodosComAlunosMatriculados(

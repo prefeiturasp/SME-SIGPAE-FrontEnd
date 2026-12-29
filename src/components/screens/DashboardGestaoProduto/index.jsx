@@ -41,17 +41,17 @@ export const DashboardGestaoProduto = () => {
   const [aguardandoAnaliseReclamacoes, setAguardandoAnaliseReclamacoes] =
     useState();
   const [pendenteHomologacao, setPendenteHomologacao] = useState(
-    exibeCardPendenteHomologacao() ? undefined : []
+    exibeCardPendenteHomologacao() ? undefined : [],
   );
   const [correcaoDeProdutos, setCorrecaoDeProdutos] = useState(
-    exibeCardCorrecaoDeProduto() ? undefined : []
+    exibeCardCorrecaoDeProduto() ? undefined : [],
   );
   const [
     aguardandoAmostraAnaliseSensorial,
     setAguardandoAmostraAnaliseSensorial,
   ] = useState(exibeCardAguardandoAmostraAnaliseSensorial() ? undefined : []);
   const [questionamentoDaCODAE, setQuestionamentoDaCODAE] = useState(
-    exibeCardQuestionamentoDaCODAE() ? undefined : []
+    exibeCardQuestionamentoDaCODAE() ? undefined : [],
   );
 
   const [cards] = useState(listarCardsPermitidos());
@@ -67,7 +67,7 @@ export const DashboardGestaoProduto = () => {
       setEditais(
         response.data.results.map((edital) => {
           return { label: edital, value: edital };
-        })
+        }),
       );
     } else {
       setErro("Erro ao carregar Editais. Tente novamente mais tarde.");
@@ -80,7 +80,7 @@ export const DashboardGestaoProduto = () => {
       setPendenteHomologacao(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos pendente homologação. Tente novamente mais tarde."
+        "Erro ao carregar produtos pendente homologação. Tente novamente mais tarde.",
       );
     }
   };
@@ -91,7 +91,7 @@ export const DashboardGestaoProduto = () => {
       setSuspensos(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos suspensos. Tente novamente mais tarde."
+        "Erro ao carregar produtos suspensos. Tente novamente mais tarde.",
       );
     }
   };
@@ -102,7 +102,7 @@ export const DashboardGestaoProduto = () => {
       setHomologados(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos homologados. Tente novamente mais tarde."
+        "Erro ao carregar produtos homologados. Tente novamente mais tarde.",
       );
     }
   };
@@ -113,7 +113,7 @@ export const DashboardGestaoProduto = () => {
       setNaoHomologados(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos não homologados. Tente novamente mais tarde."
+        "Erro ao carregar produtos não homologados. Tente novamente mais tarde.",
       );
     }
   };
@@ -124,7 +124,7 @@ export const DashboardGestaoProduto = () => {
       setAguardandoAnaliseReclamacoes(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos aguardando análise reclamação. Tente novamente mais tarde."
+        "Erro ao carregar produtos aguardando análise reclamação. Tente novamente mais tarde.",
       );
     }
   };
@@ -135,7 +135,7 @@ export const DashboardGestaoProduto = () => {
       setCorrecaoDeProdutos(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos em correção de produto. Tente novamente mais tarde."
+        "Erro ao carregar produtos em correção de produto. Tente novamente mais tarde.",
       );
     }
   };
@@ -146,7 +146,7 @@ export const DashboardGestaoProduto = () => {
       setAguardandoAmostraAnaliseSensorial(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos em aguardando amostra analise sensorial. Tente novamente mais tarde."
+        "Erro ao carregar produtos em aguardando amostra analise sensorial. Tente novamente mais tarde.",
       );
     }
   };
@@ -157,7 +157,7 @@ export const DashboardGestaoProduto = () => {
       setQuestionamentoDaCODAE(response.data.results);
     } else {
       setErro(
-        "Erro ao carregar produtos em questionamento da CODAE. Tente novamente mais tarde."
+        "Erro ao carregar produtos em questionamento da CODAE. Tente novamente mais tarde.",
       );
     }
   };
@@ -318,9 +318,9 @@ export const DashboardGestaoProduto = () => {
                         </div>
                       </div>
                       <div className="row">
-                        {cards.map((card, index) => {
+                        {cards.map((card) => {
                           return (
-                            <div key={index} className="col-6 mt-3">
+                            <div key={card.id} className="col-6 mt-3">
                               <CardPainel
                                 dataTestId={card.titulo}
                                 cardTitle={card.titulo}
@@ -328,7 +328,7 @@ export const DashboardGestaoProduto = () => {
                                 produtos={formataCards(
                                   getProdutosPorCard[card.titulo],
                                   apontaParaFormularioDeAlteracao(card.titulo),
-                                  card.titulo
+                                  card.titulo,
                                 )}
                                 icon={card.icon}
                                 href={`/${GESTAO_PRODUTO}/${card.rota}`}

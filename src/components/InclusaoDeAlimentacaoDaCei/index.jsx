@@ -474,7 +474,7 @@ export const InclusaoDeAlimentacaoDaCei = ({ ...props }) => {
     fetch();
   }, [meusDados, periodos]);
 
-  return valoresIniciais && valoresIniciais.periodos_e_faixas ? (
+  return valoresIniciais?.periodos_e_faixas ? (
     <div>
       <Spin tip="Carregando..." spinning={loading}>
         <Form
@@ -527,7 +527,7 @@ export const InclusaoDeAlimentacaoDaCei = ({ ...props }) => {
                   <FieldArray name="dias_motivos_da_inclusao_cei">
                     {({ fields }) =>
                       fields.map((name, index) => (
-                        <div key={index}>
+                        <div key={name}>
                           <div className="row">
                             <div className="col-6">
                               <Field

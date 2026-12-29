@@ -196,6 +196,23 @@ export default class ModalHistoricoProtocoloPadrao extends Component {
   render() {
     const { visible, onOk, onCancel, history } = this.props;
     const { histSelecionado } = this.state;
+    const renderizarDocumento = () => {
+      if (histSelecionado.user.username.length === 11)
+        return (
+          <div className="w-100">{`CPF: ${formatarCPFouCNPJ(
+            histSelecionado.user.username,
+          )}`}</div>
+        );
+      if (histSelecionado.user.username.length === 14)
+        return (
+          <div className="w-100">{`CNPJ: ${formatarCPFouCNPJ(
+            histSelecionado.user.username,
+          )}`}</div>
+        );
+      return (
+        <div className="w-100">{`RF: ${histSelecionado.user.username}`}</div>
+      );
+    };
     return (
       <Modal
         title="Histórico"
@@ -315,17 +332,7 @@ export default class ModalHistoricoProtocoloPadrao extends Component {
                             <div className="w-100">
                               {histSelecionado.user.nome}
                             </div>
-                            {histSelecionado.user.username.length === 11 ? (
-                              <div className="w-100">{`CPF: ${formatarCPFouCNPJ(
-                                histSelecionado.user.username,
-                              )}`}</div>
-                            ) : histSelecionado.user.username.length === 14 ? (
-                              <div className="w-100">{`CNPJ: ${formatarCPFouCNPJ(
-                                histSelecionado.user.username,
-                              )}`}</div>
-                            ) : (
-                              <div className="w-100">{`RF: ${histSelecionado.user.username}`}</div>
-                            )}
+                            {renderizarDocumento()}
                           </>
                         ) : (
                           histSelecionado.user.email

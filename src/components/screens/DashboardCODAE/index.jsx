@@ -285,9 +285,9 @@ export const DashboardCODAE = (props) => {
                 </div>
                 <div className="pt-3" />
                 <div className="row pt-3">
-                  {cards.map((card, key) => {
+                  {cards.map((card) => {
                     return resumo[card.titulo] ? (
-                      <div key={key} className="col-6 pb-3">
+                      <div key={card.titulo} className="col-6 pb-3">
                         <Link
                           to={linkTo(card.link)}
                           state={{
@@ -308,7 +308,7 @@ export const DashboardCODAE = (props) => {
                         </Link>
                       </div>
                     ) : (
-                      <div key={key} className="col-6 pb-3">
+                      <div key={card.titulo} className="col-6 pb-3">
                         <Link
                           to={linkTo(card.link)}
                           state={{

@@ -32,7 +32,7 @@ import "./style.scss";
 const INITIAL_VALUES_VAZIO = {};
 
 const obterEspecificacoesPayload = (values) => {
-  if (values && values.especificacoes) {
+  if (values?.especificacoes) {
     if (Object.keys(values.especificacoes[0]).length === 0) {
       return [];
     }
@@ -51,7 +51,7 @@ const removerCamposOpcionaisVazios = (payload, values) => {
   if (!payload["tem_aditivos_alergenicos"]) {
     delete payload["aditivos"];
   }
-  if (values && values.tem_gluten) {
+  if (values?.tem_gluten) {
     payload["tem_gluten"] = values.tem_gluten === "1";
   } else {
     delete payload["tem_gluten"];
@@ -515,6 +515,34 @@ class CadastroProduto extends Component {
       blockProximoStep3,
     } = this.state;
     const { handleSubmit } = this.props;
+    const renderizarBotaoProximo = () => {
+      if (currentStep === 1)
+        return payload.informacoes_nutricionais.length === 0 ||
+          blockProximoStep3 ? (
+          <Botao
+            texto={"Próximo"}
+            type={BUTTON_TYPE.BUTTON}
+            style={BUTTON_STYLE.GREEN_OUTLINE}
+            onClick={() => this.validarFormulario()}
+            disabled
+          />
+        ) : (
+          <Botao
+            texto={"Próximo"}
+            type={BUTTON_TYPE.BUTTON}
+            style={BUTTON_STYLE.GREEN_OUTLINE}
+            onClick={() => this.validarFormulario()}
+          />
+        );
+      return (
+        <Botao
+          texto={"Próximo"}
+          type={BUTTON_TYPE.BUTTON}
+          style={BUTTON_STYLE.GREEN_OUTLINE}
+          onClick={() => this.validarFormulario()}
+        />
+      );
+    };
     return (
       <Fragment>
         {rascunhos.length > 0 && renderBuscaProduto && (
@@ -609,33 +637,7 @@ class CadastroProduto extends Component {
                         blockProximoStep3
                       }
                     />
-                    {currentStep !== 2 &&
-                      (currentStep === 1 ? (
-                        payload.informacoes_nutricionais.length === 0 ||
-                        blockProximoStep3 ? (
-                          <Botao
-                            texto={"Próximo"}
-                            type={BUTTON_TYPE.BUTTON}
-                            style={BUTTON_STYLE.GREEN_OUTLINE}
-                            onClick={() => this.validarFormulario()}
-                            disabled
-                          />
-                        ) : (
-                          <Botao
-                            texto={"Próximo"}
-                            type={BUTTON_TYPE.BUTTON}
-                            style={BUTTON_STYLE.GREEN_OUTLINE}
-                            onClick={() => this.validarFormulario()}
-                          />
-                        )
-                      ) : (
-                        <Botao
-                          texto={"Próximo"}
-                          type={BUTTON_TYPE.BUTTON}
-                          style={BUTTON_STYLE.GREEN_OUTLINE}
-                          onClick={() => this.validarFormulario()}
-                        />
-                      ))}
+                    {currentStep !== 2 && renderizarBotaoProximo()}
 
                     {currentStep === 2 && (
                       <Botao

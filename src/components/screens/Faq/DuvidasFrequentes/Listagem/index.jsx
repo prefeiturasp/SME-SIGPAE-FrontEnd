@@ -137,6 +137,47 @@ const ListagemDuvidasFrequentes = () => {
 
   const possuiFiltros = Object.values(filtros).some(Boolean);
 
+  const renderizarConteudo = () => {
+    if (carregando)
+      return (
+        <div className="carregamento-listagem-duvidas">
+          <SigpaeLogoLoader />
+        </div>
+      );
+    if (duvidas.length > 0)
+      return (
+        <>
+          <TabelaDuvidasFrequentes
+            duvidas={duvidas}
+            aoEditar={editarDuvida}
+            aoExcluir={abrirModalExclusao}
+          />
+
+          {totalDuvidas > ITENS_POR_PAGINA && (
+            <Paginacao
+              current={paginaAtual}
+              pageSize={ITENS_POR_PAGINA}
+              total={totalDuvidas}
+              onChange={setPaginaAtual}
+            />
+          )}
+        </>
+      );
+    return (
+      <>
+        <p className="sem-duvidas-cadastradas">
+          {possuiFiltros
+            ? "Nenhum resultado encontrado para o filtro selecionado."
+            : 'Ainda não há dúvidas frequentes cadastradas. Utilize o botão "Cadastrar Dúvidas Frequentes" para realizar o primeiro cadastro.'}
+        </p>
+        <TabelaDuvidasFrequentes
+          duvidas={duvidas}
+          aoEditar={editarDuvida}
+          aoExcluir={abrirModalExclusao}
+        />
+      </>
+    );
+  };
   return (
     <>
       <div className="pagina-listagem-duvidas-frequentes">
@@ -150,41 +191,7 @@ const ListagemDuvidasFrequentes = () => {
           Dúvidas Frequentes Cadastradas
         </h2>
 
-        {carregando ? (
-          <div className="carregamento-listagem-duvidas">
-            <SigpaeLogoLoader />
-          </div>
-        ) : duvidas.length > 0 ? (
-          <>
-            <TabelaDuvidasFrequentes
-              duvidas={duvidas}
-              aoEditar={editarDuvida}
-              aoExcluir={abrirModalExclusao}
-            />
-
-            {totalDuvidas > ITENS_POR_PAGINA && (
-              <Paginacao
-                current={paginaAtual}
-                pageSize={ITENS_POR_PAGINA}
-                total={totalDuvidas}
-                onChange={setPaginaAtual}
-              />
-            )}
-          </>
-        ) : (
-          <>
-            <p className="sem-duvidas-cadastradas">
-              {possuiFiltros
-                ? "Nenhum resultado encontrado para o filtro selecionado."
-                : 'Ainda não há dúvidas frequentes cadastradas. Utilize o botão "Cadastrar Dúvidas Frequentes" para realizar o primeiro cadastro.'}
-            </p>
-            <TabelaDuvidasFrequentes
-              duvidas={duvidas}
-              aoEditar={editarDuvida}
-              aoExcluir={abrirModalExclusao}
-            />
-          </>
-        )}
+        {renderizarConteudo()}
       </div>
       <ModalGenerico
         show={exibirModalExclusao}

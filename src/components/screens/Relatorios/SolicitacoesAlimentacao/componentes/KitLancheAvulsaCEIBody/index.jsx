@@ -121,9 +121,9 @@ export const KitLancheAvulsaCEIBody = ({ ...props }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {solicitacao.faixas_etarias.map((faixa, idxFaixa) => {
+                    {solicitacao.faixas_etarias.map((faixa) => {
                       return (
-                        <tr className="table-body-items" key={idxFaixa}>
+                        <tr className="table-body-items" key={faixa.uuid}>
                           <td>{faixa.faixa_etaria.__str__}</td>
                           <td className="text-center">
                             {faixa.matriculados_quando_criado}

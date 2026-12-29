@@ -311,7 +311,7 @@ const CadastrarAjusteSaldo: React.FC<{
       const payload = formataPayloadEdicao(values);
       const response = await atualizaAjusteSaldo(payload);
 
-      if (response && response.status === 200) {
+      if (response?.status === 200) {
         toastSuccess("Ajuste de saldo atualizado com sucesso!");
         navigate(`/${RECEBIMENTO}/${AJUSTE_SALDO_LAUDO}`);
       }
@@ -319,7 +319,7 @@ const CadastrarAjusteSaldo: React.FC<{
       const payload = formataPayload(values);
       const response = await cadastraAjusteSaldo(payload);
 
-      if (response && response.status === 201) {
+      if (response?.status === 201) {
         toastSuccess("Ajuste de saldo cadastrado com sucesso!");
         navigate(`/${RECEBIMENTO}/${AJUSTE_SALDO_LAUDO}`);
       }

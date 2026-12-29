@@ -234,8 +234,8 @@ export default () => {
                       <div className="row mb-custom">
                         <span className="black">
                           Preencher <strong>exatamente</strong> com os dados
-                          relacionados a <strong>Entrega na UE. </strong>
-                          Se o alimento foi entregue em data e hora posterior ao
+                          relacionados a <strong>Entrega na UE. </strong>Se o
+                          alimento foi entregue em data e hora posterior ao
                           previsto na Guia de Remessa, serão abertas ocorrências
                           a serem detalhadas pelo usuário.
                         </span>

@@ -93,7 +93,7 @@ export const InclusaoCEIBody = ({ ...props }) => {
             {solicitacao.dias_motivos_da_inclusao_cei.map(
               (dia_motivo_inclusao, idx) => {
                 return (
-                  <div className="row mt-3" key={idx}>
+                  <div className="row mt-3" key={dia_motivo_inclusao.uuid}>
                     {idx === 0 ? (
                       <div className="col-3">
                         <p>
@@ -131,8 +131,8 @@ export const InclusaoCEIBody = ({ ...props }) => {
               },
             )}
             {vinculosAlimentacao &&
-              periodosExternos.map((periodoExt, index) => {
-                return nomes_periodos.map((periodo, idx) => {
+              periodosExternos.map((periodoExt) => {
+                return nomes_periodos.map((periodo) => {
                   let faixas_etarias = [];
                   if (solicitacao.periodo_escolar) {
                     faixas_etarias =
@@ -159,11 +159,11 @@ export const InclusaoCEIBody = ({ ...props }) => {
                     return acc + (v.matriculados_quando_criado || 0);
                   }, 0);
                   return (
-                    <Fragment key={idx}>
+                    <Fragment key={periodo}>
                       {(periodoExt !== "INTEGRAL" && periodoExt === periodo) ||
                       (periodoExt === "INTEGRAL" &&
                         periodo === nomes_periodos[0]) ? (
-                        <div key={index} className="row">
+                        <div key={periodoExt} className="row">
                           <div className="col-12">
                             <label className="label-periodo-cei-cemei">
                               {periodoExt}
@@ -210,11 +210,11 @@ export const InclusaoCEIBody = ({ ...props }) => {
                                     </tr>
                                   </thead>
                                   <tbody>
-                                    {faixas_etarias.map((faixa, idxFaixa) => {
+                                    {faixas_etarias.map((faixa) => {
                                       return (
                                         <tr
                                           className="table-body-items"
-                                          key={idxFaixa}
+                                          key={faixa.uuid}
                                         >
                                           <td>{faixa.faixa_etaria.__str__}</td>
                                           <td className="text-center">

@@ -56,7 +56,7 @@ export default ({ ...props }) => {
     visao === TERCEIRIZADA &&
     solicitacaoSuspensao &&
     [statusEnum.INFORMADO, statusEnum.ESCOLA_CANCELOU].includes(
-      solicitacaoSuspensao.status
+      solicitacaoSuspensao.status,
     );
 
   return (
@@ -103,7 +103,7 @@ export default ({ ...props }) => {
               {solicitacaoSuspensao.terceirizada_conferiu_gestao ? (
                 <label className="ms-3 conferido">
                   <i className="fas fa-check me-2" />
-                  Solicitação Conferida
+                  {"Solicitação Conferida"}
                 </label>
               ) : (
                 <Botao

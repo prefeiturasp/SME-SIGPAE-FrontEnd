@@ -34,8 +34,7 @@ const ModalCancelarSolicitacao = ({
 
   const desabilitarBotaoSim = (values, visao, solicitacao) => {
     if (
-      solicitacao &&
-      solicitacao.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA &&
+      solicitacao?.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA &&
       visao === DRE
     ) {
       return (
@@ -102,14 +101,13 @@ const ModalCancelarSolicitacao = ({
                   </div>
                 </div>
                 <div className="form-group col-12">
-                  {solicitacao &&
-                  solicitacao.tipo ===
+                  {solicitacao?.tipo ===
                     TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA &&
                   visao === DRE ? (
                     <div className="col-6 ps-0 mb-2">
                       <div className="mb-2">
-                        <span className="label--red">* </span>
-                        Selecione a(s) unidade(s) para solicitar o cancelamento:
+                        <span className="label--red">* </span>Selecione a(s)
+                        unidade(s) para solicitar o cancelamento:
                       </div>
                       <Field
                         component={StatefulMultiSelect}

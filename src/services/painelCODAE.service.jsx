@@ -334,12 +334,12 @@ export const getResumoPendenciasCODAEporDRE = async (filtro) => {
       resumoPorDRE[corrente.dre_nome][prioridadeEfetiva] = resumoPorDRE[
         corrente.dre_nome
       ][prioridadeEfetiva]
-        ? (resumoPorDRE[corrente.dre_nome][prioridadeEfetiva] += 1)
+        ? resumoPorDRE[corrente.dre_nome][prioridadeEfetiva] + 1
         : 1;
       resumoPorDRE[corrente.dre_nome]["TOTAL"] = resumoPorDRE[
         corrente.dre_nome
       ]["TOTAL"]
-        ? (resumoPorDRE[corrente.dre_nome]["TOTAL"] += 1)
+        ? resumoPorDRE[corrente.dre_nome]["TOTAL"] + 1
         : 1;
     }
     return resumoPorDRE;
@@ -370,12 +370,12 @@ export const getResumoPendenciasCODAEporLote = async (filtro) => {
       resumoPorLote[corrente.lote][prioridadeEfetiva] = resumoPorLote[
         corrente.lote
       ][prioridadeEfetiva]
-        ? (resumoPorLote[corrente.lote][prioridadeEfetiva] += 1)
+        ? resumoPorLote[corrente.lote][prioridadeEfetiva] + 1
         : 1;
       resumoPorLote[corrente.lote]["TOTAL"] = resumoPorLote[corrente.lote][
         "TOTAL"
       ]
-        ? (resumoPorLote[corrente.lote]["TOTAL"] += 1)
+        ? resumoPorLote[corrente.lote]["TOTAL"] + 1
         : 1;
     }
     return resumoPorLote;

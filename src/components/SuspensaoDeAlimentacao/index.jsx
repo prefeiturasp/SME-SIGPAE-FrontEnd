@@ -438,8 +438,7 @@ class FoodSuspensionEditor extends Component {
     fields.forEach(
       function (field) {
         if (
-          prevProps[field] &&
-          prevProps[field].check &&
+          prevProps[field]?.check &&
           this.props[field] &&
           !this.props[field].check
         ) {
@@ -889,6 +888,13 @@ class FoodSuspensionEditor extends Component {
                 {periodos.map((period, key) => {
                   const secaoPeriodo = `suspensoes_${period.nome}`;
                   const validadorComposto = comporValidadores(period.validador);
+                  const obterValidador = () => {
+                    if (!usuarioEhEscolaSemAlunosRegulares())
+                      return validadorComposto;
+                    if (checkMap[period.nome])
+                      return composeValidators(naoPodeSerZero, required);
+                    return undefined;
+                  };
                   return (
                     <React.Fragment key={key}>
                       <div className="row">
@@ -954,8 +960,7 @@ class FoodSuspensionEditor extends Component {
                                     overrideStrings={{
                                       selectSomeItems: "Selecione",
                                       allItemsAreSelected:
-                                        period.alunos &&
-                                        period.alunos.length === 1
+                                        period.alunos?.length === 1
                                           ? `${period.alunos[0].value}`
                                           : "Todos os Alunos selecionados",
                                       selectAll: "Todos",
@@ -1013,13 +1018,7 @@ class FoodSuspensionEditor extends Component {
                             min="0"
                             className="form-control"
                             required={checkMap[period.nome]}
-                            validate={
-                              !usuarioEhEscolaSemAlunosRegulares()
-                                ? validadorComposto
-                                : checkMap[period.nome]
-                                  ? composeValidators(naoPodeSerZero, required)
-                                  : undefined
-                            }
+                            validate={obterValidador()}
                           />
                         </div>
                       </div>

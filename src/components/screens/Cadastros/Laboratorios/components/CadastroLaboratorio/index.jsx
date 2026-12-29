@@ -68,7 +68,7 @@ export default ({ naoEditavel = false }) => {
         laboratorioValues["nome_laboratorio"] = lengthOrUnderfined(lab.nome);
         laboratorioValues["data_cadastro"] = lab.criado_em.slice(0, 10);
         laboratorioValues["cnpj"] = formatarCPFouCNPJ(
-          lengthOrUnderfined(lab.cnpj)
+          lengthOrUnderfined(lab.cnpj),
         );
         laboratorioValues["cep"] = formatarCEP(lengthOrUnderfined(lab.cep));
         laboratorioValues["logradouro"] = lengthOrUnderfined(lab.logradouro);
@@ -89,14 +89,14 @@ export default ({ naoEditavel = false }) => {
         responseLaboratorio.data.contatos.forEach((contato, i) => {
           contatosValues[`nome_${i}`] = lengthOrUnderfined(contato.nome);
           contatosValues[`telefone_${i}`] = formatarTelefone(
-            lengthOrUnderfined(contato.telefone)
+            lengthOrUnderfined(contato.telefone),
           );
           contatosValues[`email_${i}`] = lengthOrUnderfined(contato.email);
         });
         setContatosValues(contatosValues);
         setLaboratorio(laboratorioValues);
       }
-    } catch (e) {
+    } catch {
       toastError("Ocorreu um erro ao carregar dados do laboratório");
     }
     setCarregando(false);
@@ -312,7 +312,7 @@ export default ({ naoEditavel = false }) => {
                 setShowModalCancelar(false);
                 edicao
                   ? navigate(
-                      "/configuracoes/cadastros/laboratorios-cadastrados"
+                      "/configuracoes/cadastros/laboratorios-cadastrados",
                     )
                   : navigate("/");
               }}
@@ -400,7 +400,7 @@ export default ({ naoEditavel = false }) => {
                         required,
                         validaNomeLab,
                         alphaNumericAndSingleSpaceBetweenCharacters,
-                        noSpaceStartOrEnd
+                        noSpaceStartOrEnd,
                       )}
                       toUppercaseActive
                       required

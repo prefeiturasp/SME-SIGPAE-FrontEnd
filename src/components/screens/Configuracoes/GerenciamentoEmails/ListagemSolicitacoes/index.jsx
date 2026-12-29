@@ -40,11 +40,13 @@ export default ({
               ? "minus-square"
               : "plus-square";
           const alternarExpansao = () => {
-            ativos && ativos.includes(terceirizada.uuid)
-              ? setAtivos(ativos.filter((el) => el !== terceirizada.uuid))
-              : setAtivos(
-                  ativos ? [...ativos, terceirizada.uuid] : [terceirizada.uuid],
-                );
+            if (ativos && ativos.includes(terceirizada.uuid)) {
+              setAtivos(ativos.filter((el) => el !== terceirizada.uuid));
+            } else {
+              setAtivos(
+                ativos ? [...ativos, terceirizada.uuid] : [terceirizada.uuid],
+              );
+            }
           };
           return (
             <React.Fragment key={terceirizada.uuid}>

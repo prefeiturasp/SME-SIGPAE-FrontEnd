@@ -22,14 +22,14 @@ export const ModalLancheEmergencial = ({
         <Modal.Title>Lanche Emergencial</Modal.Title>
       </Modal.Header>
       <Modal.Body>
-        <label className="fw-bold">
+        <span className="aviso-lanche-emergencial fw-bold">
           O lanche emergencial somente é previsto para os alunos da EMEI da
           CEMEI.
-        </label>
+        </span>
         <br />
-        <label className="fw-bold">
+        <span className="aviso-lanche-emergencial fw-bold">
           Para realizar a solicitação selecione a opção de alunos EMEI.
-        </label>
+        </span>
       </Modal.Body>
       <Modal.Footer>
         <Botao

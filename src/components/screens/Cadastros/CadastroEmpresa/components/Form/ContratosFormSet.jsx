@@ -74,7 +74,7 @@ export const ContratosFormSet = ({
   const encerraContrato = async () => {
     let uuid = contratoARemover.uuid;
     let response = await encerraContratoTerceirizada(uuid);
-    if (response && response.status === 200) {
+    if (response?.status === 200) {
       let contratosNew = [...contratos];
       let index = contratosNew.findIndex((c) => c.uuid === uuid);
       contratosNew[index].data_hora_encerramento =

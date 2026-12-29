@@ -70,7 +70,7 @@ export const AlteracaoCEIBody = ({ ...props }) => {
               </div>
             </div>
 
-            {solicitacao.substituicoes.map((substituicao, idx) => {
+            {solicitacao.substituicoes.map((substituicao) => {
               const total = substituicao.faixas_etarias.reduce(function (
                 acc,
                 v,
@@ -84,7 +84,7 @@ export const AlteracaoCEIBody = ({ ...props }) => {
                 0,
               );
               return (
-                <Fragment key={idx}>
+                <Fragment key={substituicao.uuid}>
                   <div className="row mt-3">
                     <div className="col-12">
                       <label className="label-periodo-cei-cemei">
@@ -125,24 +125,22 @@ export const AlteracaoCEIBody = ({ ...props }) => {
                             </tr>
                           </thead>
                           <tbody>
-                            {substituicao.faixas_etarias.map(
-                              (faixa, idxFaixa) => {
-                                return (
-                                  <tr
-                                    className="table-body-items"
-                                    key={idxFaixa}
-                                  >
-                                    <td>{faixa.faixa_etaria.__str__}</td>
-                                    <td className="text-center">
-                                      {faixa.matriculados_quando_criado}
-                                    </td>
-                                    <td className="text-center">
-                                      {faixa.quantidade}
-                                    </td>
-                                  </tr>
-                                );
-                              },
-                            )}
+                            {substituicao.faixas_etarias.map((faixa) => {
+                              return (
+                                <tr
+                                  className="table-body-items"
+                                  key={faixa.uuid}
+                                >
+                                  <td>{faixa.faixa_etaria.__str__}</td>
+                                  <td className="text-center">
+                                    {faixa.matriculados_quando_criado}
+                                  </td>
+                                  <td className="text-center">
+                                    {faixa.quantidade}
+                                  </td>
+                                </tr>
+                              );
+                            })}
                             <tr className="table-head-items">
                               <td>Total</td>
                               <td className="text-center">

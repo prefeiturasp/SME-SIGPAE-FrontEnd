@@ -112,10 +112,7 @@ const Relatorio = ({ visao }) => {
   const getSolicitacoesVigentes = async (codigo_eol) => {
     const responseDietasVigentes =
       await getDietasEspeciaisVigentesDeUmAluno(codigo_eol);
-    if (
-      responseDietasVigentes &&
-      responseDietasVigentes.status === HTTP_STATUS.OK
-    ) {
+    if (responseDietasVigentes?.status === HTTP_STATUS.OK) {
       setSolicitacaoVigenteAtiva(responseDietasVigentes.data.results);
     } else {
       toastError("Houve um erro ao carregar Solicitação");
@@ -523,7 +520,7 @@ const Relatorio = ({ visao }) => {
                 {dietaEspecial.conferido ? (
                   <label className="ms-3 conferido">
                     <i className="fas fa-check me-2" />
-                    Solicitação Conferida
+                    {"Solicitação Conferida"}
                   </label>
                 ) : (
                   <BotaoMarcarConferencia uuid={dietaEspecial.uuid} />

@@ -108,16 +108,12 @@ export const CorpoRelatorio = ({
         <div className="ps-2 my-auto offset-1 col-5">
           <span className="requester">Escola Solicitante</span>
           <br />
-          <span className="dre-name">
-            {solicitacao.escola && solicitacao.escola.nome}
-          </span>
+          <span className="dre-name">{solicitacao.escola?.nome}</span>
         </div>
         <div className="my-auto col-4">
           <span className="requester">Código EOL</span>
           <br />
-          <span className="dre-name">
-            {solicitacao.escola && solicitacao.escola.codigo_eol}
-          </span>
+          <span className="dre-name">{solicitacao.escola?.codigo_eol}</span>
         </div>
       </div>
       <div className="row">
@@ -129,25 +125,18 @@ export const CorpoRelatorio = ({
         </div>
         <div className="col-3 report-label-value">
           <p>Lote</p>
-          <p className="value-important">
-            {solicitacao.escola &&
-              solicitacao.escola.lote &&
-              solicitacao.escola.lote.nome}
-          </p>
+          <p className="value-important">{solicitacao.escola?.lote?.nome}</p>
         </div>
         <div className="col-3 report-label-value">
           <p>Tipo de Gestão</p>
           <p className="value-important">
-            {solicitacao.escola &&
-              solicitacao.escola.tipo_gestao &&
-              solicitacao.escola.tipo_gestao.nome}
+            {solicitacao.escola?.tipo_gestao?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
           <p>Empresa</p>
           <p className="value-important">
-            {solicitacao.rastro_terceirizada &&
-              solicitacao.rastro_terceirizada.nome_fantasia}
+            {solicitacao.rastro_terceirizada?.nome_fantasia}
           </p>
         </div>
       </div>
@@ -170,10 +159,10 @@ export const CorpoRelatorio = ({
               (inclusaoDeAlimentacao, idxSolicitacaoSimilar) => {
                 return (
                   <>
-                    <div className="row" key={idxSolicitacaoSimilar}>
+                    <div className="row" key={inclusaoDeAlimentacao.uuid}>
                       <div className="col-2">
                         <p>
-                          Solicitação Similar:
+                          {"Solicitação Similar:"}
                           <b className="gatilho-style">
                             <Link
                               style={{
@@ -206,7 +195,7 @@ export const CorpoRelatorio = ({
                       </div>
                     </div>
                     <SolicitacoesSimilaresInclusao
-                      key={idxSolicitacaoSimilar}
+                      key={inclusaoDeAlimentacao.uuid}
                       solicitacao={inclusaoDeAlimentacao}
                       index={idxSolicitacaoSimilar}
                     />
@@ -224,10 +213,10 @@ export const CorpoRelatorio = ({
         <tbody className="tabela-motivos-dias">
           {Object.entries(
             formataMotivosDias(solicitacao.dias_motivos_da_inclusao_cemei),
-          ).map((dadosMotivo, key) => {
+          ).map((dadosMotivo) => {
             const [motivo, datas] = dadosMotivo;
             return (
-              <div key={key}>
+              <div key={motivo}>
                 <tr className="row">
                   <th className="col-2">Motivo</th>
                   <th className="col-10">Dia(s) de inclusão</th>
@@ -275,8 +264,8 @@ export const CorpoRelatorio = ({
                 inclusao.motivo?.nome?.includes("Outro") ||
                 inclusao.motivo?.nome?.includes("Evento Específico"),
             )
-            .map((inclusao, key) => (
-              <Fragment key={key}>
+            .map((inclusao) => (
+              <Fragment key={inclusao.uuid}>
                 <tr className="row">
                   <th className="col-2">Motivo</th>
                   <th className="col-10">Dia de inclusão</th>
@@ -321,6 +310,18 @@ export const CorpoRelatorio = ({
         let totalMatriculados = 0;
         let totalQuantidadeAlunos = 0;
 
+        const obterTiposAlimentacao = () => {
+          if (!ehMotivoEspecifico)
+            return tiposAlimentacaoPorPeriodoETipoUnidade(
+              vinculos,
+              periodo,
+              "EMEI",
+            );
+          return vinculos
+            .find((v) => v.nome === periodo)
+            .tipos_alimentacao.map((t) => t.nome)
+            .join(", ");
+        };
         return (
           <div key={key}>
             <div className={`period-quantity number-${key}`}>{periodo}</div>
@@ -403,16 +404,7 @@ export const CorpoRelatorio = ({
                               (alimentacao) => alimentacao.nome,
                             )
                             .join(", ")
-                        : !ehMotivoEspecifico
-                          ? tiposAlimentacaoPorPeriodoETipoUnidade(
-                              vinculos,
-                              periodo,
-                              "EMEI",
-                            )
-                          : vinculos
-                              .find((v) => v.nome === periodo)
-                              .tipos_alimentacao.map((t) => t.nome)
-                              .join(", ")}
+                        : obterTiposAlimentacao()}
                     </span>
                   </div>
                   <table

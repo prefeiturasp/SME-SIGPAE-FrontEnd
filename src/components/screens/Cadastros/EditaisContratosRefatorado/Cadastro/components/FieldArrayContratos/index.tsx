@@ -465,8 +465,7 @@ export const FieldArrayContratos = ({
             <div className="row mt-3">
               <div className="col-6">
                 <label className="label fw-normal">
-                  <span className="required-asterisk">* </span>
-                  Lote
+                  <span className="required-asterisk">* </span>Lote
                 </label>
                 <Field
                   component={StatefulMultiSelect}
@@ -497,9 +496,12 @@ export const FieldArrayContratos = ({
                           lote.uuid,
                         ),
                       )
-                      .map((lote, indice) => {
+                      .map((lote) => {
                         return (
-                          <span className="value-selected-unities" key={indice}>
+                          <span
+                            className="value-selected-unities"
+                            key={lote.uuid}
+                          >
                             {`${lote.nome} | `}
                           </span>
                         );
@@ -509,8 +511,7 @@ export const FieldArrayContratos = ({
               </div>
               <div className="col-6">
                 <label className="label fw-normal">
-                  <span className="required-asterisk">* </span>
-                  DRE
+                  <span className="required-asterisk">* </span>DRE
                 </label>
                 <Field
                   component={StatefulMultiSelect}
@@ -547,9 +548,9 @@ export const FieldArrayContratos = ({
                       values.contratos[
                         index_contratos
                       ]?.diretorias_regionais.includes(dre.uuid),
-                    ).map((dre, indice) => {
+                    ).map((dre) => {
                       return (
-                        <div className="value-selected-unities" key={indice}>
+                        <div className="value-selected-unities" key={dre.uuid}>
                           {dre.nome}
                         </div>
                       );
@@ -561,8 +562,7 @@ export const FieldArrayContratos = ({
             <div className="row mt-3">
               <div className="col-12">
                 <label className="label fw-normal">
-                  <span className="required-asterisk">* </span>
-                  Empresa
+                  <span className="required-asterisk">* </span>Empresa
                 </label>
                 <Field
                   component={Select}

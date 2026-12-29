@@ -290,7 +290,7 @@ export const Filtros = ({ ...props }) => {
                     onChangeEffect={async (e) => {
                       const value = e.target.value;
                       form.change("unidades_educacionais_selecionadas", []);
-                      if (value && value.length === 0) {
+                      if (value?.length === 0) {
                         setUnidadesEducacionais([]);
                         form.change(
                           "unidades_educacionais_selecionadas",

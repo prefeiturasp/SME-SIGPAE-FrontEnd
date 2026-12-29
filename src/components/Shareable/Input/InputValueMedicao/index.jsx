@@ -571,14 +571,14 @@ export const InputText = (props) => {
         onKeyDown={(e) => {
           if (e.key === "Enter" && classNameToPrevInput && e.shiftKey) {
             let elements = document.getElementsByName(classNameToPrevInput);
-            if (elements && elements.length === 1) {
+            if (elements?.length === 1) {
               elements[0].focus();
             }
           }
 
           if (e.key === "Enter" && classNameToNextInput && !e.shiftKey) {
             let elements = document.getElementsByName(classNameToNextInput);
-            if (elements && elements.length === 1) {
+            if (elements?.length === 1) {
               elements[0].focus();
             }
           }

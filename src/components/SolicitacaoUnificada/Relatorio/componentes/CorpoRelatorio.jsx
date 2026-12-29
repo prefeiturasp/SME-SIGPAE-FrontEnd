@@ -98,8 +98,7 @@ export const CorpoRelatorio = (props) => {
             <span className="requester">Empresa</span>
             <br />
             <span className="dre-name">
-              {solicitacaoUnificada.rastro_terceirizada &&
-                solicitacaoUnificada.rastro_terceirizada.nome_fantasia}
+              {solicitacaoUnificada.rastro_terceirizada?.nome_fantasia}
             </span>
           </div>
         </div>

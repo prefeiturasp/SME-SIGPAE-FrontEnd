@@ -479,7 +479,7 @@ export const RecorrenciaTabela = ({ form, values, periodos }) => {
               fields.map(
                 (name, indice) =>
                   values.quantidades_periodo[indice] && (
-                    <tr key={indice} className="row">
+                    <tr key={name} className="row">
                       <td className="col-2 weekly">
                         {WEEK.map((day, key) => {
                           return (

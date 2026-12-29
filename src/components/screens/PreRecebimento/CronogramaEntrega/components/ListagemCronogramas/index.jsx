@@ -75,7 +75,7 @@ const ListagemCronogramas = ({ cronogramas, ativos, setCarregando }) => {
           <div className="col-7 text-end">
             <p className="helper-grid-alunos-matriculados">
               <i className="fa fa-info-circle me-2" />
-              Veja a descrição do produto passando o mouse sobre o nome.
+              {"Veja a descrição do produto passando o mouse sobre o nome."}
             </p>
           </div>
         </div>
@@ -94,7 +94,7 @@ const ListagemCronogramas = ({ cronogramas, ativos, setCarregando }) => {
           const bordas =
             ativos && ativos.includes(cronograma.uuid) ? "desativar-borda" : "";
           return (
-            <div key={`${cronograma.numero}_${index}`}>
+            <div key={`${cronograma.numero}_${cronograma.uuid}`}>
               {((usuarioEhEmpresaFornecedor() &&
                 cronograma.status !== "Rascunho") ||
                 !usuarioEhEmpresaFornecedor()) && (

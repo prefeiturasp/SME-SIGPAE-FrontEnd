@@ -130,7 +130,7 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
             </div>
             {solicitacao.dias_motivos_da_inclusao_cemei.map((inclusao, idx) => {
               return (
-                <div className="row mt-3" key={idx}>
+                <div className="row mt-3" key={inclusao.uuid}>
                   {idx === 0 ? (
                     <div className="col-3">
                       <p>
@@ -180,7 +180,7 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
             })}
             {vinculosAlimentacao &&
               !temMotivoEspecifico &&
-              nomes_periodos.map((periodo, idx) => {
+              nomes_periodos.map((periodo) => {
                 const vinculosCEI = vinculosAlimentacao.find(
                   (vinc) =>
                     vinc.periodo_escolar.nome === periodo &&
@@ -222,7 +222,7 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
                   return acc + (v.matriculados_quando_criado || 0);
                 }, 0);
                 return (
-                  <Fragment key={idx}>
+                  <Fragment key={periodo}>
                     <div className="row">
                       <div className="col-12">
                         <label className="label-periodo-cei-cemei">
@@ -262,11 +262,11 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
                                 </tr>
                               </thead>
                               <tbody>
-                                {faixasCEI.map((faixa, idxFaixa) => {
+                                {faixasCEI.map((faixa) => {
                                   return (
                                     <tr
                                       className="table-body-items"
-                                      key={idxFaixa}
+                                      key={faixa.uuid}
                                     >
                                       <td>{faixa.faixa_etaria.__str__}</td>
                                       <td className="text-center">
@@ -314,11 +314,11 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
                           <div className=" container-fluid pe-0">
                             <table className="table table-bordered table-items">
                               <thead>
-                                {faixasEMEI.map((faixa, idxFaixa) => {
+                                {faixasEMEI.map((faixa) => {
                                   return (
                                     <tr
                                       className="table-head-items"
-                                      key={idxFaixa}
+                                      key={faixa.uuid}
                                     >
                                       <th className="col-8">
                                         Alunos Matriculados:{" "}
@@ -344,7 +344,7 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
               })}
             {vinculosMotivoEspecifico &&
               temMotivoEspecifico &&
-              nomes_periodos.map((periodo, idx) => {
+              nomes_periodos.map((periodo) => {
                 const vinculosEMEI = vinculosMotivoEspecifico.find(
                   (vinc) =>
                     vinc.periodo_escolar.nome === periodo &&
@@ -369,7 +369,7 @@ export const InclusaoCEMEIBody = ({ ...props }) => {
                     (qa) => qa.periodo_escolar.nome === periodo,
                   );
                 return (
-                  <Fragment key={idx}>
+                  <Fragment key={periodo}>
                     <div className="row">
                       <div className="col-12">
                         <label className="label-periodo-cei-cemei">

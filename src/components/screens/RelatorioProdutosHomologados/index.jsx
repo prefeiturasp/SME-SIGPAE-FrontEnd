@@ -48,7 +48,7 @@ const RelatorioProdutosHomologados = () => {
       let instituicaoNome = meusDados.vinculo_atual.instituicao.nome;
       let valores = getInitalState(
         responseEditais.data.results,
-        instituicaoNome
+        instituicaoNome,
       );
       setValoresIniciais(valores);
       setCarregando(false);
@@ -66,7 +66,7 @@ const RelatorioProdutosHomologados = () => {
       setQuantidadeMarcas(response.data.total_marcas);
     } else {
       setErroAPI(
-        "Erro ao carregar produtos homologados. Tente novamente mais tarde."
+        "Erro ao carregar produtos homologados. Tente novamente mais tarde.",
       );
     }
     setCarregando(false);
@@ -130,7 +130,8 @@ const RelatorioProdutosHomologados = () => {
                       Total de produtos homologados:{" "}
                       <b>{quantidadeHomologados}</b>
                       <span className="ms-5">
-                        Total de marcas homologadas: <b>{quantidadeMarcas}</b>{" "}
+                        Total de marcas homologadas:{" "}
+                        <b>{quantidadeMarcas}</b>{" "}
                       </span>
                     </p>
                   </div>
@@ -174,7 +175,7 @@ const RelatorioProdutosHomologados = () => {
                         icon={BUTTON_ICON.PRINT}
                         onClick={async () => {
                           const params = gerarParametrosConsulta(
-                            formataParams(filtros)
+                            formataParams(filtros),
                           );
                           setCarregando(true);
                           await exportarPDF(params);
@@ -186,7 +187,7 @@ const RelatorioProdutosHomologados = () => {
                 </div>
               )}
 
-              {dadosProdutos && dadosProdutos.length === 0 && (
+              {dadosProdutos?.length === 0 && (
                 <div className="mt-5">
                   Não existem dados para filtragem informada.
                 </div>

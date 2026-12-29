@@ -21,15 +21,11 @@ export const VerProduto = ({ ...props }) => {
         </div>
         <div className="col-2 report-label-value">
           <p>Marca</p>
-          <p className="value">
-            {props.produto.marca && props.produto.marca.nome}
-          </p>
+          <p className="value">{props.produto.marca?.nome}</p>
         </div>
         <div className="col-3 report-label-value">
           <p>Fabricante</p>
-          <p className="value">
-            {props.produto.fabricante && props.produto.fabricante.nome}
-          </p>
+          <p className="value">{props.produto.fabricante?.nome}</p>
         </div>
         <div className="col-4 report-label-value">
           <p>Status</p>
