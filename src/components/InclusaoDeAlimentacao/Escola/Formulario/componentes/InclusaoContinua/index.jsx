@@ -407,6 +407,8 @@ export const Recorrencia = ({
  * @typedef {Object} RecorrenciaTabelaProps
  * @property {Object} form
  * @property {Object} values
+ * @property {Array<Object>} values.quantidades_periodo
+ * @property {Array<string | number>} [values.quantidades_periodo[].dias_semana]
  * @property {Array<Object>} periodos
  */
 
@@ -482,13 +484,11 @@ export const RecorrenciaTabela = ({ form, values, periodos }) => {
                         {WEEK.map((day, key) => {
                           return (
                             <span
-                              key={key}
+                              key={day.value}
                               className={
-                                values.quantidades_periodo[indice]
-                                  .dias_semana &&
                                 values.quantidades_periodo[
                                   indice
-                                ].dias_semana.includes(day.value)
+                                ].dias_semana?.includes?.(day.value)
                                   ? "week-circle-clicked green"
                                   : "week-circle"
                               }
