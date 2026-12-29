@@ -10,8 +10,7 @@ export default ({ pertence_a_escola }) => {
       <section className="row attachments">
         <div className="col-9">
           <div className="card-title fw-bold cinza-escuro mt-4">
-            <span className="required-asterisk">*</span>
-            Laudo
+            <span className="required-asterisk">*</span>Laudo
           </div>
           <div className="text">
             Anexe o laudo fornecido pelo profissional. Sem ele, a solicitação de

@@ -52,9 +52,8 @@ export const RelatorioDietasCanceladas = () => {
     }
 
     if (
-      params.unidades_educacionais_selecionadas &&
-      params.unidades_educacionais_selecionadas.length ===
-        unidadesEducacionais.length
+      params.unidades_educacionais_selecionadas?.length ===
+      unidadesEducacionais.length
     ) {
       params.unidades_educacionais_selecionadas = null;
     }
@@ -67,7 +66,7 @@ export const RelatorioDietasCanceladas = () => {
     }
     setImprimindoExcel(true);
     const response = await gerarExcelRelatorioDietaEspecial(
-      ajustaParams(values)
+      ajustaParams(values),
     );
     if (response.status === HTTP_STATUS.OK) {
       setExibirModalCentralDownloads(true);
@@ -151,7 +150,7 @@ export const RelatorioDietasCanceladas = () => {
                     setLoadingDietas={setLoadingDietas}
                     values={valuesForm}
                   />
-                  {dietasEspeciais && dietasEspeciais.length === 0 && (
+                  {dietasEspeciais?.length === 0 && (
                     <div className="text-center mt-5">
                       Nenhum resultado encontrado.
                     </div>

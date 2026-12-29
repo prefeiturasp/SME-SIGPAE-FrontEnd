@@ -40,7 +40,7 @@ export const Graficos = ({ ...props }: PropsType) => {
     useState<Array<ChartData>>(undefined);
 
   const getDatasetsGraficosAsync = async (
-    valuesForm: ValuesFormType
+    valuesForm: ValuesFormType,
   ): Promise<void> => {
     let params = { ...valuesForm };
     params["relatorio_dietas_autorizadas"] = true;
@@ -50,9 +50,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       params["lotes"] = lotes;
     }
 
-    const response = await getDatasetsGraficos<ResponseDatasetsGraficos>(
-      params
-    );
+    const response =
+      await getDatasetsGraficos<ResponseDatasetsGraficos>(params);
     if (response.status === HTTP_STATUS.OK) {
       setDatasGraficos(response.data);
     }
@@ -67,8 +66,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por DRE e Lote")
-        )
+          dataset.label.includes("por DRE e Lote"),
+        ),
       )
     );
   };
