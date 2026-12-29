@@ -20,6 +20,7 @@ type OcorrenciaType = {
   escolaSelecionada: EscolaLabelInterface;
   name_grupos: string;
   indexFieldArray: number;
+  obterErroQuantidade?: (_parametrizacao: string) => string | undefined;
   respostasOcorrencias?: Array<RespostaOcorrenciaInterface>;
   somenteLeitura: boolean;
   exibirComentarios?: boolean;
@@ -35,6 +36,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
     escolaSelecionada,
     name_grupos,
     indexFieldArray,
+    obterErroQuantidade,
     respostasOcorrencias,
     somenteLeitura,
     exibirComentarios = false,
@@ -87,6 +89,7 @@ export const Ocorrencia = ({ ...props }: OcorrenciaType) => {
             >
               <RenderComponentByParametrizacao
                 parametrizacao={parametrizacao}
+                erroQuantidade={obterErroQuantidade?.(parametrizacao.uuid)}
                 tipoOcorrencia={tipoOcorrencia}
                 name_grupos={name_grupos}
                 form={form}

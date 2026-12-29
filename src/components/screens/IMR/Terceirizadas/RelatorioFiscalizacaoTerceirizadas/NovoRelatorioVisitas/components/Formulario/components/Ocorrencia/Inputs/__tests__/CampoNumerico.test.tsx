@@ -93,6 +93,26 @@ describe("Campo numérico da ocorrência", () => {
     expect(validar(15)).toBeUndefined();
   });
 
+  it("destaca o campo e exibe a mensagem de quantidade inválida", () => {
+    const mensagem =
+      "A soma da quantidade servível e da quantidade para reposição/adequação não pode ultrapassar a maior frequência registrada no período.";
+    renderizarCampo({ erroQuantidade: mensagem });
+
+    expect(mockInputText.mock.calls[0][0]).toEqual(
+      expect.objectContaining({ className: "invalid-field" }),
+    );
+    expect(screen.getByText(mensagem)).toHaveClass("error-message");
+  });
+
+  it("não destaca o campo nem exibe mensagem sem inconsistência", () => {
+    renderizarCampo();
+
+    expect(mockInputText.mock.calls[0][0].className).toBeUndefined();
+    expect(
+      screen.queryByText(/não pode ultrapassar a maior frequência/),
+    ).not.toBeInTheDocument();
+  });
+
   it("desabilita o campo no modo somente leitura", () => {
     renderizarCampo({ somenteLeitura: true });
 
