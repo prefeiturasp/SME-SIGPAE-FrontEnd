@@ -123,8 +123,7 @@ export const InclusaoDeAlimentacao = ({ ...props }) => {
     values: ValuesFormInclusaoDeAlimentacaoInterface,
   ): boolean => {
     return (
-      values.inclusoes &&
-      values.inclusoes[0].motivo &&
+      values.inclusoes?.[0]?.motivo &&
       motivosSimples.find(
         (motivo: MotivoSimplesInterface) =>
           motivo.uuid === values.inclusoes[0].motivo,
