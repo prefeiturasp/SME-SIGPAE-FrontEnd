@@ -36,7 +36,20 @@ import "./style.scss";
 
 const REFEICAO_E_SOBREMESA = "Refeição e Sobremesa";
 
-export const DatasInclusaoContinua = ({ ...props }) => {
+/**
+ * @typedef {Object} DatasInclusaoContinuaProps
+ * @property {Object} values
+ * @property {Array<{data_inicial?: string}>} [values.inclusoes]
+ * @property {Date} proximosDoisDiasUteis
+ * @property {(value: string | null) => void} onDataChanged
+ * @property {string} name
+ * @property {number} index
+ */
+
+/**
+ * @param {DatasInclusaoContinuaProps} props
+ */
+export const DatasInclusaoContinua = (props) => {
   const { values, proximosDoisDiasUteis, onDataChanged, name, index } = props;
   return (
     values.inclusoes &&
@@ -86,6 +99,22 @@ const limpaRecorrencia = (form) => {
   form.change("observacao", undefined);
 };
 
+/**
+ * @typedef {Object} RecorrenciaProps
+ * @property {Object} form
+ * @property {Object} values
+ * @property {Array<Object>} periodos
+ * @property {Array<Object>} periodosProgramas
+ * @property {Function} push
+ * @property {boolean} ehMotivoInclusaoEspecifico
+ * @property {boolean} ehMotivoInclusaoProgramasContinuos
+ * @property {string} [uuid]
+ * @property {string} [idExterno]
+ */
+
+/**
+ * @param {RecorrenciaProps} props
+ */
 export const Recorrencia = ({
   form,
   values,
@@ -374,6 +403,16 @@ export const Recorrencia = ({
   );
 };
 
+/**
+ * @typedef {Object} RecorrenciaTabelaProps
+ * @property {Object} form
+ * @property {Object} values
+ * @property {Array<Object>} periodos
+ */
+
+/**
+ * @param {RecorrenciaTabelaProps} props
+ */
 export const RecorrenciaTabela = ({ form, values, periodos }) => {
   const [tiposDeAlimentacao, setTiposDeAlimentacao] = useState([]);
 
