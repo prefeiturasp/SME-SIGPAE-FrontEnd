@@ -73,10 +73,10 @@ export class CardPendenteAcao extends Component {
                   {`
                   ${talvezPluralizar(
                     calcularNumeroDeDREsUnicas(pedidos),
-                    "escola"
+                    "escola",
                   )} ${talvezPluralizar(
                     calcularNumeroDeDREsUnicas(pedidos),
-                    "solicitante"
+                    "solicitante",
                   )}
                   `}
                 </span>

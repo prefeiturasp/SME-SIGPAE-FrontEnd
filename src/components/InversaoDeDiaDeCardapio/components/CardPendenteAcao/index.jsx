@@ -110,10 +110,10 @@ export class CardInversaoPendenciaAprovacao extends Component {
               </thead>
               <tbody>
                 {pedidosFiltrados.length > 0 &&
-                  pedidosFiltrados.map((pedido, key) => {
+                  pedidosFiltrados.map((pedido) => {
                     return (
                       <Link
-                        key={key}
+                        key={pedido.uuid}
                         to={`/${INVERSAO_CARDAPIO}/${RELATORIO}?uuid=${pedido.uuid}`}
                       >
                         <tr className="row">

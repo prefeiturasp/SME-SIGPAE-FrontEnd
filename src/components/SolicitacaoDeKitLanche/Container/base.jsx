@@ -521,11 +521,14 @@ class SolicitacaoDeKitLancheBase extends Component {
   }
 
   getNumeroTotalDeKits() {
-    const qtdeAlunos = this.state.ehCei
-      ? this.props.totalAlunosSelecionadosCei || 0
-      : this.props.quantidade_alunos !== undefined
-        ? parseInt(this.props.quantidade_alunos)
-        : 0;
+    let qtdeAlunos;
+    if (this.state.ehCei) {
+      qtdeAlunos = this.props.totalAlunosSelecionadosCei || 0;
+    } else if (this.props.quantidade_alunos !== undefined) {
+      qtdeAlunos = parseInt(this.props.quantidade_alunos);
+    } else {
+      qtdeAlunos = 0;
+    }
     return qtdeAlunos * this.state.kitsChecked.length;
   }
 

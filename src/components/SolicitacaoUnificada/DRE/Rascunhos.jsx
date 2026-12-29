@@ -12,6 +12,15 @@ export class Rascunhos extends Component {
       (solicitacaoUnificada, index) => {
         const { id_externo, uuid } = solicitacaoUnificada;
         let backgroundColor = "#DADADA";
+        const obterDescricaoEscolas = () => {
+          if (solicitacaoUnificada.lista_kit_lanche_igual)
+            return "Pedido Múltiplo - ";
+          if (solicitacaoUnificada.escolas_quantidades.length > 1)
+            return (
+              solicitacaoUnificada.escolas_quantidades.length + " escolas - "
+            );
+          return solicitacaoUnificada.escolas_quantidades.length + " escola - ";
+        };
         return (
           <div key={id_externo} className="draft bg-white border rounded mt-3">
             <div className="mt-2">
@@ -61,13 +70,7 @@ export class Rascunhos extends Component {
             </div>
             <div className="ms-3">
               <p>
-                {solicitacaoUnificada.lista_kit_lanche_igual
-                  ? "Pedido Múltiplo - "
-                  : solicitacaoUnificada.escolas_quantidades.length > 1
-                    ? solicitacaoUnificada.escolas_quantidades.length +
-                      " escolas - "
-                    : solicitacaoUnificada.escolas_quantidades.length +
-                      " escola - "}
+                {obterDescricaoEscolas()}
                 {solicitacaoUnificada.solicitacao_kit_lanche.data}
               </p>
             </div>

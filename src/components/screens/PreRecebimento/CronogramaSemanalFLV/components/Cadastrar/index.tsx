@@ -131,7 +131,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
     try {
       setCarregando(true);
       const response = await getCronogramasMensalAssinados();
-      if (response && response.data) {
+      if (response?.data) {
         setCronogramasMensal(response.data);
         if (uuidExistente) {
           await carregarCronogramaExistente(uuidExistente, response.data);
@@ -148,7 +148,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
   const buscaRascunhos = async () => {
     try {
       const response = await getRascunhosCronogramaSemanal();
-      if (response && response.data && response.data.results) {
+      if (response?.data?.results) {
         setListaRascunhos(response.data.results);
       }
     } catch {
@@ -162,7 +162,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
   ) => {
     try {
       const response = await getCronogramaSemanal(uuidCronograma);
-      if (response && response.data) {
+      if (response?.data) {
         const cronograma = response.data as CronogramaSemanalDetalhado;
         setNumeroCronograma(cronograma.numero);
 
@@ -217,7 +217,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
     setCarregando(true);
     try {
       const response = await getCronogramaMensalDetalhado(uuidCronograma);
-      if (response && response.data) {
+      if (response?.data) {
         const data = response.data;
 
         const campos = montarCamposCronograma(data);
@@ -299,7 +299,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
         response = await criarCronogramaSemanalRascunho(payload, {
           skipAuthRefresh: true,
         });
-        if (response && response.data && response.data.uuid) {
+        if (response?.data?.uuid) {
           setRascunhoUuid(response.data.uuid);
         }
       }
@@ -357,7 +357,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
           { skipAuthRefresh: true },
         );
 
-        if (response && response.status === 200) {
+        if (response?.status === 200) {
           toastSuccess("Cronograma alterado com sucesso!");
           setShowModalAssinatura(false);
           navigate(`/${PRE_RECEBIMENTO}/${CRONOGRAMA_SEMANAL_FLV}`);
@@ -369,7 +369,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
         const rascunhoResponse = await criarCronogramaSemanalRascunho(payload, {
           skipAuthRefresh: true,
         });
-        if (rascunhoResponse && rascunhoResponse.data) {
+        if (rascunhoResponse?.data) {
           cronogramaUuid = rascunhoResponse.data.uuid;
           setRascunhoUuid(rascunhoResponse.data.uuid);
         }
@@ -382,7 +382,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
         { skipAuthRefresh: true },
       );
 
-      if (response && response.status === 200) {
+      if (response?.status === 200) {
         toastSuccess("Cronograma criado e enviado ao fornecedor com sucesso!");
         setShowModalAssinatura(false);
         navigate(`/${PRE_RECEBIMENTO}/${CRONOGRAMA_SEMANAL_FLV}`);
@@ -541,7 +541,7 @@ const CadastrarCronogramaSemanal: React.FC<CadastrarCronogramaSemanalProps> = ({
                               const option = optionsCronogramasMensal.find(
                                 (o) => o.value === value,
                               );
-                              if (option && option.uuid) {
+                              if (option?.uuid) {
                                 selecionarCronogramaMensal(
                                   option.uuid,
                                   option.value,

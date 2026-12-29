@@ -66,7 +66,7 @@ export const normalizarPayloadAutorizacao = (values, dietaEspecial) => {
       : dietaEspecial.nome_protocolo;
   }
   const { nome_protocolo, data_termino } = values;
-  if (nome_protocolo && nome_protocolo[0] === "") {
+  if (nome_protocolo?.[0] === "") {
     nome_protocolo.splice(0, 1);
   }
   if (!data_termino) {

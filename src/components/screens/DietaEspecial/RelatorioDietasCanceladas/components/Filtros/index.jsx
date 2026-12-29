@@ -138,7 +138,7 @@ export const Filtros = ({ ...props }) => {
                       selected={values.lotes_selecionados || []}
                       onSelectedChanged={(value) => {
                         form.change("lotes_selecionados", value);
-                        if (value && value.length === 0) {
+                        if (value?.length === 0) {
                           setUnidadesEducacionais([]);
                           form.change(
                             "unidades_educacionais_selecionadas",

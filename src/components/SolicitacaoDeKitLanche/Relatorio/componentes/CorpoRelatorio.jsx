@@ -29,15 +29,15 @@ export const CorpoRelatorio = (props) => {
     props;
 
   const [solicitacoesSimilares, setSolicitacoesSimilares] = useState(
-    props.solicitacoesSimilares
+    props.solicitacoesSimilares,
   );
 
   const justificativaNegacao = justificativaAoNegarSolicitacao(
-    solicitacaoKitLanche.logs
+    solicitacaoKitLanche.logs,
   );
 
   const justificativaAprovacao = justificativaAoAprovarSolicitacao(
-    solicitacaoKitLanche.logs
+    solicitacaoKitLanche.logs,
   );
 
   const EXIBIR_HISTORICO =
@@ -65,7 +65,7 @@ export const CorpoRelatorio = (props) => {
               getDetalheKitLancheAvulso(
                 solicitacaoKitLanche.uuid,
                 tipoSolicitacao,
-                solicitacaoKitLanche?.escola?.nome
+                solicitacaoKitLanche?.escola?.nome,
               );
             }}
             dataTestId="botao-imprimir-relatorio"
@@ -83,16 +83,13 @@ export const CorpoRelatorio = (props) => {
         <div className="ps-2 my-auto offset-1 col-5">
           <span className="requester">Escola Solicitante</span>
           <br />
-          <span className="dre-name">
-            {solicitacaoKitLanche.escola && solicitacaoKitLanche.escola.nome}
-          </span>
+          <span className="dre-name">{solicitacaoKitLanche.escola?.nome}</span>
         </div>
         <div className="my-auto col-4">
           <span className="requester">Código EOL</span>
           <br />
           <span className="dre-name">
-            {solicitacaoKitLanche.escola &&
-              solicitacaoKitLanche.escola.codigo_eol}
+            {solicitacaoKitLanche.escola?.codigo_eol}
           </span>
         </div>
       </div>
@@ -100,32 +97,25 @@ export const CorpoRelatorio = (props) => {
         <div className="col-3 report-label-value">
           <p>DRE</p>
           <p className="value-important">
-            {solicitacaoKitLanche.escola &&
-              solicitacaoKitLanche.escola.diretoria_regional &&
-              solicitacaoKitLanche.escola.diretoria_regional.nome}
+            {solicitacaoKitLanche.escola?.diretoria_regional?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
           <p>Lote</p>
           <p className="value-important">
-            {solicitacaoKitLanche.escola &&
-              solicitacaoKitLanche.escola.lote &&
-              solicitacaoKitLanche.escola.lote.nome}
+            {solicitacaoKitLanche.escola?.lote?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
           <p>Tipo de Gestão</p>
           <p className="value-important">
-            {solicitacaoKitLanche.escola &&
-              solicitacaoKitLanche.escola.tipo_gestao &&
-              solicitacaoKitLanche.escola.tipo_gestao.nome}
+            {solicitacaoKitLanche.escola?.tipo_gestao?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
           <p>Empresa</p>
           <p className="value-important">
-            {solicitacaoKitLanche.rastro_terceirizada &&
-              solicitacaoKitLanche.rastro_terceirizada.nome_fantasia}
+            {solicitacaoKitLanche.rastro_terceirizada?.nome_fantasia}
           </p>
         </div>
       </div>
@@ -179,8 +169,7 @@ export const CorpoRelatorio = (props) => {
         <div className="col-4 report-label-value">
           <p>Data do evento</p>
           <p className="value">
-            {solicitacaoKitLanche.solicitacao_kit_lanche &&
-              solicitacaoKitLanche.solicitacao_kit_lanche.data}
+            {solicitacaoKitLanche.solicitacao_kit_lanche?.data}
           </p>
         </div>
         <div className="col-4 report-label-value">
@@ -213,7 +202,7 @@ export const CorpoRelatorio = (props) => {
             <td>
               {stringSeparadaPorVirgulas(
                 solicitacaoKitLanche.solicitacao_kit_lanche.kits,
-                "nome"
+                "nome",
               )}
             </td>
             <td>
@@ -252,7 +241,7 @@ export const CorpoRelatorio = (props) => {
                       <div className="nome">{aluno.nome}</div>
                     </article>
                   );
-                }
+                },
               )}
             </section>
           </Fragment>
@@ -292,7 +281,7 @@ export const CorpoRelatorio = (props) => {
             </p>
             <p>{`${
               solicitacaoKitLanche.logs.find(
-                (log) => log.status_evento_explicacao === "CODAE autorizou"
+                (log) => log.status_evento_explicacao === "CODAE autorizou",
               ).criado_em
             } - Informações da CODAE`}</p>
             <p

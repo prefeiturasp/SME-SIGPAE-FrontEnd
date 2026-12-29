@@ -129,6 +129,16 @@ export const Relatorio = ({ ...props }) => {
     }
   };
 
+  const aprovarSolicitacao = (values) => {
+    if (visao === DRE) {
+      onSubmit(values);
+    } else if (exibirModalAutorizacaoAposQuestionamento(solicitacao, visao)) {
+      setShowAutorizarModal(true);
+    } else {
+      setShowModalCodaeAutorizar(true);
+    }
+  };
+
   useEffect(() => {
     const urlParams = new URLSearchParams(window.location.search);
     setUuid(urlParams.get("uuid"));
@@ -222,16 +232,7 @@ export const Relatorio = ({ ...props }) => {
                           <Botao
                             texto={textoBotaoAprova}
                             type={BUTTON_TYPE.BUTTON}
-                            onClick={() =>
-                              visao === DRE
-                                ? onSubmit(values)
-                                : exibirModalAutorizacaoAposQuestionamento(
-                                      solicitacao,
-                                      visao,
-                                    )
-                                  ? setShowAutorizarModal(true)
-                                  : setShowModalCodaeAutorizar(true)
-                            }
+                            onClick={() => aprovarSolicitacao(values)}
                             disabled={submitting || isSubmitting}
                             style={BUTTON_STYLE.GREEN}
                             className="ms-3"
@@ -240,10 +241,10 @@ export const Relatorio = ({ ...props }) => {
                         {exibirBotaoMarcarConferencia(solicitacao, visao) && (
                           <div className="form-group float-end mt-4">
                             {solicitacao.terceirizada_conferiu_gestao ? (
-                              <label className="ms-3 conferido">
+                              <span className="ms-3 conferido solicitacao-conferida">
                                 <i className="fas fa-check me-2" />
-                                Solicitação Conferida
-                              </label>
+                                {"Solicitação Conferida"}
+                              </span>
                             ) : (
                               <Botao
                                 texto="Marcar Conferência"

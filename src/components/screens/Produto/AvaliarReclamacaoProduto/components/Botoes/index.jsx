@@ -40,7 +40,7 @@ export const Botoes = ({
           style={BUTTON_STYLE.GREEN_OUTLINE}
           disabled={
             !["ESCOLA_OU_NUTRICIONISTA_RECLAMOU"].includes(
-              produto.ultima_homologacao.status
+              produto.ultima_homologacao.status,
             )
           }
         />

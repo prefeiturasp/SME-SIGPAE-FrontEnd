@@ -28,7 +28,7 @@ const montarSuspensao = (suspensoesPeriodo) => {
 };
 
 const adicionarSuspensaoDoPeriodo = (values, suspensoesPeriodo) => {
-  if (!suspensoesPeriodo || !suspensoesPeriodo.check) {
+  if (!suspensoesPeriodo?.check) {
     return 0;
   }
   const numeroAlunos = parseInt(suspensoesPeriodo.numero_de_alunos);

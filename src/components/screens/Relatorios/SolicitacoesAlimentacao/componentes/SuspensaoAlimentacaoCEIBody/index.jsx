@@ -85,7 +85,7 @@ export const SuspensaoAlimentacaoCEIBody = ({ ...props }) => {
               </div>
               <div className="col-3" />
             </div>
-            {solicitacao.periodos_escolares.map((periodo, idxPeriodo) => {
+            {solicitacao.periodos_escolares.map((periodo) => {
               let tiposAlimentacaoPeriodo =
                 solicitacao.escola.periodos_escolares.find(
                   (pe) => pe.nome === periodo.nome,
@@ -95,7 +95,7 @@ export const SuspensaoAlimentacaoCEIBody = ({ ...props }) => {
                   .map((ta) => ta.nome)
                   .join(", ");
               return (
-                <div className="row mt-3" key={idxPeriodo}>
+                <div className="row mt-3" key={periodo.uuid}>
                   <div className="col-3">
                     <p>
                       <b>{periodo.nome}</b>

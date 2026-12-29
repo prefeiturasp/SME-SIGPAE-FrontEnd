@@ -486,11 +486,9 @@ export const InclusaoDeAlimentacaoCEMEI = ({ ...props }) => {
   );
 
   const getPeriodos = (values) => {
-    return ehMotivoInclusaoEspecifico(values)
-      ? periodosMotivoEspecifico
-      : motivoContinuoSelecionado(values)
-        ? periodosInclusaoContinua
-        : periodos;
+    if (ehMotivoInclusaoEspecifico(values)) return periodosMotivoEspecifico;
+    if (motivoContinuoSelecionado(values)) return periodosInclusaoContinua;
+    return periodos;
   };
 
   return (

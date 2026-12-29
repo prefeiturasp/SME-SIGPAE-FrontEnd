@@ -71,7 +71,7 @@ const Especificaoes = ({
       </div>
       {fields.map((name, index) => {
         return (
-          <div className="row pt-3" key={index}>
+          <div className="row pt-3" key={name}>
             <div className="col-3">
               <Field
                 component={InputText}

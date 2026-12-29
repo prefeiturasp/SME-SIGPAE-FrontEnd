@@ -77,7 +77,7 @@ export default ({ guia }) => {
             </>
           )}
 
-        {guia && guia.insucessos && guia.insucessos[0] && (
+        {guia?.insucessos?.[0] && (
           <>
             <InsucessoDetalhe insucesso={guia.insucessos[0]} />
             {conferencia && <hr />}

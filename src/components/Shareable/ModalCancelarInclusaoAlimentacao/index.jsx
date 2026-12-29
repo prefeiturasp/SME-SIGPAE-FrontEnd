@@ -98,10 +98,10 @@ export const ModalCancelarInclusaoAlimentacao = ({ ...props }) => {
                   <p>Selecione a(s) data(s) para solicitar o cancelamento:</p>
                   {Object.entries(
                     formataMotivosDiasComOutros(dias_motivos),
-                  ).map((dadosMotivo, key) => {
+                  ).map((dadosMotivo) => {
                     const [motivo, datas] = dadosMotivo;
                     return (
-                      <div key={key}>
+                      <div key={motivo}>
                         <p>
                           Motivo: <strong>{motivo}</strong>
                         </p>
@@ -130,7 +130,7 @@ export const ModalCancelarInclusaoAlimentacao = ({ ...props }) => {
                 solicitacao.inclusoes[0].motivo.nome === "ETEC" && (
                   <>
                     <p>
-                      Selecione a(s) data(s) para solicitar o cancelamento:
+                      {"Selecione a(s) data(s) para solicitar o cancelamento:"}
                       <span className="ms-2">
                         {solicitacao.data_inicial} até {solicitacao.data_final}
                       </span>

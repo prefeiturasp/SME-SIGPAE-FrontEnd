@@ -113,7 +113,7 @@ export const AvaliarReclamacaoProduto = ({
               {produtos && produtos.length > 0 && (
                 <Fragment>
                   <div className="label-resultados-busca">
-                    {formValues && formValues.nome_produto
+                    {formValues?.nome_produto
                       ? `Veja os resultados para: "${formValues.nome_produto}"`
                       : "Veja os resultados para a busca:"}
                   </div>
@@ -137,7 +137,7 @@ export const AvaliarReclamacaoProduto = ({
                   />
                 </Fragment>
               )}
-              {produtos && produtos.length === 0 && formValues !== null && (
+              {produtos?.length === 0 && formValues !== null && (
                 <div className="text-center mt-5">
                   A consulta retornou 0 resultados.
                 </div>
@@ -168,10 +168,10 @@ const mapDispatchToProps = (dispatch) =>
       setPage,
       reset,
     },
-    dispatch
+    dispatch,
   );
 
 export default connect(
   mapStateToProps,
-  mapDispatchToProps
+  mapDispatchToProps,
 )(AvaliarReclamacaoProduto);

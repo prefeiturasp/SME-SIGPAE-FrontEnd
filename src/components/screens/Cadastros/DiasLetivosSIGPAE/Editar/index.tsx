@@ -273,310 +273,315 @@ export const EditarDiasLetivosSIGPAE = () => {
               onSubmit={onSubmit}
               mutators={{ ...arrayMutators }}
             >
-              {({ handleSubmit, form, values, submitting }) => (
-                <form
-                  onSubmit={handleSubmit}
-                  className="d-flex flex-column flex-grow-1"
-                >
-                  <div className="card-body d-flex flex-column flex-grow-1">
-                    <div className="flex-grow-1">
-                      <div className="row">
-                        <div className="col-3">
-                          <label className="col-form-label">
-                            <span className="red">*</span> DRE/Lote
-                          </label>
-                          <Field
-                            component={MultiselectRaw}
-                            name="lotes"
-                            dataTestId="select-lotes"
-                            selected={values.lotes || []}
-                            options={lotes}
-                            onSelectedChanged={(
-                              values_: OpcaoMultiselectInterface[],
-                            ) => {
-                              form.change(
-                                `lotes`,
-                                values_.map((value_) => value_.value),
-                              );
-                              form.change(`tipos_unidades`, undefined);
-                            }}
-                            hasSelectAll
-                            placeholder="Selecione os Lote(s)"
-                            required
-                            validate={requiredMultiselect}
-                          />
-                        </div>
-                        <div className="col-3">
-                          <label className="label fw-normal pb-2 pt-2">
-                            <span className="red">*</span> Tipo de Unidade
-                          </label>
-                          <Field
-                            component={MultiselectRaw}
-                            placeholder="Selecione o(s) tipo(s) de unidade"
-                            name="tipos_unidades"
-                            dataTestId="select-tipos-unidades"
-                            options={tiposUnidadesOptions}
-                            selected={values.tipos_unidades || []}
-                            onSelectedChanged={(
-                              values_: OpcaoMultiselectInterface[],
-                            ) => {
-                              form.change("unidades_educacionais", undefined);
-                              form.change(
-                                `tipos_unidades`,
-                                values_.map((value_) => value_.value),
-                              );
-                              clearTimeout(debounceUnidadesRef.current);
-                              const lotes = values.lotes;
-                              const tiposUnidades = values_.map((v) => v.value);
-                              debounceUnidadesRef.current = setTimeout(() => {
-                                getUnidadesEducacionaisAsync({
-                                  lotes,
-                                  tipos_unidades: tiposUnidades,
-                                });
-                              }, 3000);
-                            }}
-                            onBlur={() => {
-                              clearTimeout(debounceUnidadesRef.current);
-                              debounceUnidadesRef.current = null;
-                              if (values.tipos_unidades?.length > 0) {
-                                getUnidadesEducacionaisAsync({
-                                  lotes: values.lotes,
-                                  tipos_unidades: values.tipos_unidades,
-                                });
-                              }
-                            }}
-                            required
-                            validate={requiredMultiselect}
-                          />
-                        </div>
-                        <div className="col-6">
-                          <label className="label fw-normal pb-2 pt-2">
-                            Unidades Educacionais
-                          </label>
-                          <Spin
-                            tip="Carregando unidades educacionais..."
-                            spinning={carregandoUnidades}
-                          >
+              {({ handleSubmit, form, values, submitting }) => {
+                const obterTextoBotao = () => {
+                  if (submitting) return "";
+                  if (isEdicao) return "Salvar Alterações";
+                  return "Salvar";
+                };
+                return (
+                  <form
+                    onSubmit={handleSubmit}
+                    className="d-flex flex-column flex-grow-1"
+                  >
+                    <div className="card-body d-flex flex-column flex-grow-1">
+                      <div className="flex-grow-1">
+                        <div className="row">
+                          <div className="col-3">
+                            <label className="col-form-label">
+                              <span className="red">*</span> DRE/Lote
+                            </label>
                             <Field
                               component={MultiselectRaw}
-                              name="unidades_educacionais"
-                              dataTestId="select-unidades-educacionais"
-                              options={unidadesEducacionais}
-                              selected={values.unidades_educacionais || []}
+                              name="lotes"
+                              dataTestId="select-lotes"
+                              selected={values.lotes || []}
+                              options={lotes}
                               onSelectedChanged={(
                                 values_: OpcaoMultiselectInterface[],
                               ) => {
                                 form.change(
-                                  "unidades_educacionais",
+                                  `lotes`,
                                   values_.map((value_) => value_.value),
                                 );
+                                form.change(`tipos_unidades`, undefined);
                               }}
-                              disabled={!values.lotes && !values.tipos_unidades}
+                              hasSelectAll
+                              placeholder="Selecione os Lote(s)"
+                              required
+                              validate={requiredMultiselect}
                             />
-                          </Spin>
+                          </div>
+                          <div className="col-3">
+                            <label className="label fw-normal pb-2 pt-2">
+                              <span className="red">*</span> Tipo de Unidade
+                            </label>
+                            <Field
+                              component={MultiselectRaw}
+                              placeholder="Selecione o(s) tipo(s) de unidade"
+                              name="tipos_unidades"
+                              dataTestId="select-tipos-unidades"
+                              options={tiposUnidadesOptions}
+                              selected={values.tipos_unidades || []}
+                              onSelectedChanged={(
+                                values_: OpcaoMultiselectInterface[],
+                              ) => {
+                                form.change("unidades_educacionais", undefined);
+                                form.change(
+                                  `tipos_unidades`,
+                                  values_.map((value_) => value_.value),
+                                );
+                                clearTimeout(debounceUnidadesRef.current);
+                                const lotes = values.lotes;
+                                const tiposUnidades = values_.map(
+                                  (v) => v.value,
+                                );
+                                debounceUnidadesRef.current = setTimeout(() => {
+                                  getUnidadesEducacionaisAsync({
+                                    lotes,
+                                    tipos_unidades: tiposUnidades,
+                                  });
+                                }, 3000);
+                              }}
+                              onBlur={() => {
+                                clearTimeout(debounceUnidadesRef.current);
+                                debounceUnidadesRef.current = null;
+                                if (values.tipos_unidades?.length > 0) {
+                                  getUnidadesEducacionaisAsync({
+                                    lotes: values.lotes,
+                                    tipos_unidades: values.tipos_unidades,
+                                  });
+                                }
+                              }}
+                              required
+                              validate={requiredMultiselect}
+                            />
+                          </div>
+                          <div className="col-6">
+                            <label className="label fw-normal pb-2 pt-2">
+                              Unidades Educacionais
+                            </label>
+                            <Spin
+                              tip="Carregando unidades educacionais..."
+                              spinning={carregandoUnidades}
+                            >
+                              <Field
+                                component={MultiselectRaw}
+                                name="unidades_educacionais"
+                                dataTestId="select-unidades-educacionais"
+                                options={unidadesEducacionais}
+                                selected={values.unidades_educacionais || []}
+                                onSelectedChanged={(
+                                  values_: OpcaoMultiselectInterface[],
+                                ) => {
+                                  form.change(
+                                    "unidades_educacionais",
+                                    values_.map((value_) => value_.value),
+                                  );
+                                }}
+                                disabled={
+                                  !values.lotes && !values.tipos_unidades
+                                }
+                              />
+                            </Spin>
+                          </div>
                         </div>
-                      </div>
-                      <div className="row mt-3">
-                        <div className="col-12 d-flex align-items-end">
-                          <strong className="me-2">Recorrência</strong>
-                          <hr className="flex-grow-1 mb-1" />
+                        <div className="row mt-3">
+                          <div className="col-12 d-flex align-items-end">
+                            <strong className="me-2">Recorrência</strong>
+                            <hr className="flex-grow-1 mb-1" />
+                          </div>
                         </div>
-                      </div>
-                      <FieldArray name="recorrencias">
-                        {({ fields }) => (
-                          <>
-                            {fields.map((name, index) => (
-                              <div key={name} className="row mt-2">
-                                <div className="col-5">
-                                  <label className="col-form-label">
-                                    <span className="red">* </span>Período
-                                    Letivo
-                                  </label>
-                                  <div className="row g-0">
-                                    <div className="col-6 pe-3">
-                                      <Field
-                                        component={InputComData}
-                                        placeholder="De"
-                                        name={`${name}.data_inicial`}
-                                        dataTestId={`input-data-inicial-${index}`}
-                                        required={!isEdicao}
-                                        disabled={isEdicao}
-                                        maxDate={
-                                          values.recorrencias?.[index]
-                                            ?.data_final
-                                            ? getDataObj(
-                                                values.recorrencias[index]
-                                                  .data_final,
-                                              )
-                                            : undefined
-                                        }
-                                        validate={
-                                          !isEdicao ? required : undefined
-                                        }
-                                      />
-                                    </div>
-                                    <div className="col-6">
-                                      <Field
-                                        component={InputComData}
-                                        placeholder="Até"
-                                        name={`${name}.data_final`}
-                                        dataTestId={`input-data-final-${index}`}
-                                        required={!isEdicao}
-                                        disabled={isEdicao}
-                                        minDate={
-                                          values.recorrencias?.[index]
-                                            ?.data_inicial
-                                            ? getDataObj(
-                                                values.recorrencias[index]
-                                                  .data_inicial,
-                                              )
-                                            : undefined
-                                        }
-                                        validate={
-                                          !isEdicao ? required : undefined
-                                        }
-                                      />
+                        <FieldArray name="recorrencias">
+                          {({ fields }) => (
+                            <>
+                              {fields.map((name, index) => (
+                                <div key={name} className="row mt-2">
+                                  <div className="col-5">
+                                    <label className="col-form-label">
+                                      <span className="red">* </span>Período
+                                      Letivo
+                                    </label>
+                                    <div className="row g-0">
+                                      <div className="col-6 pe-3">
+                                        <Field
+                                          component={InputComData}
+                                          placeholder="De"
+                                          name={`${name}.data_inicial`}
+                                          dataTestId={`input-data-inicial-${index}`}
+                                          required={!isEdicao}
+                                          disabled={isEdicao}
+                                          maxDate={
+                                            values.recorrencias?.[index]
+                                              ?.data_final
+                                              ? getDataObj(
+                                                  values.recorrencias[index]
+                                                    .data_final,
+                                                )
+                                              : undefined
+                                          }
+                                          validate={
+                                            !isEdicao ? required : undefined
+                                          }
+                                        />
+                                      </div>
+                                      <div className="col-6">
+                                        <Field
+                                          component={InputComData}
+                                          placeholder="Até"
+                                          name={`${name}.data_final`}
+                                          dataTestId={`input-data-final-${index}`}
+                                          required={!isEdicao}
+                                          disabled={isEdicao}
+                                          minDate={
+                                            values.recorrencias?.[index]
+                                              ?.data_inicial
+                                              ? getDataObj(
+                                                  values.recorrencias[index]
+                                                    .data_inicial,
+                                                )
+                                              : undefined
+                                          }
+                                          validate={
+                                            !isEdicao ? required : undefined
+                                          }
+                                        />
+                                      </div>
                                     </div>
                                   </div>
-                                </div>
-                                <div className="col-4">
-                                  <label className="label fw-normal pb-2 pt-2">
-                                    <span className="red">* </span>Períodos
-                                    Escolares
-                                  </label>
-                                  <Field
-                                    component={MultiselectRaw}
-                                    name={`${name}.periodos_escolares`}
-                                    dataTestId={`select-periodos-escolares-${index}`}
-                                    options={periodosEscolares}
-                                    selected={
-                                      values.recorrencias?.[index]
-                                        ?.periodos_escolares || []
-                                    }
-                                    onSelectedChanged={criarHandlerPeriodosEscolares(
-                                      form,
-                                      name,
-                                    )}
-                                    placeholder="Selecione os períodos"
-                                    required
-                                    validate={requiredMultiselect}
-                                  />
-                                </div>
-                                <div className="col-2 my-auto">
-                                  <Field
-                                    component={Weekly}
-                                    name={`${name}.dias_semana`}
-                                    label="Repetir"
-                                    required={!isEdicao}
-                                    disabled={isEdicao}
-                                    classNameArgs={`${isEdicao && "weekly-disabled"}`}
-                                    validate={
-                                      !isEdicao
-                                        ? requiredMultiselect
-                                        : undefined
-                                    }
-                                    dataTestId={`weekly-dias-semana-${index}`}
-                                    arrayDiasSemana={
-                                      values.recorrencias?.[index]
-                                        ?.dias_semana || []
-                                    }
-                                    handleWeekly={criarHandlerDiasSemana(
-                                      form,
-                                      name,
-                                      values,
-                                      index,
-                                    )}
-                                  />
-                                </div>
-                                {index > 0 && (
-                                  <div className="col-1 d-flex align-items-end pb-1">
-                                    <Botao
-                                      dataTestId={`btn-remover-recorrencia-${index}`}
-                                      onClick={criarHandlerRemoverRecorrencia(
-                                        fields,
+                                  <div className="col-4">
+                                    <label className="label fw-normal pb-2 pt-2">
+                                      <span className="red">* </span>Períodos
+                                      Escolares
+                                    </label>
+                                    <Field
+                                      component={MultiselectRaw}
+                                      name={`${name}.periodos_escolares`}
+                                      dataTestId={`select-periodos-escolares-${index}`}
+                                      options={periodosEscolares}
+                                      selected={
+                                        values.recorrencias?.[index]
+                                          ?.periodos_escolares || []
+                                      }
+                                      onSelectedChanged={criarHandlerPeriodosEscolares(
+                                        form,
+                                        name,
+                                      )}
+                                      placeholder="Selecione os períodos"
+                                      required
+                                      validate={requiredMultiselect}
+                                    />
+                                  </div>
+                                  <div className="col-2 my-auto">
+                                    <Field
+                                      component={Weekly}
+                                      name={`${name}.dias_semana`}
+                                      label="Repetir"
+                                      required={!isEdicao}
+                                      disabled={isEdicao}
+                                      classNameArgs={`${isEdicao && "weekly-disabled"}`}
+                                      validate={
+                                        !isEdicao
+                                          ? requiredMultiselect
+                                          : undefined
+                                      }
+                                      dataTestId={`weekly-dias-semana-${index}`}
+                                      arrayDiasSemana={
+                                        values.recorrencias?.[index]
+                                          ?.dias_semana || []
+                                      }
+                                      handleWeekly={criarHandlerDiasSemana(
+                                        form,
+                                        name,
+                                        values,
                                         index,
                                       )}
-                                      icon={BUTTON_ICON.TRASH}
+                                    />
+                                  </div>
+                                  {index > 0 && (
+                                    <div className="col-1 d-flex align-items-end pb-1">
+                                      <Botao
+                                        dataTestId={`btn-remover-recorrencia-${index}`}
+                                        onClick={criarHandlerRemoverRecorrencia(
+                                          fields,
+                                          index,
+                                        )}
+                                        icon={BUTTON_ICON.TRASH}
+                                        type={BUTTON_TYPE.BUTTON}
+                                        style={BUTTON_STYLE.GREEN_OUTLINE}
+                                      />
+                                    </div>
+                                  )}
+                                </div>
+                              ))}
+                              {!isEdicao && (
+                                <div className="row mt-3">
+                                  <div className="col-12 text-center">
+                                    <Botao
+                                      texto="Adicionar Recorrência"
+                                      dataTestId="btn-adicionar-recorrencia"
+                                      onClick={() => fields.push({})}
                                       type={BUTTON_TYPE.BUTTON}
                                       style={BUTTON_STYLE.GREEN_OUTLINE}
                                     />
                                   </div>
-                                )}
-                              </div>
-                            ))}
-                            {!isEdicao && (
-                              <div className="row mt-3">
-                                <div className="col-12 text-center">
-                                  <Botao
-                                    texto="Adicionar Recorrência"
-                                    dataTestId="btn-adicionar-recorrencia"
-                                    onClick={() => fields.push({})}
-                                    type={BUTTON_TYPE.BUTTON}
-                                    style={BUTTON_STYLE.GREEN_OUTLINE}
-                                  />
                                 </div>
-                              </div>
-                            )}
-                          </>
-                        )}
-                      </FieldArray>
-                    </div>
-                    <div className="row mt-4">
-                      <div className="col-12 text-end">
-                        {!isEdicao && (
+                              )}
+                            </>
+                          )}
+                        </FieldArray>
+                      </div>
+                      <div className="row mt-4">
+                        <div className="col-12 text-end">
+                          {!isEdicao && (
+                            <Botao
+                              texto="Limpar"
+                              dataTestId="btn-limpar"
+                              type={BUTTON_TYPE.BUTTON}
+                              style={BUTTON_STYLE.GREEN_OUTLINE}
+                              className="me-3"
+                              disabled={submitting}
+                              onClick={() => {
+                                form.reset();
+                                setUnidadesEducacionais([]);
+                              }}
+                            />
+                          )}
                           <Botao
-                            texto="Limpar"
-                            dataTestId="btn-limpar"
+                            texto="Cancelar"
+                            dataTestId="btn-cancelar"
                             type={BUTTON_TYPE.BUTTON}
                             style={BUTTON_STYLE.GREEN_OUTLINE}
                             className="me-3"
                             disabled={submitting}
-                            onClick={() => {
-                              form.reset();
-                              setUnidadesEducacionais([]);
-                            }}
+                            onClick={() => navigate(-1)}
                           />
-                        )}
-                        <Botao
-                          texto="Cancelar"
-                          dataTestId="btn-cancelar"
-                          type={BUTTON_TYPE.BUTTON}
-                          style={BUTTON_STYLE.GREEN_OUTLINE}
-                          className="me-3"
-                          disabled={submitting}
-                          onClick={() => navigate(-1)}
-                        />
-                        {isEdicao && (
+                          {isEdicao && (
+                            <Botao
+                              texto="Excluir Cadastro"
+                              dataTestId="btn-excluir"
+                              type={BUTTON_TYPE.BUTTON}
+                              style={BUTTON_STYLE.RED_OUTLINE}
+                              icon="fas fa-trash"
+                              className="me-3"
+                              disabled={submitting}
+                              onClick={() => setShowModalExcluir(true)}
+                            />
+                          )}
                           <Botao
-                            texto="Excluir Cadastro"
-                            dataTestId="btn-excluir"
+                            texto={obterTextoBotao()}
+                            dataTestId="btn-salvar"
+                            icon={submitting ? BUTTON_ICON.LOADING : undefined}
                             type={BUTTON_TYPE.BUTTON}
-                            style={BUTTON_STYLE.RED_OUTLINE}
-                            icon="fas fa-trash"
-                            className="me-3"
-                            disabled={submitting}
-                            onClick={() => setShowModalExcluir(true)}
+                            style={BUTTON_STYLE.GREEN}
+                            onClick={() => !submitting && handleSubmit()}
                           />
-                        )}
-                        <Botao
-                          texto={
-                            submitting
-                              ? ""
-                              : isEdicao
-                                ? "Salvar Alterações"
-                                : "Salvar"
-                          }
-                          dataTestId="btn-salvar"
-                          icon={submitting ? BUTTON_ICON.LOADING : undefined}
-                          type={BUTTON_TYPE.BUTTON}
-                          style={BUTTON_STYLE.GREEN}
-                          onClick={() => !submitting && handleSubmit()}
-                        />
+                        </div>
                       </div>
                     </div>
-                  </div>
-                </form>
-              )}
+                  </form>
+                );
+              }}
             </Form>
           </div>
         </Spin>

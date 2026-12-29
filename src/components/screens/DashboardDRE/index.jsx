@@ -67,7 +67,7 @@ export const DashboardDRE = (props) => {
               {lote.label}
             </Option>
           );
-        })
+        }),
       )
     : [];
 
@@ -100,7 +100,7 @@ export const DashboardDRE = (props) => {
 
     await getSolicitacoesPendentesDRE(params).then((response) => {
       pendentesAutorizacaoListSolicitacao = ajustarFormatoLog(
-        response.data.results
+        response.data.results,
       );
     });
 
@@ -135,7 +135,7 @@ export const DashboardDRE = (props) => {
     await getSolicitacoesPendentesValidacaoDRE(
       filtroPorVencimento,
       visao,
-      prepararParametros(values)
+      prepararParametros(values),
     ).then((response) => {
       const resumo = response.data.results;
       const correcaoOk = corrigeResumo(resumo);
@@ -232,9 +232,9 @@ export const DashboardDRE = (props) => {
                 </div>
                 <div className="pt-3" />
                 <div className="row pt-3">
-                  {cards.map((card, key) => {
+                  {cards.map((card) => {
                     return resumo[card.titulo] ? (
-                      <div key={key} className="col-6 pb-3">
+                      <div key={card.titulo} className="col-6 pb-3">
                         <Link
                           to={linkTo(card.link)}
                           state={{
@@ -255,7 +255,7 @@ export const DashboardDRE = (props) => {
                         </Link>
                       </div>
                     ) : (
-                      <div key={key} className="col-6 pb-3">
+                      <div key={card.titulo} className="col-6 pb-3">
                         <Link
                           to={linkTo(card.link)}
                           state={{

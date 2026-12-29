@@ -81,9 +81,9 @@ const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
                       <div>Status</div>
                     </div>
 
-                    {objeto.documentos.map((documento, index) => (
+                    {objeto.documentos.map((documento) => (
                       <div
-                        key={`${documento.uuid}-${index}`}
+                        key={documento.uuid}
                         className="grid-table body-table"
                       >
                         <div>{documento.numero_laudo}</div>

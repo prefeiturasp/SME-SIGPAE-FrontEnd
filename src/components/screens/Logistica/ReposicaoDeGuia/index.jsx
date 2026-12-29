@@ -176,11 +176,7 @@ export default () => {
   };
 
   const validaObservacoes = (values, index) => (value) => {
-    if (
-      !values[`ocorrencias_${index}`] ||
-      !values[`ocorrencias_${index}`].length
-    )
-      return undefined;
+    if (!values[`ocorrencias_${index}`]?.length) return undefined;
     if (value === undefined)
       return "Campo obrigatório caso existam uma ou mais ocorrências";
   };
@@ -246,10 +242,7 @@ export default () => {
   const registraOcorrenciasPorStatus = (values, index, statusRecebido) => {
     if (statusRecebido) {
       values[`status_${index}`] = "Recebido";
-      if (
-        values[`ocorrencias_${index}`] &&
-        values[`ocorrencias_${index}`].length
-      ) {
+      if (values[`ocorrencias_${index}`]?.length) {
         let oldOcorrenciasApagadas = ocorrenciasApagadas[index]
           ? ocorrenciasApagadas[index]
           : [];
@@ -260,10 +253,7 @@ export default () => {
       }
 
       values[`ocorrencias_${index}`] = [];
-    } else if (
-      ocorrenciasApagadas[index] &&
-      ocorrenciasApagadas[index].length
-    ) {
+    } else if (ocorrenciasApagadas[index]?.length) {
       values[`ocorrencias_${index}`] = ocorrenciasApagadas[index];
       ocorrenciasApagadas[index] = [];
     }

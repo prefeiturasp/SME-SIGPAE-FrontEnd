@@ -15,7 +15,7 @@ api.interceptors.request.use(function (config) {
   if (config.url.includes("/media/")) return config;
   if (!config.url.endsWith("/")) {
     throw new Error(
-      "URLs devem obrigatoriamente terminar em '/': " + config.url
+      "URLs devem obrigatoriamente terminar em '/': " + config.url,
     );
   }
   return config;
@@ -41,7 +41,7 @@ api.interceptors.request.use(
   },
   (error) => {
     return Promise.reject(error);
-  }
+  },
 );
 
 const refreshAndRetryQueue = [];
@@ -53,15 +53,11 @@ api.interceptors.response.use(
   async (error) => {
     const originalRequest = error.config;
 
-    if (originalRequest && originalRequest.skipAuthRefresh) {
+    if (originalRequest?.skipAuthRefresh) {
       return Promise.reject(error);
     }
 
-    if (
-      authService.isLoggedIn() &&
-      error.response &&
-      error.response.status === 401
-    ) {
+    if (authService.isLoggedIn() && error.response?.status === 401) {
       if (!isRefreshing) {
         isRefreshing = true;
         try {
@@ -69,9 +65,8 @@ api.interceptors.response.use(
           if (newAccessToken.status !== StatusCodes.OK) {
             authService.logout();
           }
-          error.config.headers[
-            "Authorization"
-          ] = `JWT ${newAccessToken.data.access}`;
+          error.config.headers["Authorization"] =
+            `JWT ${newAccessToken.data.access}`;
 
           refreshAndRetryQueue.forEach(({ config, resolve, reject }) => {
             api
@@ -99,7 +94,7 @@ api.interceptors.response.use(
 
     // Return a Promise rejection if the status code is not 401
     return Promise.reject(error);
-  }
+  },
 );
 
 export default api;

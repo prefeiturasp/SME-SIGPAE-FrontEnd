@@ -26,9 +26,9 @@ export const HistoricoCancelamento = ({ ...props }) => {
                 inclusao.cancelado_justificativa &&
                 !inclusao.encerrado_a_partir_de,
             )
-            .map((inclusao, key) => {
+            .map((inclusao) => {
               return (
-                <div key={key}>
+                <div key={inclusao.uuid}>
                   {inclusao.data ||
                     `${
                       inclusao.periodo_escolar.nome

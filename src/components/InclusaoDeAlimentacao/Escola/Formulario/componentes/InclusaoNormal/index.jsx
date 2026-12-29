@@ -201,7 +201,7 @@ export const PeriodosInclusaoNormal = ({
       <FieldArray name="quantidades_periodo">
         {({ fields }) =>
           fields.map((name, indice) => (
-            <div className="mt-1" key={indice}>
+            <div className="mt-1" key={name}>
               <div className="row">
                 <div className="col-3">
                   <div

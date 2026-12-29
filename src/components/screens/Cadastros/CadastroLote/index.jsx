@@ -95,10 +95,9 @@ class CadastroLote extends Component {
     }
     const urlParams = new URLSearchParams(window.location.search);
 
-    const uuid =
-      this.props.location && this.props.location.state
-        ? this.props.location.state.uuid
-        : urlParams.get("uuid");
+    const uuid = this.props.location?.state
+      ? this.props.location.state.uuid
+      : urlParams.get("uuid");
     if (uuid && !loading && !loteCarregado) {
       getLote(uuid).then((response) => {
         if (response.status !== HTTP_STATUS.NOT_FOUND) {
@@ -134,7 +133,7 @@ class CadastroLote extends Component {
     }
 
     if (
-      ((location && location.state) || uuid) &&
+      (location?.state || uuid) &&
       diretoria_regional &&
       !escolasParaEdicaoCarregadas
     ) {

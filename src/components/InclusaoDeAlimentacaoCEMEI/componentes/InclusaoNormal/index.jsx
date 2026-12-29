@@ -63,7 +63,7 @@ export const PeriodosCEIeouEMEI = ({
       {({ fields }) =>
         fields.map((name, indice) =>
           motivoEspecifico ? (
-            <div className="periodos_cei_emei mt-1 mb-3" key={indice}>
+            <div className="periodos_cei_emei mt-1 mb-3" key={name}>
               <div
                 className={`period-quantity number-${indice} ps-5 pt-2 pb-2`}
                 data-testid={`div-checkbox-${getPeriodo(indice).nome}`}
@@ -141,7 +141,7 @@ export const PeriodosCEIeouEMEI = ({
               )}
             </div>
           ) : (
-            <div className="periodos_cei_emei mt-1 mb-3" key={indice}>
+            <div className="periodos_cei_emei mt-1 mb-3" key={name}>
               <div
                 className={`period-quantity number-${indice} ps-5 pt-2 pb-2`}
                 data-testid={`div-checkbox-${getPeriodo(indice).nome}`}

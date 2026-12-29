@@ -450,11 +450,9 @@ export class StatusSolicitacoes extends Component {
                   tipo={tipoCard}
                   icone={icone}
                 />
-                {!loading &&
-                  solicitacoesFiltrados &&
-                  solicitacoesFiltrados.length === 0 && (
-                    <div>Não há solicitações neste status</div>
-                  )}
+                {!loading && solicitacoesFiltrados?.length === 0 && (
+                  <div>Não há solicitações neste status</div>
+                )}
                 <Paginacao
                   onChange={this.navegacaoPage}
                   total={count}

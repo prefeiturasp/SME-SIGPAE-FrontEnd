@@ -75,10 +75,10 @@ export const RelatorioHistoricoJustificativaEscola = (props) => {
     );
   };
 
-  return (
-    <div>
-      {solicitacao.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA ? (
-        EXIBIR_HISTORICO_CANCELAMENTO_ESCOLA ? (
+  const renderizarHistorico = () => {
+    if (solicitacao.tipo === TIPOS_SOLICITACAO_LABEL.SOLICITACAO_UNIFICADA) {
+      if (EXIBIR_HISTORICO_CANCELAMENTO_ESCOLA)
+        return (
           <div className="question-history">
             <hr />
             <div className="row title">
@@ -115,9 +115,13 @@ export const RelatorioHistoricoJustificativaEscola = (props) => {
               </div>
             }
           </div>
-        ) : solicitacao.escolas_quantidades.some(
-            (eq) => eq.cancelado && (visao === DRE || visao === CODAE),
-          ) ? (
+        );
+      if (
+        solicitacao.escolas_quantidades.some(
+          (eq) => eq.cancelado && (visao === DRE || visao === CODAE),
+        )
+      )
+        return (
           <div className="question-history">
             <hr />
             <div className="row title">
@@ -165,25 +169,45 @@ export const RelatorioHistoricoJustificativaEscola = (props) => {
               );
             })}
           </div>
-        ) : null
-      ) : (
-        EXIBIR_HISTORICO && (
-          <div className="question-history">
-            <hr />
-            <div className="row title">
-              <div className="col-12">
-                <p>Histórico de justificativas</p>
-              </div>
+        );
+      return null;
+    }
+    return (
+      EXIBIR_HISTORICO && (
+        <div className="question-history">
+          <hr />
+          <div className="row title">
+            <div className="col-12">
+              <p>Histórico de justificativas</p>
             </div>
-            {solicitacao.logs.map((log, key) => {
-              return log.status_evento_explicacao === "Escola cancelou" ? (
+          </div>
+          {solicitacao.logs.map((log, key) => {
+            return log.status_evento_explicacao === "Escola cancelou" ? (
+              <div key={key} className="question-log">
+                <div>
+                  {log.criado_em} -{" "}
+                  {log.usuario.tipo_usuario === TIPO_USUARIO.ESCOLA
+                    ? "ESCOLA CANCELOU"
+                    : "DRE CANCELOU"}
+                  <div className="is-it-possible">
+                    {log.justificativa && (
+                      <div className="obs">
+                        Observação do Cancelamento: {log.justificativa}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              </div>
+            ) : (
+              log.status_evento_explicacao === "DRE cancelou" && (
                 <div key={key} className="question-log">
                   <div>
                     {log.criado_em} -{" "}
                     {log.usuario.tipo_usuario === TIPO_USUARIO.ESCOLA
-                      ? "ESCOLA CANCELOU"
-                      : "DRE CANCELOU"}
+                      ? "ESCOLA"
+                      : "DRE"}
                     <div className="is-it-possible">
+                      <div className="title">Cancelou</div>
                       {log.justificativa && (
                         <div className="obs">
                           Observação do Cancelamento: {log.justificativa}
@@ -192,32 +216,14 @@ export const RelatorioHistoricoJustificativaEscola = (props) => {
                     </div>
                   </div>
                 </div>
-              ) : (
-                log.status_evento_explicacao === "DRE cancelou" && (
-                  <div key={key} className="question-log">
-                    <div>
-                      {log.criado_em} -{" "}
-                      {log.usuario.tipo_usuario === TIPO_USUARIO.ESCOLA
-                        ? "ESCOLA"
-                        : "DRE"}
-                      <div className="is-it-possible">
-                        <div className="title">Cancelou</div>
-                        {log.justificativa && (
-                          <div className="obs">
-                            Observação do Cancelamento: {log.justificativa}
-                          </div>
-                        )}
-                      </div>
-                    </div>
-                  </div>
-                )
-              );
-            })}
-          </div>
-        )
-      )}
-    </div>
-  );
+              )
+            );
+          })}
+        </div>
+      )
+    );
+  };
+  return <div>{renderizarHistorico()}</div>;
 };
 
 export default RelatorioHistoricoJustificativaEscola;

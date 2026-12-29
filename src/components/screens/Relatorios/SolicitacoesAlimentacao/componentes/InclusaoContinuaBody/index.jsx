@@ -123,7 +123,7 @@ export const InclusaoContinuaBody = ({ ...props }) => {
                 </div>
               )}
             </div>
-            {quantidadesPeriodo.map((quantidade_periodo, idx) => {
+            {quantidadesPeriodo.map((quantidade_periodo) => {
               const tiposAlimentacao = quantidade_periodo.tipos_alimentacao
                 .map((tipo_alimentacao) => tipo_alimentacao.nome)
                 .join(", ");
@@ -134,14 +134,14 @@ export const InclusaoContinuaBody = ({ ...props }) => {
               return (
                 <div
                   className={`row ${linhaCancelada ? "cancelado" : ""}`}
-                  key={idx}
+                  key={quantidade_periodo.uuid}
                 >
                   {solicitacao.motivo.nome !== "ETEC" && (
                     <div className="col-3 weekly">
                       {WEEK.map((day, key) => {
                         return (
                           <span
-                            key={key}
+                            key={day.value}
                             className={
                               quantidade_periodo.dias_semana
                                 .map(String)
@@ -209,9 +209,12 @@ export const InclusaoContinuaBody = ({ ...props }) => {
                   <strong>Histórico de cancelamento</strong>
                   {quantidadesPeriodo
                     .filter((quantidadePeriodo) => quantidadePeriodo.cancelado)
-                    .map((quantidadePeriodo, key) => {
+                    .map((quantidadePeriodo) => {
                       return (
-                        <div className="cancelado_justificativa" key={key}>
+                        <div
+                          className="cancelado_justificativa"
+                          key={quantidadePeriodo.uuid}
+                        >
                           {quantidadePeriodo.data ||
                             `${
                               quantidadePeriodo.periodo_escolar.nome

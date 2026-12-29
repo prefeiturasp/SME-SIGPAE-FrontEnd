@@ -8,7 +8,7 @@ export default ({ insucesso }) => {
       <div className="relatorio-conferencia">
         <p className="titulo-recebimento">
           <i className="fas fa-exclamation-triangle ocorrencia" />
-          Dados do Insucesso
+          {"Dados do Insucesso"}
         </p>
 
         <div className="row">

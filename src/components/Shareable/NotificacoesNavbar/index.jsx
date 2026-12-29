@@ -45,11 +45,11 @@ export default () => {
     <div className="menu-notificacoes">
       <table className="table mb-0">
         <tbody>
-          {notificacoes?.map((notificacao, index) => {
+          {notificacoes?.map((notificacao) => {
             return (
               <tr
                 onClick={() => goToNotificacoes(notificacao)}
-                key={index}
+                key={notificacao.uuid}
                 className={`tr-notificacoes ${
                   notificacao.lido ? "lida" : "nao-lida"
                 }`}

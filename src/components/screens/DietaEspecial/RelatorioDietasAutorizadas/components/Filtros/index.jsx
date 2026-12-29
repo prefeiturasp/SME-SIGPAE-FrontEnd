@@ -208,7 +208,7 @@ export const Filtros = ({ ...props }) => {
                     naoDesabilitarPrimeiraOpcao
                     onChangeEffect={async (e) => {
                       const value = e.target.value;
-                      if (value && value.length === 0) {
+                      if (value?.length === 0) {
                         setUnidadesEducacionais([]);
                         form.change(
                           "unidades_educacionais_selecionadas",

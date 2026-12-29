@@ -173,7 +173,7 @@ export const SolicitacoesSimilaresInclusaoNormal = ({ ...props }) => {
                                 {WEEK.map((day, key) => {
                                   return (
                                     <span
-                                      key={key}
+                                      key={day.value}
                                       className={
                                         quantidade_por_periodo.dias_semana
                                           .map(String)

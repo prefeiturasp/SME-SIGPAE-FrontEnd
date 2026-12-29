@@ -240,16 +240,19 @@ export const getDataHomologacao = (logs) => {
   return homolog ? homolog.criado_em : "--";
 };
 
-export const deParaStatusAltCronograma = (status) =>
-  [
-    "Cronograma ciente",
-    "Aprovado Abastecimento",
-    "Reprovado Abastecimento",
-  ].includes(status)
-    ? "Em análise"
-    : ["Alteração Enviada ao Fornecedor"].includes(status)
-      ? "Recebida Alteração da CODAE"
-      : status;
+export const deParaStatusAltCronograma = (status) => {
+  if (
+    [
+      "Cronograma ciente",
+      "Aprovado Abastecimento",
+      "Reprovado Abastecimento",
+    ].includes(status)
+  )
+    return "Em análise";
+  if (["Alteração Enviada ao Fornecedor"].includes(status))
+    return "Recebida Alteração da CODAE";
+  return status;
+};
 
 export const formatarPara4Digitos = (numero) => {
   let numeroFormatado = numero.toString();

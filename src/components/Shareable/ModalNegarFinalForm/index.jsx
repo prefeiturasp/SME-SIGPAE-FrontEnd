@@ -32,7 +32,7 @@ export const ModalNegarFinalForm = ({ ...props }) => {
   const [isSubmitting, setIsSubmitting] = useState(false);
 
   const solicitacaoAlimentacaoContext = useContext(
-    SolicitacaoAlimentacaoContext
+    SolicitacaoAlimentacaoContext,
   );
 
   const onSubmit = async (values) => {
@@ -44,9 +44,9 @@ export const ModalNegarFinalForm = ({ ...props }) => {
       closeModal();
       if (loadSolicitacao) {
         const response = await loadSolicitacao(solicitacao.uuid);
-        if (response && response.status === HTTP_STATUS.OK) {
+        if (response?.status === HTTP_STATUS.OK) {
           solicitacaoAlimentacaoContext.updateSolicitacaoAlimentacao(
-            response.data
+            response.data,
           );
         }
       }
@@ -79,7 +79,7 @@ export const ModalNegarFinalForm = ({ ...props }) => {
                     required
                     validate={composeValidators(
                       textAreaRequired,
-                      peloMenosUmCaractere
+                      peloMenosUmCaractere,
                     )}
                     onChange={(_, editor) => {
                       const value_ = editor.getData();

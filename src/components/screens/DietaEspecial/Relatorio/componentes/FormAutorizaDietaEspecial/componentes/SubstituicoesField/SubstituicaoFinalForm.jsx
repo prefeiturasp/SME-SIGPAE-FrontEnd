@@ -52,15 +52,16 @@ export default class SubstituicoesField extends Component {
     } = this.props;
 
     const currentAlimento =
-      values.substituicoes && values.substituicoes[index]?.alimento;
+      values.substituicoes &&
+      values.substituicoes[index] &&
+      values.substituicoes[index].alimento;
     const alimentosFiltrados = currentAlimento
       ? alimentos.filter(
           (a) => a.ativo || String(a.id) === String(currentAlimento),
         )
       : alimentos.filter((a) => a.ativo);
 
-    const currentSubstitutos =
-      (values.substituicoes && values.substituicoes[index]?.substitutos) || [];
+    const currentSubstitutos = values.substituicoes?.[index]?.substitutos || [];
     const produtosFiltrados =
       currentSubstitutos.length > 0
         ? produtos.filter((p) => p.ativo || currentSubstitutos.includes(p.uuid))

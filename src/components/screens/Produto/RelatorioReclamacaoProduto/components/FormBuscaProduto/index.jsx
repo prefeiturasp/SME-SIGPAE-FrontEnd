@@ -92,9 +92,9 @@ const FormBuscaProduto = ({ setFiltros, setPage }) => {
   };
 
   const opcoesStatusReclamacao = () => {
-    return getOpcoesStatusReclamacao().map((item, index) => {
+    return getOpcoesStatusReclamacao().map((item) => {
       return (
-        <Option disabled={item.disabled} key={index} value={item.value}>
+        <Option disabled={item.disabled} key={item.value} value={item.value}>
           {item.option}
         </Option>
       );

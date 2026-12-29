@@ -338,14 +338,18 @@ const Relatorio = (props) => {
                               <Botao
                                 texto={textoBotaoAprova}
                                 type={BUTTON_TYPE.BUTTON}
-                                onClick={() =>
-                                  EXIBIR_MODAL_AUTORIZACAO
-                                    ? showAutorizarModal()
-                                    : tipoPerfil ===
-                                        TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
-                                      ? showModalObservacaoCodae()
-                                      : handleSubmit()
-                                }
+                                onClick={() => {
+                                  if (EXIBIR_MODAL_AUTORIZACAO) {
+                                    showAutorizarModal();
+                                  } else if (
+                                    tipoPerfil ===
+                                    TIPO_PERFIL.GESTAO_ALIMENTACAO_TERCEIRIZADA
+                                  ) {
+                                    showModalObservacaoCodae();
+                                  } else {
+                                    handleSubmit();
+                                  }
+                                }}
                                 disabled={isSubmitting}
                                 style={BUTTON_STYLE.GREEN}
                                 className="custom-col-width ms-3"
@@ -370,7 +374,7 @@ const Relatorio = (props) => {
                               {solicitacaoKitLanche.terceirizada_conferiu_gestao ? (
                                 <label className="ms-3 conferido">
                                   <i className="fas fa-check me-2" />
-                                  Solicitação Conferida
+                                  {"Solicitação Conferida"}
                                 </label>
                               ) : (
                                 <BotaoMarcarConferencia

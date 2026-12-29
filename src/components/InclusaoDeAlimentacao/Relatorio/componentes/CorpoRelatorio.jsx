@@ -44,10 +44,10 @@ const renderParteAvulsa = (
   return (
     <table className="table-reasons-inclusao">
       <tbody>
-        {Object.entries(diasMotivosFormatados).map((dadosMotivo, key) => {
+        {Object.entries(diasMotivosFormatados).map((dadosMotivo) => {
           const [motivo, datas] = dadosMotivo;
           return (
-            <Fragment key={key}>
+            <Fragment key={motivo}>
               <tr className="row">
                 <th className="col-2">Motivo</th>
                 <th className="col-10">Dia(s) de inclusão</th>
@@ -94,16 +94,16 @@ const renderParteAvulsa = (
               inclusao.motivo.nome.includes("Outro") ||
               inclusao.motivo.nome.includes("Evento Específico"),
           )
-          .map((inclusao, key) => {
+          .map((inclusao) => {
             return [
-              <tr className="row" key={key}>
+              <tr className="row" key={inclusao.uuid}>
                 <th className="col-2">Motivo</th>
                 <th className="col-10">Dia de inclusão</th>
               </tr>,
-              <tr className="row" key={key}>
+              <tr className="row" key={inclusao.uuid}>
                 <td className="col-2">{inclusao.motivo.nome}</td>
                 <td
-                  key={key}
+                  key={inclusao.uuid}
                   className={`col-2 ${
                     inclusao.cancelado ||
                     inclusaoDeAlimentacao.status === "ESCOLA_CANCELOU"
@@ -124,21 +124,21 @@ const renderParteAvulsa = (
                   )}
                 </td>
               </tr>,
-              <tr className="row" key={key}>
+              <tr className="row" key={inclusao.uuid}>
                 <th className="col-12">
                   {inclusao.motivo.nome.includes("Evento Específico")
                     ? "Descrição do Evento"
                     : "Qual o motivo?"}
                 </th>
               </tr>,
-              <tr className="row" key={key}>
+              <tr className="row" key={inclusao.uuid}>
                 <td className="col-12">
                   {inclusao.motivo.nome.includes("Evento Específico")
                     ? inclusao.evento
                     : inclusao.outro_motivo}
                 </td>
               </tr>,
-              <hr key={key} />,
+              <hr key={inclusao.uuid} />,
             ];
           })}
       </tbody>
@@ -267,16 +267,13 @@ export const CorpoRelatorio = ({ ...props }) => {
         <div className="ps-2 my-auto offset-1 col-5">
           <span className="requester">Escola Solicitante</span>
           <br />
-          <span className="dre-name">
-            {inclusaoDeAlimentacao.escola && inclusaoDeAlimentacao.escola.nome}
-          </span>
+          <span className="dre-name">{inclusaoDeAlimentacao.escola?.nome}</span>
         </div>
         <div className="my-auto col-4">
           <span className="requester">Código EOL</span>
           <br />
           <span className="dre-name">
-            {inclusaoDeAlimentacao.escola &&
-              inclusaoDeAlimentacao.escola.codigo_eol}
+            {inclusaoDeAlimentacao.escola?.codigo_eol}
           </span>
         </div>
       </div>
@@ -290,17 +287,13 @@ export const CorpoRelatorio = ({ ...props }) => {
         <div className="col-3 report-label-value">
           <p>Lote</p>
           <p className="value-important">
-            {inclusaoDeAlimentacao.escola &&
-              inclusaoDeAlimentacao.escola.lote &&
-              inclusaoDeAlimentacao.escola.lote.nome}
+            {inclusaoDeAlimentacao.escola?.lote?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
           <p>Tipo de Gestão</p>
           <p className="value-important">
-            {inclusaoDeAlimentacao.escola &&
-              inclusaoDeAlimentacao.escola.tipo_gestao &&
-              inclusaoDeAlimentacao.escola.tipo_gestao.nome}
+            {inclusaoDeAlimentacao.escola?.tipo_gestao?.nome}
           </p>
         </div>
         <div className="col-3 report-label-value">
@@ -331,7 +324,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                   <div className="row">
                     <div className="col-2">
                       <p>
-                        Solicitação Similar:
+                        {"Solicitação Similar:"}
                         <b className="gatilho-style">
                           <Link
                             style={{
@@ -395,7 +388,7 @@ export const CorpoRelatorio = ({ ...props }) => {
               </tr>
               {!ehInclusaoCei(tipoSolicitacao) ? (
                 inclusaoDeAlimentacao.quantidades_periodo.map(
-                  (quantidade_por_periodo, key) => {
+                  (quantidade_por_periodo) => {
                     return [
                       <tr
                         className={
@@ -405,7 +398,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                             ? "cancelado"
                             : ""
                         }
-                        key={key}
+                        key={quantidade_por_periodo.uuid}
                       >
                         {ehInclusaoContinua(tipoSolicitacao) &&
                           inclusaoDeAlimentacao.motivo.nome !== "ETEC" && (
@@ -413,7 +406,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                               {WEEK.map((day, key) => {
                                 return (
                                   <span
-                                    key={key}
+                                    key={day.value}
                                     className={
                                       quantidade_por_periodo.dias_semana
                                         .map(String)
@@ -431,10 +424,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                             </td>
                           )}
                         <td>
-                          <p>
-                            {quantidade_por_periodo.periodo_escolar &&
-                              quantidade_por_periodo.periodo_escolar.nome}
-                          </p>
+                          <p>{quantidade_por_periodo.periodo_escolar?.nome}</p>
                         </td>
                         <td>
                           <p>
@@ -450,7 +440,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                       </tr>,
                       ehInclusaoContinua(tipoSolicitacao) && (
                         <tr
-                          key={key}
+                          key={quantidade_por_periodo.uuid}
                           className={
                             quantidade_por_periodo.cancelado ||
                             inclusaoDeAlimentacao.status === "ESCOLA_CANCELOU"

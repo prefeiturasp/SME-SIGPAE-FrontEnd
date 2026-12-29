@@ -293,13 +293,12 @@ export default () => {
 
           <div className="row" data-testid="data-status-section">
             <div className="col-6" data-testid="data-criacao">
-              Data da Criação:
+              {"Data da Criação:"}
               <span className="green-bold"> {objeto?.criado_em}</span>
             </div>
 
             <div className="col-6" data-testid="status-documento">
-              Status:
-              <span className="green-bold"> {objeto?.status}</span>
+              Status:<span className="green-bold"> {objeto?.status}</span>
             </div>
           </div>
 

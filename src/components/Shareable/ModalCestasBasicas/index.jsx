@@ -36,7 +36,7 @@ const ModalCestasBasicas = () => {
               No dia <span className="green fw-bold">03/11/2026 </span>
               iniciaremos a entrega de{" "}
               <span className="fw-bold">cestas básicas </span>
-              nas Unidades Escolares destinadas aos estudantes da
+              {"nas Unidades Escolares destinadas aos estudantes da"}
               <span className="fw-bold">
                 {" "}
                 Rede Municipal de Ensino de São Paulo.{" "}
@@ -57,9 +57,9 @@ const ModalCestasBasicas = () => {
 
           <div className="row py-2">
             <div className="col-12">
-              <span className="fw-bold">Você receberá um e-mail </span>
-              com as datas de entrega e orientações para o recebimento,
-              armazenamento e distribuição das cestas para os estudantes.
+              <span className="fw-bold">Você receberá um e-mail </span>com as
+              datas de entrega e orientações para o recebimento, armazenamento e
+              distribuição das cestas para os estudantes.
             </div>
           </div>
 
