@@ -15,14 +15,6 @@ export const LABELS = [
   "Dez",
 ];
 
-export const chartData = (dataset) => {
-  return {
-    labels: LABELS,
-    graficoEvolucao: null,
-    datasets: dataset || [],
-  };
-};
-
 export const DATA_DEFAULT_SOLICITACAO = {
   fill: false,
   lineTension: 0.1,

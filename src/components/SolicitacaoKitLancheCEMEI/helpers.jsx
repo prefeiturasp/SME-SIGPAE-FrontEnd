@@ -27,10 +27,10 @@ export const formataSubmit = (values, faixasEtariasCEI) => {
           quantidade_alunos:
             values.solicitacao_cei.faixas_quantidades[faixa_uuid],
           matriculados_quando_criado: faixasEtariasCEI.find(
-            (faixa) => faixa.faixa_etaria.uuid === faixa_uuid
+            (faixa) => faixa.faixa_etaria.uuid === faixa_uuid,
           ).count,
         });
-      }
+      },
     );
     values.solicitacao_cei.faixas_quantidades = faixasQuantidades;
   }
@@ -54,13 +54,13 @@ export const getNumeroTotalKits = (values, ehRelatorio = false) => {
       Object.values(values.solicitacao_cei.faixas_quantidades).forEach(
         (faixa) => {
           totalCEI += parseInt(faixa.quantidade_alunos);
-        }
+        },
       );
     } else {
       Object.values(values.solicitacao_cei.faixas_quantidades).forEach(
         (valor) => {
           totalCEI += parseInt(valor);
-        }
+        },
       );
     }
     if (values.solicitacao_cei.kits && values.solicitacao_cei.kits.length > 0) {
@@ -114,34 +114,4 @@ export const checaPrazo = (prioridade) => {
     texto = "Solicitação no prazo limite";
   }
   return texto;
-};
-
-export const filtraAlunosCEIcomDietaEspecial = (
-  solicitacaoKitLancheCEMEI,
-  alunosComDietaEspecial
-) => {
-  let alunosCEIfiltrados = [];
-  if (solicitacaoKitLancheCEMEI.solicitacao_cei) {
-    alunosCEIfiltrados = alunosComDietaEspecial.filter((aluno) =>
-      solicitacaoKitLancheCEMEI.solicitacao_cei.alunos_com_dieta_especial_participantes.includes(
-        aluno.uuid
-      )
-    );
-  }
-  return alunosCEIfiltrados;
-};
-
-export const filtraAlunosEMEIcomDietaEspecial = (
-  solicitacaoKitLancheCEMEI,
-  alunosComDietaEspecial
-) => {
-  let alunosEMEIfiltrados = [];
-  if (solicitacaoKitLancheCEMEI.solicitacao_emei) {
-    alunosEMEIfiltrados = alunosComDietaEspecial.filter((aluno) =>
-      solicitacaoKitLancheCEMEI.solicitacao_emei.alunos_com_dieta_especial_participantes.includes(
-        aluno.uuid
-      )
-    );
-  }
-  return alunosEMEIfiltrados;
 };

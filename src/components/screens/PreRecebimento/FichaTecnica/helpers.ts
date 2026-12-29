@@ -181,22 +181,6 @@ export const carregarUnidadesMedida = async (
   setUnidadesMedidaOptions(response.data.results);
 };
 
-export const carregarTerceirizada = async (
-  ficha: FichaTecnicaDetalhada,
-  meusDados: Record<string, any>,
-  setProponente: Dispatch<SetStateAction<TerceirizadaComEnderecoInterface>>,
-) => {
-  if (ficha.empresa?.uuid) {
-    const response = await getTerceirizadaUUID(ficha.empresa.uuid);
-    setProponente(response.data);
-  } else if (meusDados) {
-    const response = await getTerceirizadaUUID(
-      meusDados.vinculo_atual.instituicao.uuid,
-    );
-    setProponente(response.data);
-  }
-};
-
 export const carregarDadosCadastrar = async (
   listaInformacoesNutricionaisFichaTecnica: MutableRefObject<
     InformacaoNutricional[]

@@ -17,21 +17,6 @@ export const getDREPedidosDeKitLanche = async (
   return response.data;
 };
 
-export const getDREPedidosDeKitLancheReprovados = (tipoSolicitacao) => {
-  const url = `${getPath(
-    tipoSolicitacao,
-  )}/pedidos-reprovados-diretoria-regional/`;
-  const OBJ_REQUEST = {
-    headers: AUTH_TOKEN,
-    method: "GET",
-  };
-  return fetch(url, OBJ_REQUEST)
-    .then((result) => {
-      return result.json();
-    })
-    .catch(() => {});
-};
-
 export const DREValidaKitLancheAvulso = (uuid, _, tipoSolicitacao) => {
   const url = `${getPath(tipoSolicitacao)}/${uuid}/${FLUXO.DRE_VALIDA}/`;
   const OBJ_REQUEST = {

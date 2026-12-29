@@ -59,22 +59,6 @@ export const CODAEAutorizaKitLancheAvulso = (
     });
 };
 
-export const getCODAEPedidosKitLanchePendentes = (
-  filtroAplicado,
-  tipoSolicitacao,
-) => {
-  const url = `${getPath(tipoSolicitacao)}/${PEDIDOS.CODAE}/${filtroAplicado}/`;
-  const OBJ_REQUEST = {
-    headers: AUTH_TOKEN,
-    method: "GET",
-  };
-  return fetch(url, OBJ_REQUEST)
-    .then((result) => {
-      return result.json();
-    })
-    .catch(() => {});
-};
-
 export const getCodaePedidosDeKitLanche = async (
   filtroAplicado,
   paramsFromPrevPage,

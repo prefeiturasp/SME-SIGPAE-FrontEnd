@@ -13,18 +13,10 @@ export const ordenaLogs = (logs) => {
   return sortedLogs;
 };
 
-export const getReclamacao = (logs) => {
-  return logs.find(
-    (log) =>
-      log.status_evento_explicacao ===
-      "Escola/Nutricionista reclamou do produto"
-  );
-};
-
 export const getQuestionamentoCodae = (logs) => {
   return logs.find(
     (log) =>
-      log.status_evento_explicacao === "CODAE pediu análise da reclamação"
+      log.status_evento_explicacao === "CODAE pediu análise da reclamação",
   );
 };
 

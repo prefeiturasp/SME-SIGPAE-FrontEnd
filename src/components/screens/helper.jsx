@@ -233,13 +233,6 @@ export const mapeiaStatusAlimento = (str) => {
   if (str === "Não Recebido") return STATUS_ALIMENTO.NAO_RECEBIDO;
 };
 
-export const getDataHomologacao = (logs) => {
-  const homolog = logs.find(
-    (log) => log.status_evento_explicacao === "CODAE homologou",
-  );
-  return homolog ? homolog.criado_em : "--";
-};
-
 export const deParaStatusAltCronograma = (status) =>
   [
     "Cronograma ciente",

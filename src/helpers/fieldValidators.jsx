@@ -56,10 +56,6 @@ export const deveSerNoAnoCorrente = (value) => {
   return dataSelecionada === dataAtual ? undefined : "Deve ser no mesmo ano";
 };
 
-export const diasAntecedencia = (value) => {
-  return value !== undefined ? undefined : "Campo obrigatório";
-};
-
 // XXX: Workaround for labelAndTextArea component
 export const textAreaRequired = (value) => {
   return value !== "<p></p>\n" && value !== undefined && value !== ""
@@ -88,11 +84,6 @@ export const textAreaRequiredAndAtLeastOneCharacter = (value) => {
   }
   return peloMenosUmCaractere(value);
 };
-
-export const requiredCheck = (value) =>
-  value !== undefined
-    ? undefined
-    : "Campo obrigatório: selecione ao menos uma opção";
 
 export const maxLength = (max) => (value) =>
   value && value.length > max
@@ -140,15 +131,9 @@ export const rfOuCpfOuCodOperador = (value) => {
   return `Deve ter 7 ou 11 caracteres`;
 };
 
-export const semArroba = (value) =>
-  value && value.includes("@") ? "Campo e-mail não deve conter @" : undefined;
-
 // eslint-disable-next-line no-unused-vars
 const number = (value) =>
   value && isNaN(Number(value)) ? "Deve ser um número" : undefined;
-
-export const minValue = (min) => (value) =>
-  value && value < min ? `Deve ser ao menos ${min}` : undefined;
 
 export const naoPodeSerZero = (value) =>
   value && value < 1 ? "Deve ser ao menos 1" : undefined;
@@ -224,12 +209,6 @@ export const apenasLetras = (value) =>
 export const numericInteger = (value) => {
   if (!value) return undefined;
   return value && !/\D/.test(value) ? undefined : "Somente números";
-};
-
-export const nonRequiredNumericInteger = (value) => {
-  if (value !== undefined && !/^[0-9]+$/.test(value)) {
-    return "Somente números";
-  }
 };
 
 export const tamanhoCnpj = (value) => {

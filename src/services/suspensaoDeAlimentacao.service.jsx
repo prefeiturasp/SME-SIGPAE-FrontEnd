@@ -55,9 +55,7 @@ export const getSuspensoesDeAlimentacaoSalvas = () => {
     .then((result) => {
       return result.json();
     })
-    .catch((error) => {
-      console.log(error);
-    });
+    .catch(() => {});
 };
 
 export const getMotivosSuspensaoCardapio = async () => {
@@ -118,21 +116,6 @@ export const updateSuspensaoDeAlimentacao = (uuid, payload) => {
     });
 };
 
-export const getSuspensoesDeAlimentacaoInformadas = () => {
-  const url = `${URL_SUSPENSAO_ALIMENTACAO}/informadas/`;
-  const OBJ_REQUEST = {
-    headers: authToken,
-    method: "GET",
-  };
-  return fetch(url, OBJ_REQUEST)
-    .then((result) => {
-      return result.json();
-    })
-    .catch((error) => {
-      console.log(error);
-    });
-};
-
 export const getSuspensaoDeAlimentacaoUUID = (uuid) => {
   const url = `${URL_SUSPENSAO_ALIMENTACAO}/${uuid}/`;
   let status = 0;
@@ -190,21 +173,6 @@ export const getSuspensaoDeAlimentacaoTomadaCiencia = () => {
     });
 };
 
-export const getSuspensaoDeAlimentacaoCODAE = (filtro_aplicado) => {
-  const url = `${URL_SUSPENSAO_ALIMENTACAO}/${PEDIDOS.CODAE}/${filtro_aplicado}/`;
-
-  return fetch(url, {
-    method: "GET",
-    headers: authToken,
-  })
-    .then((res) => {
-      return res.json();
-    })
-    .catch((error) => {
-      return error.json();
-    });
-};
-
 export const getTerceirizadasSuspensoesDeAlimentacao = (filtroAplicado) => {
   const url = `${URL_SUSPENSAO_ALIMENTACAO}/${PEDIDOS.TERCEIRIZADA}/${filtroAplicado}/`;
   const OBJ_REQUEST = {
@@ -215,7 +183,5 @@ export const getTerceirizadasSuspensoesDeAlimentacao = (filtroAplicado) => {
     .then((result) => {
       return result.json();
     })
-    .catch((error) => {
-      console.log(error);
-    });
+    .catch(() => {});
 };

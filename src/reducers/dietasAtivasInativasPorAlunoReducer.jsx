@@ -112,16 +112,6 @@ export const setPage = (pageNumber) => ({
   payload: pageNumber,
 });
 
-export const setEscolas = (escolas) => ({
-  type: SET_ESCOLAS,
-  payload: escolas,
-});
-
-export const setDiretoriasRegionais = (dre) => ({
-  type: SET_DIRETORIAS_REGIONAIS,
-  payload: dre,
-});
-
 export const setMeusDados = (meusDados) => ({
   type: SET_MEUS_DADOS,
   payload: meusDados,

@@ -1,34 +1,10 @@
 import { API_URL } from "../constants/config";
-import { AUTH_TOKEN, SOLICITACOES, SOLICITACOES_DIETA } from "./constants";
+import { SOLICITACOES } from "./constants";
 import { ErrorHandlerFunction } from "./service-helpers";
 import axios from "./_base";
 
 const TODAS_SOLICITACOES_NUTRISUPERVISAO_URL = `${API_URL}/nutrisupervisao-solicitacoes`;
 const SOLICITACOES_NUTRIMANIFESTACAO_URL = `${API_URL}/nutrimanifestacao-solicitacoes`;
-
-// TODO: colocar essa função num arquivo separado, está sendo copiada/colada
-const retornoBase = async (url) => {
-  const OBJ_REQUEST = {
-    headers: AUTH_TOKEN,
-    method: "GET",
-  };
-  try {
-    const result = await fetch(url, OBJ_REQUEST);
-    const status = result.status;
-    const json = await result.json();
-    if (json.results) {
-      return { results: json.results, status };
-    }
-    return { results: json, status };
-  } catch (error) {
-    return error;
-  }
-};
-
-export const getSolicitacaoDietaEspecial = async (uuid) => {
-  const url = `${SOLICITACOES_DIETA}/${uuid}/`;
-  return retornoBase(url);
-};
 
 export const getMotivosNegacaoDietaEspecial = async (params) => {
   const url = `/motivos-negacao/`;
@@ -66,42 +42,8 @@ export const getSolicitacoesNegadasNutrisupervisao = async (params) => {
   }
 };
 
-export const getSolicitacoesPendentesAutorizacaoNutrisupervisao = async (
-  filtro
-) => {
-  const url = `${TODAS_SOLICITACOES_NUTRISUPERVISAO_URL}/${SOLICITACOES.PENDENTES}/${filtro}/`;
-
-  const OBJ_REQUEST = {
-    headers: AUTH_TOKEN,
-    method: "GET",
-  };
-  try {
-    const result = await fetch(url, OBJ_REQUEST);
-    const json = await result.json();
-    return json.results;
-  } catch (error) {
-    return error;
-  }
-};
-
-export const getSolicitacoesPendentesAutorizacaoNutrisupervisaoSecaoPendencias =
-  async (filtroAplicado, tipoVisao) => {
-    const url = `${TODAS_SOLICITACOES_NUTRISUPERVISAO_URL}/${SOLICITACOES.PENDENTES}/${filtroAplicado}/${tipoVisao}/`;
-    const OBJ_REQUEST = {
-      headers: AUTH_TOKEN,
-      method: "GET",
-    };
-    try {
-      const result = await fetch(url, OBJ_REQUEST);
-      const json = await result.json();
-      return json.results;
-    } catch (error) {
-      return error;
-    }
-  };
-
 export const getSolicitacoesComQuestionamentoNutrisupervisao = async (
-  params
+  params,
 ) => {
   const url = `${TODAS_SOLICITACOES_NUTRISUPERVISAO_URL}/${SOLICITACOES.QUESTIONAMENTOS}/`;
   const response = await axios.get(url, { params }).catch(ErrorHandlerFunction);

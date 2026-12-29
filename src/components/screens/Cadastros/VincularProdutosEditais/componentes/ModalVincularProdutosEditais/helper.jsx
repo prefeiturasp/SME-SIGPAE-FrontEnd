@@ -1,15 +1,3 @@
-export const formataEditais = (editais) => {
-  let editais_string = "";
-  for (let index = 0; index < editais.length; index++) {
-    if (index !== 0) {
-      editais_string = `${editais_string};${editais[index]}`;
-    } else {
-      editais_string = editais[index];
-    }
-  }
-  return editais_string;
-};
-
 export const formatarOpcoes = (produtosEditais) => {
   const treeData = [];
   let produtosFormatados = [];
@@ -18,7 +6,7 @@ export const formatarOpcoes = (produtosEditais) => {
     if (!produtosFormatados.includes(produtoEdital.produto.nome)) {
       produtosFormatados.push(produtoEdital.produto.nome);
       let listaNomesIguais = produtosEditais.filter(
-        (pe) => pe.produto.nome === produtoEdital.produto.nome
+        (pe) => pe.produto.nome === produtoEdital.produto.nome,
       );
       let marcasFabricantes = listaNomesIguais.map((pe) => {
         return {

@@ -4,7 +4,7 @@ const montaObjetoFaixasEtarias = (faixas_etarias, alunosPorFaixaEtaria) => {
   Object.entries(faixas_etarias).forEach((dadosFaixa) => {
     const [faixa_etaria, quantidade] = dadosFaixa;
     const matriculados_quando_criado = alunosPorFaixaEtaria.find(
-      (f) => f.faixa_etaria.uuid === faixa_etaria
+      (f) => f.faixa_etaria.uuid === faixa_etaria,
     );
     lista.push({
       faixa_etaria: faixa_etaria,
@@ -25,7 +25,7 @@ export const montaObjetoRequisicao = (values, alunosPorFaixaEtaria) => {
     },
     faixas_etarias: montaObjetoFaixasEtarias(
       values.faixas_etarias,
-      alunosPorFaixaEtaria
+      alunosPorFaixaEtaria,
     ),
     escola: values.escola,
     local: values.local,
@@ -37,22 +37,4 @@ export const montaObjetoRequisicao = (values, alunosPorFaixaEtaria) => {
         : [],
   };
   return kit_lanche_avulso;
-};
-
-export const filtraPrioritarios = (pedidos) => {
-  return pedidos.filter((pedido) => {
-    return pedido.prioridade === "PRIORITARIO";
-  });
-};
-
-export const filtraNoLimite = (pedidos) => {
-  return pedidos.filter((pedido) => {
-    return pedido.prioridade === "LIMITE";
-  });
-};
-
-export const filtraRegular = (pedidos) => {
-  return pedidos.filter((pedido) => {
-    return pedido.prioridade === "REGULAR";
-  });
 };

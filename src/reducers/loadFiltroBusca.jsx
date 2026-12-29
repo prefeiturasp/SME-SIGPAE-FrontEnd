@@ -12,6 +12,3 @@ export default function reducer(state = {}, action) {
       return state;
   }
 }
-
-export const loadFiltroBusca = (data) => (dispatch) =>
-  dispatch({ type: LOAD_FILTRO_BUSCA, data });
