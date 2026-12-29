@@ -109,8 +109,7 @@ export const TabelaFaixasCEMEI = ({
       {periodoCEI &&
         values.alunos_cei_e_ou_emei &&
         ["CEI", "TODOS"].includes(values.alunos_cei_e_ou_emei) &&
-        values.substituicoes[periodoIndice] &&
-        values.substituicoes[periodoIndice].checked &&
+        values.substituicoes[periodoIndice]?.checked &&
         totalMatriculados(periodo.CEI) > 0 && (
           <>
             <div className="row mt-2">
@@ -201,7 +200,7 @@ export const TabelaFaixasCEMEI = ({
                     {periodo.CEI.map((faixa, faixaIndice) => {
                       return (
                         faixa.inicio > 11 && (
-                          <tr key={faixaIndice}>
+                          <tr key={faixa.uuid}>
                             <td className="col-7">{faixa.faixa}</td>
                             <td className="col-3 text-center">
                               {faixa.quantidade_alunos}
@@ -271,8 +270,7 @@ export const TabelaFaixasCEMEI = ({
       {periodoEMEI &&
         values.alunos_cei_e_ou_emei &&
         ["EMEI", "TODOS"].includes(values.alunos_cei_e_ou_emei) &&
-        values.substituicoes[periodoIndice] &&
-        values.substituicoes[periodoIndice].checked &&
+        values.substituicoes[periodoIndice]?.checked &&
         Number.parseInt(periodo.EMEI) > 0 && (
           <>
             <div className="row mt-2">
@@ -358,8 +356,7 @@ export const TabelaFaixasCEMEI = ({
                       <th className="col-4">
                         <div className="row">
                           <div className="col-6 mt-2 text-center">
-                            <span className="asterisco">* </span>
-                            Quantidade
+                            <span className="asterisco">* </span>Quantidade
                           </div>
                           <div className="col-6">
                             <Field
