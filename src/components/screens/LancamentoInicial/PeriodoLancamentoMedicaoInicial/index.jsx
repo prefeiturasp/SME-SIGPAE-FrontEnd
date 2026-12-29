@@ -102,6 +102,7 @@ import {
 import {
   diaDentroDoPeriodoApontamento,
   ehMedicaoDividida,
+  montarParametrosDetalhamentoLancamento,
   rotuloComEmpresa,
 } from "../LancamentoMedicaoInicial/helper";
 import "./styles.scss";
@@ -1595,103 +1596,69 @@ export default () => {
 
     const prefixo = ehRecreioNasFerias() ? "participantes" : "matriculados";
 
-    categoriasMedicao &&
-      categoriasMedicao.forEach((categoria) => {
-        if (escolaEhEMEBS()) {
-          matriculados &&
-            matriculados
-              .filter(
-                (obj) =>
-                  obj.infantil_ou_fundamental !== "N/A" &&
-                  ALUNOS_EMEBS[obj.infantil_ou_fundamental].key ===
-                    alunosTabSelecionada,
-              )
-              .forEach((obj) => {
-                dadosValoresMatriculados[
-                  `matriculados__dia_${obj.dia}__categoria_${categoria.id}`
-                ] = obj.quantidade_alunos ? `${obj.quantidade_alunos}` : `${0}`;
-              });
-        } else {
-          matriculados &&
-            !ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
-            !ehGrupoETECUrlParam &&
-            grupoLocation !== "Programas e Projetos" &&
-            matriculados.forEach((obj) => {
+    const preencherMatriculadosDaCategoria = (categoria) => {
+      if (escolaEhEMEBS()) {
+        matriculados &&
+          matriculados
+            .filter(
+              (obj) =>
+                obj.infantil_ou_fundamental !== "N/A" &&
+                ALUNOS_EMEBS[obj.infantil_ou_fundamental].key ===
+                  alunosTabSelecionada,
+            )
+            .forEach((obj) => {
               dadosValoresMatriculados[
-                `${prefixo}__dia_${obj.dia}__categoria_${categoria.id}`
-              ] = obj.quantidade_alunos ? `${obj.quantidade_alunos}` : null;
+                `matriculados__dia_${obj.dia}__categoria_${categoria.id}`
+              ] = obj.quantidade_alunos ? `${obj.quantidade_alunos}` : `${0}`;
             });
-        }
+      } else {
+        matriculados &&
+          !ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
+          !ehGrupoETECUrlParam &&
+          grupoLocation !== "Programas e Projetos" &&
+          matriculados.forEach((obj) => {
+            dadosValoresMatriculados[
+              `${prefixo}__dia_${obj.dia}__categoria_${categoria.id}`
+            ] = obj.quantidade_alunos ? `${obj.quantidade_alunos}` : null;
+          });
+      }
+    };
 
-        if (escolaEhEMEBS()) {
-          categoria.nome.includes("ENTERAL") &&
-            logQtdDietasAutorizadas &&
-            logQtdDietasAutorizadas
-              .filter(
-                (logDieta) =>
-                  logDieta.classificacao.toUpperCase().includes("ENTERAL") &&
-                  logDieta.infantil_ou_fundamental !== "N/A" &&
-                  ALUNOS_EMEBS[logDieta.infantil_ou_fundamental].key ===
-                    alunosTabSelecionada,
-              )
-              .forEach(
-                (logFiltrado) =>
-                  (dadosValoresDietasAutorizadas[
-                    `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
-                  ] = `${
-                    logFiltrado.quantidade +
-                    obterQuantidadeAminoacidosPorAba(
-                      logQtdDietasAutorizadas,
-                      logFiltrado.dia,
-                      alunosTabSelecionada,
-                    )
-                  }`),
-              );
-
+    const preencherDietasAutorizadasDaCategoria = (categoria) => {
+      if (escolaEhEMEBS()) {
+        categoria.nome.includes("ENTERAL") &&
           logQtdDietasAutorizadas &&
-            logQtdDietasAutorizadas
-              .filter(
-                (log) =>
-                  log.infantil_ou_fundamental !== "N/A" &&
-                  ALUNOS_EMEBS[log.infantil_ou_fundamental].key ===
+          logQtdDietasAutorizadas
+            .filter(
+              (logDieta) =>
+                logDieta.classificacao.toUpperCase().includes("ENTERAL") &&
+                logDieta.infantil_ou_fundamental !== "N/A" &&
+                ALUNOS_EMEBS[logDieta.infantil_ou_fundamental].key ===
+                  alunosTabSelecionada,
+            )
+            .forEach(
+              (logFiltrado) =>
+                (dadosValoresDietasAutorizadas[
+                  `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
+                ] = `${
+                  logFiltrado.quantidade +
+                  obterQuantidadeAminoacidosPorAba(
+                    logQtdDietasAutorizadas,
+                    logFiltrado.dia,
                     alunosTabSelecionada,
-              )
-              .forEach((log) => {
-                categoria.nome === "DIETA ESPECIAL - TIPO A" &&
-                  log.classificacao.toUpperCase() === "TIPO A" &&
-                  (dadosValoresDietasAutorizadas[
-                    `dietas_autorizadas__dia_${log.dia}__categoria_${categoria.id}`
-                  ] = `${log.quantidade}`);
-                categoria.nome.includes("TIPO B") &&
-                  log.classificacao.toUpperCase() === "TIPO B" &&
-                  (dadosValoresDietasAutorizadas[
-                    `dietas_autorizadas__dia_${log.dia}__categoria_${categoria.id}`
-                  ] = `${log.quantidade}`);
-              });
-        } else {
-          categoria.nome.includes("ENTERAL") &&
-            logQtdDietasAutorizadas &&
-            logQtdDietasAutorizadas
-              .filter((logDieta) =>
-                logDieta.classificacao.toUpperCase().includes("ENTERAL"),
-              )
-              .forEach(
-                (logFiltrado) =>
-                  (dadosValoresDietasAutorizadas[
-                    `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
-                  ] = `${
-                    logFiltrado.quantidade +
-                    obterQuantidadeAminoacidos(
-                      logQtdDietasAutorizadas,
-                      logFiltrado.dia,
-                    )
-                  }`),
-              );
+                  )
+                }`),
+            );
 
-          logQtdDietasAutorizadas &&
-            !ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
-            !ehGrupoETECUrlParam &&
-            logQtdDietasAutorizadas.forEach((log) => {
+        logQtdDietasAutorizadas &&
+          logQtdDietasAutorizadas
+            .filter(
+              (log) =>
+                log.infantil_ou_fundamental !== "N/A" &&
+                ALUNOS_EMEBS[log.infantil_ou_fundamental].key ===
+                  alunosTabSelecionada,
+            )
+            .forEach((log) => {
               categoria.nome === "DIETA ESPECIAL - TIPO A" &&
                 log.classificacao.toUpperCase() === "TIPO A" &&
                 (dadosValoresDietasAutorizadas[
@@ -1703,99 +1670,156 @@ export default () => {
                   `dietas_autorizadas__dia_${log.dia}__categoria_${categoria.id}`
                 ] = `${log.quantidade}`);
             });
+      } else {
+        categoria.nome.includes("ENTERAL") &&
+          logQtdDietasAutorizadas &&
+          logQtdDietasAutorizadas
+            .filter((logDieta) =>
+              logDieta.classificacao.toUpperCase().includes("ENTERAL"),
+            )
+            .forEach(
+              (logFiltrado) =>
+                (dadosValoresDietasAutorizadas[
+                  `dietas_autorizadas__dia_${logFiltrado.dia}__categoria_${categoria.id}`
+                ] = `${
+                  logFiltrado.quantidade +
+                  obterQuantidadeAminoacidos(
+                    logQtdDietasAutorizadas,
+                    logFiltrado.dia,
+                  )
+                }`),
+            );
+
+        logQtdDietasAutorizadas &&
+          !ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
+          !ehGrupoETECUrlParam &&
+          logQtdDietasAutorizadas.forEach((log) => {
+            categoria.nome === "DIETA ESPECIAL - TIPO A" &&
+              log.classificacao.toUpperCase() === "TIPO A" &&
+              (dadosValoresDietasAutorizadas[
+                `dietas_autorizadas__dia_${log.dia}__categoria_${categoria.id}`
+              ] = `${log.quantidade}`);
+            categoria.nome.includes("TIPO B") &&
+              log.classificacao.toUpperCase() === "TIPO B" &&
+              (dadosValoresDietasAutorizadas[
+                `dietas_autorizadas__dia_${log.dia}__categoria_${categoria.id}`
+              ] = `${log.quantidade}`);
+          });
+      }
+    };
+
+    const preencherKitLanchesDaCategoria = (categoria) => {
+      kitLanchesAutorizadas &&
+        ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
+        kitLanchesAutorizadas.forEach((kit) => {
+          categoria.nome.includes("SOLICITAÇÕES") &&
+            (!ultimaAtualizacaoMedicao ||
+              filtrarObservacoesDoDia(valoresMedicao, categoria.id, kit.dia)
+                .length === 0) &&
+            (dadosValoresKitLanchesAutorizadas[
+              `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
+            ] = dadosValoresKitLanchesAutorizadas[
+              `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
+            ]
+              ? parseInt(
+                  dadosValoresKitLanchesAutorizadas[
+                    `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
+                  ],
+                ) + kit.numero_alunos
+              : kit.numero_alunos).toString();
+        });
+    };
+
+    const preencherInclusoesEtecDaCategoria = (categoria) => {
+      inclusoesEtecAutorizadas &&
+        ehGrupoETECUrlParam &&
+        inclusoesEtecAutorizadas.forEach((inclusao) => {
+          categoria.nome === "ALIMENTAÇÃO" &&
+            (dadosValoresEtecAlimentacaoAutorizadas[
+              `numero_de_alunos__dia_${inclusao.dia}__categoria_${categoria.id}`
+            ] = `${inclusao.numero_alunos}`);
+        });
+    };
+
+    const preencherAlunosProgramasProjetosDaCategoria = (categoria) => {
+      if (
+        (grupoLocation === "Programas e Projetos" ||
+          urlParams.get("ehPeriodoEspecifico") === "true") &&
+        solInclusoesAutorizadas
+      ) {
+        for (let i = 1; i <= 31; i++) {
+          const dia = String(i).length === 1 ? "0" + String(i) : String(i);
+          const incFiltradasPorDia = solInclusoesAutorizadas.filter(
+            (each) => each.dia === dia,
+          );
+          if (
+            incFiltradasPorDia.length &&
+            !valoresMedicao[
+              `numero_de_alunos__dia_${dia}__categoria_${categoria.id}`
+            ] &&
+            categoria.nome === "ALIMENTAÇÃO"
+          ) {
+            dadosValoresAlunos[
+              `numero_de_alunos__dia_${dia}__categoria_${categoria.id}`
+            ] = `${incFiltradasPorDia.reduce(
+              (total, obj) => obj.numero_alunos + total,
+              0,
+            )}`;
+          }
         }
+      }
+    };
 
-        kitLanchesAutorizadas &&
-          ehGrupoSolicitacoesDeAlimentacaoUrlParam &&
-          kitLanchesAutorizadas.forEach((kit) => {
-            categoria.nome.includes("SOLICITAÇÕES") &&
-              (!ultimaAtualizacaoMedicao ||
-                filtrarObservacoesDoDia(valoresMedicao, categoria.id, kit.dia)
-                  .length === 0) &&
-              (dadosValoresKitLanchesAutorizadas[
-                `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
-              ] = dadosValoresKitLanchesAutorizadas[
-                `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
-              ]
-                ? parseInt(
-                    dadosValoresKitLanchesAutorizadas[
-                      `kit_lanche__dia_${kit.dia}__categoria_${categoria.id}`
-                    ],
-                  ) + kit.numero_alunos
-                : kit.numero_alunos).toString();
-          });
+    const preencherInclusoesAutorizadasDaCategoria = (categoria) => {
+      tiposAlimentacaoFormatadas &&
+        tiposAlimentacaoFormatadas.forEach((alimentacao) => {
+          if (
+            (categoria.nome.includes("ALIMENTAÇÃO") ||
+              categoria.nome.includes("DIETA")) &&
+            solInclusoesAutorizadas
+          ) {
+            const inclusoesFiltradas = filtrarInclusoesPorAlimentacao(
+              solInclusoesAutorizadas,
+              alimentacao.name,
+            );
+            for (let i = 1; i <= 31; i++) {
+              const dia = String(i).length === 1 ? "0" + String(i) : String(i);
+              const incFiltradasPorDia = filtrarInclusoesPorDia(
+                inclusoesFiltradas,
+                dia,
+              );
+              if (
+                incFiltradasPorDia.length &&
+                !valoresMedicao[
+                  `${alimentacao.name}__dia_${dia}__categoria_${categoria.id}`
+                ]
+              ) {
+                dadosValoresInclusoesAutorizadas[
+                  `${alimentacao.name}__dia_${dia}__categoria_${categoria.id}`
+                ] = `${somarNumeroDeAlunos(incFiltradasPorDia)}`;
+              }
+            }
+          }
+        });
+    };
 
-        inclusoesEtecAutorizadas &&
-          ehGrupoETECUrlParam &&
-          inclusoesEtecAutorizadas.forEach((inclusao) => {
-            categoria.nome === "ALIMENTAÇÃO" &&
-              (dadosValoresEtecAlimentacaoAutorizadas[
-                `numero_de_alunos__dia_${inclusao.dia}__categoria_${categoria.id}`
-              ] = `${inclusao.numero_alunos}`);
-          });
+    categoriasMedicao &&
+      categoriasMedicao.forEach((categoria) => {
+        preencherMatriculadosDaCategoria(categoria);
+
+        preencherDietasAutorizadasDaCategoria(categoria);
+
+        preencherKitLanchesDaCategoria(categoria);
+
+        preencherInclusoesEtecDaCategoria(categoria);
 
         setDadosValoresInclusoesEtecAutorizadasState(
           dadosValoresEtecAlimentacaoAutorizadas,
         );
 
-        if (
-          (grupoLocation === "Programas e Projetos" ||
-            urlParams.get("ehPeriodoEspecifico") === "true") &&
-          solInclusoesAutorizadas
-        ) {
-          for (let i = 1; i <= 31; i++) {
-            const dia = String(i).length === 1 ? "0" + String(i) : String(i);
-            const incFiltradasPorDia = solInclusoesAutorizadas.filter(
-              (each) => each.dia === dia,
-            );
-            if (
-              incFiltradasPorDia.length &&
-              !valoresMedicao[
-                `numero_de_alunos__dia_${dia}__categoria_${categoria.id}`
-              ] &&
-              categoria.nome === "ALIMENTAÇÃO"
-            ) {
-              dadosValoresAlunos[
-                `numero_de_alunos__dia_${dia}__categoria_${categoria.id}`
-              ] = `${incFiltradasPorDia.reduce(
-                (total, obj) => obj.numero_alunos + total,
-                0,
-              )}`;
-            }
-          }
-        }
+        preencherAlunosProgramasProjetosDaCategoria(categoria);
 
-        tiposAlimentacaoFormatadas &&
-          tiposAlimentacaoFormatadas.forEach((alimentacao) => {
-            if (
-              (categoria.nome.includes("ALIMENTAÇÃO") ||
-                categoria.nome.includes("DIETA")) &&
-              solInclusoesAutorizadas
-            ) {
-              const inclusoesFiltradas = filtrarInclusoesPorAlimentacao(
-                solInclusoesAutorizadas,
-                alimentacao.name,
-              );
-              for (let i = 1; i <= 31; i++) {
-                const dia =
-                  String(i).length === 1 ? "0" + String(i) : String(i);
-                const incFiltradasPorDia = filtrarInclusoesPorDia(
-                  inclusoesFiltradas,
-                  dia,
-                );
-                if (
-                  incFiltradasPorDia.length &&
-                  !valoresMedicao[
-                    `${alimentacao.name}__dia_${dia}__categoria_${categoria.id}`
-                  ]
-                ) {
-                  dadosValoresInclusoesAutorizadas[
-                    `${alimentacao.name}__dia_${dia}__categoria_${categoria.id}`
-                  ] = `${somarNumeroDeAlunos(incFiltradasPorDia)}`;
-                }
-              }
-            }
-          });
+        preencherInclusoesAutorizadasDaCategoria(categoria);
 
         setDadosValoresInclusoesAutorizadasState(
           dadosValoresInclusoesAutorizadas,
@@ -1974,6 +1998,42 @@ export default () => {
     disableBotaoSalvarLancamentos,
   ]);
 
+  const aplicarBloqueioProgramasProjetos = (temErrosFormulario) => {
+    if (diasFrequenciaZerada) {
+      const bloquearBotao = boqueaSalvamentoPeriodosZeradosNoProgramasProjetos(
+        "frequencia",
+        categoriasDeMedicao,
+        formValuesAtualizados,
+        diasFrequenciaZerada,
+        formValuesAtualizados["periodo_escolar"],
+        escolaEhEMEBS(),
+        alunosTabSelecionada,
+        weekColumns,
+      );
+      const bloquear = bloquearBotao || temErrosFormulario;
+      setDisableBotaoSalvarLancamentos(bloquear);
+      setExibirTooltip(bloquear);
+      if (bloquear) return true;
+    }
+    if (categoriasDeMedicao.length > 0 && feriadosNoMes?.length > 0) {
+      const bloquearBotao = weekColumns.some((week) =>
+        obrigarAdiocionarFeriadoProgramasProjetos(
+          feriadosNoMes,
+          week,
+          categoriasDeMedicao.find(
+            (categoria) => categoria.nome === "ALIMENTAÇÃO",
+          ),
+          formValuesAtualizados,
+        ),
+      );
+      const bloquear = bloquearBotao || temErrosFormulario;
+      setDisableBotaoSalvarLancamentos(bloquear);
+      setExibirTooltip(bloquear);
+      if (bloquear) return true;
+    }
+    return false;
+  };
+
   useEffect(() => {
     const temErrosFormulario =
       Object.keys(formErrorsAtualizados || {}).length > 0;
@@ -1981,41 +2041,10 @@ export default () => {
     if (
       formValuesAtualizados &&
       formValuesAtualizados["periodo_escolar"] === "Programas e Projetos" &&
-      weekColumns
+      weekColumns &&
+      aplicarBloqueioProgramasProjetos(temErrosFormulario)
     ) {
-      if (diasFrequenciaZerada) {
-        const bloquearBotao =
-          boqueaSalvamentoPeriodosZeradosNoProgramasProjetos(
-            "frequencia",
-            categoriasDeMedicao,
-            formValuesAtualizados,
-            diasFrequenciaZerada,
-            formValuesAtualizados["periodo_escolar"],
-            escolaEhEMEBS(),
-            alunosTabSelecionada,
-            weekColumns,
-          );
-        const bloquear = bloquearBotao || temErrosFormulario;
-        setDisableBotaoSalvarLancamentos(bloquear);
-        setExibirTooltip(bloquear);
-        if (bloquear) return;
-      }
-      if (categoriasDeMedicao.length > 0 && feriadosNoMes?.length > 0) {
-        const bloquearBotao = weekColumns.some((week) =>
-          obrigarAdiocionarFeriadoProgramasProjetos(
-            feriadosNoMes,
-            week,
-            categoriasDeMedicao.find(
-              (categoria) => categoria.nome === "ALIMENTAÇÃO",
-            ),
-            formValuesAtualizados,
-          ),
-        );
-        const bloquear = bloquearBotao || temErrosFormulario;
-        setDisableBotaoSalvarLancamentos(bloquear);
-        setExibirTooltip(bloquear);
-        if (bloquear) return;
-      }
+      return;
     }
 
     if (
@@ -2062,6 +2091,53 @@ export default () => {
     alteracoesLancheEmergencialAutorizadas,
     permissoesLancamentosEspeciaisPorDia,
   ]);
+
+  const enviarValoresPeriodo = (payload) =>
+    valoresPeriodosLancamentos.length
+      ? updateValoresPeriodosLancamentos(
+          valoresPeriodosLancamentos[0].medicao_uuid,
+          payload,
+        )
+      : setPeriodoLancamento(payload);
+
+  const valoresPeriodoForamSalvos = (response) =>
+    response.status ===
+    (valoresPeriodosLancamentos.length ? HTTP_STATUS.OK : HTTP_STATUS.CREATED);
+
+  const salvarCorrecoesDaMedicao = async (payload) => {
+    const payloadParaCorrecao = formatarPayloadParaCorrecao(
+      payload,
+      escolaEhEMEBS(),
+    );
+    const medicaoParaCorrecaoUuid =
+      valoresPeriodosLancamentos[0]?.medicao_uuid ||
+      diasParaCorrecao?.[0]?.medicao;
+    if (!medicaoParaCorrecaoUuid) {
+      return toastError("Erro ao salvar correções.");
+    }
+    const response = await escolaCorrigeMedicao(
+      medicaoParaCorrecaoUuid,
+      payloadParaCorrecao,
+    );
+    if (response.status === HTTP_STATUS.OK) {
+      const recreioNasFeriasUuid =
+        typeof location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias ===
+        "string"
+          ? location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias
+          : location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias?.uuid;
+      const searchParams = montarParametrosDetalhamentoLancamento(
+        location,
+        recreioNasFeriasUuid,
+      );
+
+      navigate(
+        `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?${searchParams.toString()}`,
+      );
+      return toastSuccess("Correções salvas com sucesso!");
+    } else {
+      return toastError("Erro ao salvar correções.");
+    }
+  };
 
   const onSubmitObservacao = async (values, dia, categoria, form, errors) => {
     const prefixo = ehRecreioNasFerias() ? "participantes" : "matriculados";
@@ -2179,27 +2255,12 @@ export default () => {
         ([, value]) => value.key === alunosTabSelecionada,
       )[0][0];
     }
-    let valores_medicao_response = [];
-    if (valoresPeriodosLancamentos.length) {
-      const response = await updateValoresPeriodosLancamentos(
-        valoresPeriodosLancamentos[0].medicao_uuid,
-        payload,
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        toastSuccess("Observação salva com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return toastError("Erro ao salvar observação.");
-      }
-    } else {
-      const response = await setPeriodoLancamento(payload);
-      if (response.status === HTTP_STATUS.CREATED) {
-        toastSuccess("Observação salva com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return toastError("Erro ao salvar observação.");
-      }
+    const response = await enviarValoresPeriodo(payload);
+    if (!valoresPeriodoForamSalvos(response)) {
+      return toastError("Erro ao salvar observação.");
     }
+    toastSuccess("Observação salva com sucesso");
+    const valores_medicao_response = response.data.valores_medicao;
     setValoresObservacoes(
       valores_medicao_response.filter(
         (valor) => valor.nome_campo === "observacoes",
@@ -2313,85 +2374,18 @@ export default () => {
     }
 
     if (ehCorrecao) {
-      const payloadParaCorrecao = formatarPayloadParaCorrecao(
-        payload,
-        escolaEhEMEBS(),
-      );
-      const medicaoParaCorrecaoUuid =
-        valoresPeriodosLancamentos[0]?.medicao_uuid ||
-        diasParaCorrecao?.[0]?.medicao;
-      if (!medicaoParaCorrecaoUuid) {
-        return toastError("Erro ao salvar correções.");
-      }
-      const response = await escolaCorrigeMedicao(
-        medicaoParaCorrecaoUuid,
-        payloadParaCorrecao,
-      );
-      if (response.status === HTTP_STATUS.OK) {
-        let mes = new Date(location.state.mesAnoSelecionado).getMonth() + 1;
-        const ano = new Date(location.state.mesAnoSelecionado).getFullYear();
-        const searchParams = new URLSearchParams();
-        mes = String(mes).length === 1 ? "0" + String(mes) : String(mes);
-
-        searchParams.set("mes", mes);
-        searchParams.set("ano", String(ano));
-
-        const recreioNasFeriasUuid =
-          typeof location.state?.solicitacaoMedicaoInicial
-            ?.recreio_nas_ferias === "string"
-            ? location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias
-            : location.state?.solicitacaoMedicaoInicial?.recreio_nas_ferias
-                ?.uuid;
-
-        if (recreioNasFeriasUuid) {
-          searchParams.set("recreio_nas_ferias", recreioNasFeriasUuid);
-        }
-
-        if (ehMedicaoDividida(location.state?.solicitacaoMedicaoInicial)) {
-          searchParams.set(
-            "solicitacao",
-            location.state.solicitacaoMedicaoInicial.uuid,
-          );
-        }
-
-        navigate(
-          `/${MEDICAO_INICIAL}/${DETALHAMENTO_DO_LANCAMENTO}?${searchParams.toString()}`,
-        );
-        return toastSuccess("Correções salvas com sucesso!");
-      } else {
-        return toastError("Erro ao salvar correções.");
-      }
+      return salvarCorrecoesDaMedicao(payload);
     }
 
-    let valores_medicao_response = [];
-    if (valoresPeriodosLancamentos.length) {
-      setLoading(true);
-      const response = await updateValoresPeriodosLancamentos(
-        valoresPeriodosLancamentos[0].medicao_uuid,
-        payload,
+    setLoading(true);
+    const response = await enviarValoresPeriodo(payload);
+    if (!valoresPeriodoForamSalvos(response)) {
+      return (
+        !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
       );
-      if (response.status === HTTP_STATUS.OK) {
-        !ehSalvamentoAutomatico &&
-          toastSuccess("Lançamentos salvos com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return (
-          !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
-        );
-      }
-    } else {
-      setLoading(true);
-      const response = await setPeriodoLancamento(payload);
-      if (response.status === HTTP_STATUS.CREATED) {
-        !ehSalvamentoAutomatico &&
-          toastSuccess("Lançamentos salvos com sucesso");
-        valores_medicao_response = response.data.valores_medicao;
-      } else {
-        return (
-          !ehSalvamentoAutomatico && toastError("Erro ao salvar lançamentos.")
-        );
-      }
     }
+    !ehSalvamentoAutomatico && toastSuccess("Lançamentos salvos com sucesso");
+    const valores_medicao_response = response.data.valores_medicao;
     setValoresPeriodosLancamentos(valores_medicao_response);
     if (chamarFuncaoFormatar) {
       await formatarDadosValoresMedicao(
@@ -2682,6 +2676,99 @@ export default () => {
     }
   };
 
+  const existeTooltipAlimentacaoAutorizada = (values, row, column, categoria) =>
+    categoria.nome.includes("ALIMENTAÇÃO") &&
+    (exibirTooltipSuspensoesAutorizadas(
+      values,
+      row,
+      column,
+      categoria,
+      suspensoesAutorizadas,
+    ) ||
+      exibirTooltipLPRAutorizadas(
+        formValuesAtualizados,
+        row,
+        column,
+        categoria,
+        alteracoesAlimentacaoAutorizadas,
+      ));
+
+  const existeTooltipSolicitacoesSemObservacao = (
+    row,
+    column,
+    categoria,
+    value,
+    dia,
+    ehChangeInput,
+  ) =>
+    categoria.nome.includes("SOLICITAÇÕES") &&
+    (exibirTooltipKitLancheSolAlimentacoes(
+      formValuesAtualizados,
+      row,
+      column,
+      categoria,
+      kitLanchesAutorizadas,
+      value,
+      ehChangeInput,
+    ) ||
+      exibirTooltipLancheEmergencialZeroAutorizado(
+        formValuesAtualizados,
+        row,
+        column,
+        categoria,
+        alteracoesAlimentacaoAutorizadas,
+        validacaoDiaLetivo,
+      ) ||
+      (grupoLocation !== "Solicitações de Alimentação Extraordinárias" &&
+        exibirTooltipLancheEmergencialNaoAutorizado(
+          formValuesAtualizados,
+          row,
+          column,
+          categoria,
+          alteracoesAlimentacaoAutorizadas,
+          diasLancheEmergencialDiarioAtivo,
+          value,
+          ehChangeInput,
+        ))) &&
+    !formValuesAtualizados[
+      `observacoes__dia_${dia}__categoria_${categoria.id}`
+    ];
+
+  const existeSobremesaAFDiferenteZero = (values, nomeCampo) =>
+    diasSobremesaAF &&
+    categoriasDeMedicao.some((cat) =>
+      [...weekColumns].some((wc) =>
+        exibirTooltipSobremesaAFDiferenteZero(
+          values,
+          { name: nomeCampo },
+          wc,
+          cat,
+          diasSobremesaAF,
+          location,
+        ),
+      ),
+    );
+
+  const atualizarBotaoSalvarAoAlterarValor = (value, previous) => {
+    if (
+      (value || previous) &&
+      value !== previous &&
+      !["Mês anterior", "Mês posterior"].includes(value) &&
+      !["Mês anterior", "Mês posterior"].includes(previous)
+    ) {
+      setExibirTooltip(false);
+      setDisableBotaoSalvarLancamentos(false);
+    } else if (typeof value === "string") {
+      value.match(/\d+/g) !== null && valuesInputArray.push(value);
+      if (value === null) {
+        valuesInputArray.length = 0;
+      }
+      if (value.match(/\d+/g) !== null && valuesInputArray.length > 0) {
+        setDisableBotaoSalvarLancamentos(false);
+      }
+    }
+  };
+
   const onChangeInput = (
     value,
     previous,
@@ -2707,23 +2794,7 @@ export default () => {
         tabelaDietaRows,
         tabelaDietaEnteralRows,
       );
-    if (
-      (value || previous) &&
-      value !== previous &&
-      !["Mês anterior", "Mês posterior"].includes(value) &&
-      !["Mês anterior", "Mês posterior"].includes(previous)
-    ) {
-      setExibirTooltip(false);
-      setDisableBotaoSalvarLancamentos(false);
-    } else if (typeof value === "string") {
-      value.match(/\d+/g) !== null && valuesInputArray.push(value);
-      if (value === null) {
-        valuesInputArray.length = 0;
-      }
-      if (value.match(/\d+/g) !== null && valuesInputArray.length > 0) {
-        setDisableBotaoSalvarLancamentos(false);
-      }
-    }
+    atualizarBotaoSalvarAoAlterarValor(value, previous);
 
     if (Object.keys(errors).length > 0) {
       setDisableBotaoSalvarLancamentos(true);
@@ -2795,53 +2866,15 @@ export default () => {
         categoria,
         alteracoesAlimentacaoAutorizadas,
       ) ||
-      (categoria.nome.includes("ALIMENTAÇÃO") &&
-        (exibirTooltipSuspensoesAutorizadas(
-          values,
-          row,
-          column,
-          categoria,
-          suspensoesAutorizadas,
-        ) ||
-          exibirTooltipLPRAutorizadas(
-            formValuesAtualizados,
-            row,
-            column,
-            categoria,
-            alteracoesAlimentacaoAutorizadas,
-          ))) ||
-      (categoria.nome.includes("SOLICITAÇÕES") &&
-        (exibirTooltipKitLancheSolAlimentacoes(
-          formValuesAtualizados,
-          row,
-          column,
-          categoria,
-          kitLanchesAutorizadas,
-          value,
-          ehChangeInput,
-        ) ||
-          exibirTooltipLancheEmergencialZeroAutorizado(
-            formValuesAtualizados,
-            row,
-            column,
-            categoria,
-            alteracoesAlimentacaoAutorizadas,
-            validacaoDiaLetivo,
-          ) ||
-          (grupoLocation !== "Solicitações de Alimentação Extraordinárias" &&
-            exibirTooltipLancheEmergencialNaoAutorizado(
-              formValuesAtualizados,
-              row,
-              column,
-              categoria,
-              alteracoesAlimentacaoAutorizadas,
-              diasLancheEmergencialDiarioAtivo,
-              value,
-              ehChangeInput,
-            ))) &&
-        !formValuesAtualizados[
-          `observacoes__dia_${dia}__categoria_${categoria.id}`
-        ]) ||
+      existeTooltipAlimentacaoAutorizada(values, row, column, categoria) ||
+      existeTooltipSolicitacoesSemObservacao(
+        row,
+        column,
+        categoria,
+        value,
+        dia,
+        ehChangeInput,
+      ) ||
       (ehGrupoETECUrlParam &&
         categoria.nome === "ALIMENTAÇÃO" &&
         exibirTooltipLancheEmergTabelaEtec(
@@ -2870,32 +2903,8 @@ export default () => {
         usuarioEhEscolaCIEJA(),
         location.state.periodo,
       ) ||
-      (diasSobremesaAF &&
-        categoriasDeMedicao.some((cat) =>
-          [...weekColumns].some((wc) =>
-            exibirTooltipSobremesaAFDiferenteZero(
-              values,
-              { name: "sobremesa" },
-              wc,
-              cat,
-              diasSobremesaAF,
-              location,
-            ),
-          ),
-        )) ||
-      (diasSobremesaAF &&
-        categoriasDeMedicao.some((cat) =>
-          [...weekColumns].some((wc) =>
-            exibirTooltipSobremesaAFDiferenteZero(
-              values,
-              { name: "repeticao_sobremesa" },
-              wc,
-              cat,
-              diasSobremesaAF,
-              location,
-            ),
-          ),
-        ))
+      existeSobremesaAFDiferenteZero(values, "sobremesa") ||
+      existeSobremesaAFDiferenteZero(values, "repeticao_sobremesa")
     ) {
       setDisableBotaoSalvarLancamentos(true);
       setExibirTooltip(true);
@@ -3275,6 +3284,46 @@ export default () => {
     return getClassNameToInput(row, column, categoria, index, -1);
   };
 
+  const avaliarObservacaoRecreio = (
+    dia,
+    categoriaId,
+    categoriaAtual,
+    categoriaAlimentacao,
+  ) => {
+    const participantesNoDia = Number(
+      formValuesAtualizados[
+        `participantes__dia_${dia}__categoria_${categoriaAlimentacao?.id}`
+      ],
+    );
+    const temLogDietaNoDia =
+      Object.prototype.hasOwnProperty.call(
+        formValuesAtualizados,
+        `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`,
+      ) &&
+      formValuesAtualizados[
+        `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
+      ] !== undefined &&
+      formValuesAtualizados[
+        `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
+      ] !== null &&
+      formValuesAtualizados[
+        `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
+      ] !== "";
+
+    if (validacaoSemana(dia) || !validacaoDiaLetivoCalendario(dia)) {
+      return false;
+    }
+
+    if (categoriaAtual.nome === "ALIMENTAÇÃO") {
+      return participantesNoDia > 0;
+    }
+
+    if (categoriaAtual.nome.includes("DIETA")) {
+      return participantesNoDia > 0 && temLogDietaNoDia;
+    }
+    return undefined;
+  };
+
   const exibeBotaoAdicionarObservacao = (dia, categoriaId) => {
     if (
       [
@@ -3294,36 +3343,14 @@ export default () => {
     );
 
     if (ehRecreioNasFerias() && categoriaAtual) {
-      const participantesNoDia = Number(
-        formValuesAtualizados[
-          `participantes__dia_${dia}__categoria_${categoriaAlimentacao?.id}`
-        ],
+      const exibeNoRecreio = avaliarObservacaoRecreio(
+        dia,
+        categoriaId,
+        categoriaAtual,
+        categoriaAlimentacao,
       );
-      const temLogDietaNoDia =
-        Object.prototype.hasOwnProperty.call(
-          formValuesAtualizados,
-          `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`,
-        ) &&
-        formValuesAtualizados[
-          `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
-        ] !== undefined &&
-        formValuesAtualizados[
-          `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
-        ] !== null &&
-        formValuesAtualizados[
-          `dietas_autorizadas__dia_${dia}__categoria_${categoriaId}`
-        ] !== "";
-
-      if (validacaoSemana(dia) || !validacaoDiaLetivoCalendario(dia)) {
-        return false;
-      }
-
-      if (categoriaAtual.nome === "ALIMENTAÇÃO") {
-        return participantesNoDia > 0;
-      }
-
-      if (categoriaAtual.nome.includes("DIETA")) {
-        return participantesNoDia > 0 && temLogDietaNoDia;
+      if (exibeNoRecreio !== undefined) {
+        return exibeNoRecreio;
       }
     }
 
@@ -4105,6 +4132,217 @@ export default () => {
     );
   };
 
+  const renderizarCelulaDieta = (column, row, categoria, index, form) => (
+    <div
+      key={column.dia}
+      className={`${
+        colunaDesabilitada(column)
+          ? "input-desabilitado"
+          : row.name === "observacoes"
+            ? "input-habilitado-observacoes"
+            : "input-habilitado"
+      }`}
+    >
+      {row.name === "observacoes" ? (
+        !colunaDesabilitada(column) &&
+        exibeBotaoAdicionarObservacao(column.dia, categoria.id) && (
+          <Botao
+            texto={textoBotaoObservacao(
+              formValuesAtualizados[
+                `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+              ],
+              valoresObservacoes,
+              column.dia,
+              categoria.id,
+              escolaEhEMEBS(),
+              alunosTabSelecionada,
+              formValuesAtualizados,
+            )}
+            dataTestId={`botao-observacao__dia_${column.dia}__categoria_${categoria.id}`}
+            disabled={desabilitarBotaoColunaObservacoes(
+              location,
+              valoresPeriodosLancamentos,
+              column,
+              categoria,
+              formValuesAtualizados,
+              row,
+              valoresObservacoes,
+              column.dia,
+              diasParaCorrecao,
+            )}
+            type={BUTTON_TYPE.BUTTON}
+            style={
+              !ehGrupoSolicitacoesExtraordinarias &&
+              botaoAdicionarObrigatorio(
+                formValuesAtualizados,
+                column,
+                categoria,
+                diasSobremesaDoce,
+                location,
+                row,
+                alteracoesAlimentacaoAutorizadas,
+                categoriasDeMedicao,
+                diasFrequenciaZerada,
+                escolaEhEMEBS(),
+                alunosTabSelecionada,
+                validacaoDiaLetivo,
+              )
+                ? textoBotaoObservacao(
+                    formValuesAtualizados[
+                      `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+                    ],
+                    valoresObservacoes,
+                    column.dia,
+                    categoria.id,
+                    escolaEhEMEBS(),
+                    alunosTabSelecionada,
+                    formValuesAtualizados,
+                  ) === "Visualizar"
+                  ? BUTTON_STYLE.RED
+                  : BUTTON_STYLE.RED_OUTLINE
+                : textoBotaoObservacao(
+                      formValuesAtualizados[
+                        `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
+                      ],
+                      valoresObservacoes,
+                      column.dia,
+                      categoria.id,
+                      escolaEhEMEBS(),
+                      alunosTabSelecionada,
+                      formValuesAtualizados,
+                    ) === "Visualizar"
+                  ? BUTTON_STYLE.GREEN
+                  : BUTTON_STYLE.GREEN_OUTLINE_WHITE
+            }
+            onClick={() => onClickBotaoObservacao(column.dia, categoria.id)}
+          />
+        )
+      ) : (
+        <div className="field-values-input">
+          <Field
+            className={`m-2 ${classNameFieldTabelaDieta(
+              row,
+              column,
+              categoria,
+              inclusoesAutorizadas,
+              valoresPeriodosLancamentos,
+              diasParaCorrecao,
+            )}`}
+            component={InputValueMedicao}
+            exibeTooltipRPLAutorizadas={exibirTooltipRPLAutorizadas(
+              formValuesAtualizados,
+              row,
+              column,
+              categoria,
+              alteracoesAlimentacaoAutorizadas,
+            )}
+            exibeTooltipFrequenciaAlimentacaoZero={exibirTooltipFrequenciaAlimentacaoZeroESemObservacao(
+              formValuesAtualizados,
+              row,
+              column,
+              categoria,
+              categoriasDeMedicao,
+            )}
+            classNameToNextInput={getClassNameToNextInput(
+              row,
+              column,
+              categoria,
+              index,
+            )}
+            classNameToPrevInput={getClassNameToPrevInput(
+              row,
+              column,
+              categoria,
+              index,
+            )}
+            apenasNumeros
+            name={`${row.name}__dia_${column.dia}__categoria_${categoria.id}`}
+            disabled={desabilitarFieldNoPeriodo(
+              column.dia,
+              row.name,
+              categoria.id,
+              categoria.nome,
+              formValuesAtualizados,
+              mesAnoConsiderado,
+              mesAnoDefault,
+              dadosValoresInclusoesAutorizadasState,
+              validacaoDiaLetivo,
+              validacaoDiaLetivoCalendario,
+              validacaoDiaLetivoLancheEmergencial,
+              validacaoSemana,
+              location,
+              ehGrupoETECUrlParam,
+              dadosValoresInclusoesEtecAutorizadasState,
+              inclusoesEtecAutorizadas,
+              grupoLocation,
+              valoresPeriodosLancamentos,
+              feriadosNoMes,
+              inclusoesAutorizadas,
+              categoriasDeMedicao,
+              kitLanchesAutorizadas,
+              alteracoesAlimentacaoAutorizadas,
+              diasLancheEmergencialDiarioAtivo,
+              diasParaCorrecao,
+              ehPeriodoEscolarSimples,
+              permissoesLancamentosEspeciaisPorDia,
+              alimentacoesLancamentosEspeciais,
+              escolaEhEMEBS(),
+              alunosTabSelecionada,
+              ehUltimoDiaLetivoDoAno,
+            )}
+            dia={column.dia}
+            maxFrequenciaAlimentacao
+            defaultValue={defaultValue(column)}
+            exibirTooltipPeriodosZeradosNoProgramasProjetos={exibirTooltipPeriodosZeradosNoProgramasProjetos(
+              row.name,
+              column.dia,
+              categoria,
+              formValuesAtualizados,
+              diasFrequenciaZerada,
+              location.state.grupo,
+              escolaEhEMEBS(),
+              alunosTabSelecionada,
+            )}
+            exibirTooltipRefeicaoSimultanea={exibirTooltipRefeicaoSimultanea(
+              formValuesAtualizados,
+              row,
+              column,
+              categoria,
+              usuarioEhEscolaCIEJA(),
+              location.state.periodo,
+            )}
+            validate={fieldValidationsTabelasDietas(
+              row.name,
+              column.dia,
+              categoria.id,
+            )}
+            inputOnChange={(e) => {
+              const value = e.target.value;
+
+              onChangeInput(
+                value,
+                previousValue,
+                form.getState().errors,
+                form.getState().values,
+                column.dia,
+                categoria,
+                row.name,
+                form,
+                column,
+                row,
+              );
+
+              setPreviousValue(value);
+            }}
+          />
+        </div>
+      )}
+    </div>
+  );
+
+  const paraCelulasDaLinhaDieta = (row, categoria, index, form) => (column) =>
+    renderizarCelulaDieta(column, row, categoria, index, form);
+
   const paraCelulasDaLinha = (row, categoria, index, form) => (column) =>
     renderizarCelulaAlimentacao(column, row, categoria, index, form);
 
@@ -4313,238 +4551,14 @@ export default () => {
                                                   {row.nome}
                                                 </b>
                                               </div>
-                                              {weekColumns.map((column) => (
-                                                <div
-                                                  key={column.dia}
-                                                  className={`${
-                                                    colunaDesabilitada(column)
-                                                      ? "input-desabilitado"
-                                                      : row.name ===
-                                                          "observacoes"
-                                                        ? "input-habilitado-observacoes"
-                                                        : "input-habilitado"
-                                                  }`}
-                                                >
-                                                  {row.name ===
-                                                  "observacoes" ? (
-                                                    !colunaDesabilitada(
-                                                      column,
-                                                    ) &&
-                                                    exibeBotaoAdicionarObservacao(
-                                                      column.dia,
-                                                      categoria.id,
-                                                    ) && (
-                                                      <Botao
-                                                        texto={textoBotaoObservacao(
-                                                          formValuesAtualizados[
-                                                            `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                                                          ],
-                                                          valoresObservacoes,
-                                                          column.dia,
-                                                          categoria.id,
-                                                          escolaEhEMEBS(),
-                                                          alunosTabSelecionada,
-                                                          formValuesAtualizados,
-                                                        )}
-                                                        dataTestId={`botao-observacao__dia_${column.dia}__categoria_${categoria.id}`}
-                                                        disabled={desabilitarBotaoColunaObservacoes(
-                                                          location,
-                                                          valoresPeriodosLancamentos,
-                                                          column,
-                                                          categoria,
-                                                          formValuesAtualizados,
-                                                          row,
-                                                          valoresObservacoes,
-                                                          column.dia,
-                                                          diasParaCorrecao,
-                                                        )}
-                                                        type={
-                                                          BUTTON_TYPE.BUTTON
-                                                        }
-                                                        style={
-                                                          !ehGrupoSolicitacoesExtraordinarias &&
-                                                          botaoAdicionarObrigatorio(
-                                                            formValuesAtualizados,
-                                                            column,
-                                                            categoria,
-                                                            diasSobremesaDoce,
-                                                            location,
-                                                            row,
-                                                            alteracoesAlimentacaoAutorizadas,
-                                                            categoriasDeMedicao,
-                                                            diasFrequenciaZerada,
-                                                            escolaEhEMEBS(),
-                                                            alunosTabSelecionada,
-                                                            validacaoDiaLetivo,
-                                                          )
-                                                            ? textoBotaoObservacao(
-                                                                formValuesAtualizados[
-                                                                  `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                                                                ],
-                                                                valoresObservacoes,
-                                                                column.dia,
-                                                                categoria.id,
-                                                                escolaEhEMEBS(),
-                                                                alunosTabSelecionada,
-                                                                formValuesAtualizados,
-                                                              ) === "Visualizar"
-                                                              ? BUTTON_STYLE.RED
-                                                              : BUTTON_STYLE.RED_OUTLINE
-                                                            : textoBotaoObservacao(
-                                                                  formValuesAtualizados[
-                                                                    `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-                                                                  ],
-                                                                  valoresObservacoes,
-                                                                  column.dia,
-                                                                  categoria.id,
-                                                                  escolaEhEMEBS(),
-                                                                  alunosTabSelecionada,
-                                                                  formValuesAtualizados,
-                                                                ) ===
-                                                                "Visualizar"
-                                                              ? BUTTON_STYLE.GREEN
-                                                              : BUTTON_STYLE.GREEN_OUTLINE_WHITE
-                                                        }
-                                                        onClick={() =>
-                                                          onClickBotaoObservacao(
-                                                            column.dia,
-                                                            categoria.id,
-                                                          )
-                                                        }
-                                                      />
-                                                    )
-                                                  ) : (
-                                                    <div className="field-values-input">
-                                                      <Field
-                                                        className={`m-2 ${classNameFieldTabelaDieta(
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          inclusoesAutorizadas,
-                                                          valoresPeriodosLancamentos,
-                                                          diasParaCorrecao,
-                                                        )}`}
-                                                        component={
-                                                          InputValueMedicao
-                                                        }
-                                                        exibeTooltipRPLAutorizadas={exibirTooltipRPLAutorizadas(
-                                                          formValuesAtualizados,
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          alteracoesAlimentacaoAutorizadas,
-                                                        )}
-                                                        exibeTooltipFrequenciaAlimentacaoZero={exibirTooltipFrequenciaAlimentacaoZeroESemObservacao(
-                                                          formValuesAtualizados,
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          categoriasDeMedicao,
-                                                        )}
-                                                        classNameToNextInput={getClassNameToNextInput(
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          index,
-                                                        )}
-                                                        classNameToPrevInput={getClassNameToPrevInput(
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          index,
-                                                        )}
-                                                        apenasNumeros
-                                                        name={`${row.name}__dia_${column.dia}__categoria_${categoria.id}`}
-                                                        disabled={desabilitarFieldNoPeriodo(
-                                                          column.dia,
-                                                          row.name,
-                                                          categoria.id,
-                                                          categoria.nome,
-                                                          formValuesAtualizados,
-                                                          mesAnoConsiderado,
-                                                          mesAnoDefault,
-                                                          dadosValoresInclusoesAutorizadasState,
-                                                          validacaoDiaLetivo,
-                                                          validacaoDiaLetivoCalendario,
-                                                          validacaoDiaLetivoLancheEmergencial,
-                                                          validacaoSemana,
-                                                          location,
-                                                          ehGrupoETECUrlParam,
-                                                          dadosValoresInclusoesEtecAutorizadasState,
-                                                          inclusoesEtecAutorizadas,
-                                                          grupoLocation,
-                                                          valoresPeriodosLancamentos,
-                                                          feriadosNoMes,
-                                                          inclusoesAutorizadas,
-                                                          categoriasDeMedicao,
-                                                          kitLanchesAutorizadas,
-                                                          alteracoesAlimentacaoAutorizadas,
-                                                          diasLancheEmergencialDiarioAtivo,
-                                                          diasParaCorrecao,
-                                                          ehPeriodoEscolarSimples,
-                                                          permissoesLancamentosEspeciaisPorDia,
-                                                          alimentacoesLancamentosEspeciais,
-                                                          escolaEhEMEBS(),
-                                                          alunosTabSelecionada,
-                                                          ehUltimoDiaLetivoDoAno,
-                                                        )}
-                                                        dia={column.dia}
-                                                        maxFrequenciaAlimentacao
-                                                        defaultValue={defaultValue(
-                                                          column,
-                                                        )}
-                                                        exibirTooltipPeriodosZeradosNoProgramasProjetos={exibirTooltipPeriodosZeradosNoProgramasProjetos(
-                                                          row.name,
-                                                          column.dia,
-                                                          categoria,
-                                                          formValuesAtualizados,
-                                                          diasFrequenciaZerada,
-                                                          location.state.grupo,
-                                                          escolaEhEMEBS(),
-                                                          alunosTabSelecionada,
-                                                        )}
-                                                        exibirTooltipRefeicaoSimultanea={exibirTooltipRefeicaoSimultanea(
-                                                          formValuesAtualizados,
-                                                          row,
-                                                          column,
-                                                          categoria,
-                                                          usuarioEhEscolaCIEJA(),
-                                                          location.state
-                                                            .periodo,
-                                                        )}
-                                                        validate={fieldValidationsTabelasDietas(
-                                                          row.name,
-                                                          column.dia,
-                                                          categoria.id,
-                                                        )}
-                                                        inputOnChange={(e) => {
-                                                          const value =
-                                                            e.target.value;
-
-                                                          onChangeInput(
-                                                            value,
-                                                            previousValue,
-                                                            form.getState()
-                                                              .errors,
-                                                            form.getState()
-                                                              .values,
-                                                            column.dia,
-                                                            categoria,
-                                                            row.name,
-                                                            form,
-                                                            column,
-                                                            row,
-                                                          );
-
-                                                          setPreviousValue(
-                                                            value,
-                                                          );
-                                                        }}
-                                                      />
-                                                    </div>
-                                                  )}
-                                                </div>
-                                              ))}
+                                              {weekColumns.map(
+                                                paraCelulasDaLinhaDieta(
+                                                  row,
+                                                  categoria,
+                                                  index,
+                                                  form,
+                                                ),
+                                              )}
                                             </div>
                                           </Fragment>
                                         );

@@ -47,9 +47,11 @@ export default ({
   };
 
   const alternarExpansao = () => {
-    ativos && ativos.includes(dieta.uuid)
-      ? setAtivos(ativos.filter((el) => el !== dieta.uuid))
-      : setAtivos(ativos ? [...ativos, dieta.uuid] : [dieta.uuid]);
+    if (ativos && ativos.includes(dieta.uuid)) {
+      setAtivos(ativos.filter((el) => el !== dieta.uuid));
+    } else {
+      setAtivos(ativos ? [...ativos, dieta.uuid] : [dieta.uuid]);
+    }
   };
 
   return (

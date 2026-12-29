@@ -54,6 +54,7 @@ type PropriedadesAnexos = ComponentProps<
 let mockFormValues: Record<string, unknown> = {};
 let mockHasValidationErrors = false;
 let mockSubmitting = false;
+let mockErrosQuantidades: object[] = [];
 
 const mockNavigate = jest.fn();
 const mockFormChange = jest.fn();
@@ -255,6 +256,7 @@ jest.mock("src/services/imr/relatorioFiscalizacaoTerceirizadas", () => ({
 }));
 
 jest.mock("../helpers", () => ({
+  validarSomaQuantidades: () => mockErrosQuantidades,
   formataPayload: jest.fn(),
   formataPayloadUpdate: jest.fn(),
   validarFormulariosTiposOcorrencia: jest.fn(),
@@ -610,6 +612,7 @@ describe("NovoRelatorioVisitas", () => {
 
     mockHasValidationErrors = false;
     mockSubmitting = false;
+    mockErrosQuantidades = [];
 
     mockValidarFormulariosTiposOcorrencia.mockReturnValue({
       formulariosValidos: true,
@@ -812,6 +815,29 @@ describe("NovoRelatorioVisitas", () => {
   });
 
   describe("Validações e arquivos", () => {
+    it.each([
+      { erros: [{ grupo: 1 }], bloqueado: true },
+      { erros: [], bloqueado: false },
+    ])(
+      "controla rascunho e envio com bloqueio=$bloqueado por quantidade",
+      async ({ erros, bloqueado }) => {
+        mockErrosQuantidades = erros;
+
+        const enviarFormulario = await renderizarFormulario();
+        const salvarRascunho = screen.getByRole("button", {
+          name: "Salvar rascunho",
+        });
+
+        if (bloqueado) {
+          expect(salvarRascunho).toBeDisabled();
+          expect(enviarFormulario).toBeDisabled();
+        } else {
+          expect(salvarRascunho).toBeEnabled();
+          expect(enviarFormulario).toBeEnabled();
+        }
+      },
+    );
+
     it("bloqueia o envio quando as respostas das ocorrências estão incompletas", async () => {
       mockValidarFormulariosTiposOcorrencia.mockReturnValue({
         formulariosValidos: false,

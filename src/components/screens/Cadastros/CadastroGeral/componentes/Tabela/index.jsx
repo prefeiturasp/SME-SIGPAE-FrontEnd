@@ -45,9 +45,9 @@ export default ({ resultado, changePage }) => {
                 </tr>
               </thead>
               <tbody>
-                {resultado.map((item, idx) => {
+                {resultado.map((item) => {
                   return (
-                    <Fragment key={idx}>
+                    <Fragment key={item.uuid}>
                       <tr className="table-body-items">
                         <td>{item.nome}</td>
                         <td>{item.tipo}</td>
@@ -66,7 +66,7 @@ export default ({ resultado, changePage }) => {
                             <FormOutlined className="me-1" />
                             Editar
                           </button>
-                          |
+                          {"|"}
                           <button
                             className="botaoExcluir ms-2"
                             onClick={() => openModalExcluir(item)}

@@ -400,8 +400,8 @@ export const CorpoRelatorio = ({ ...props }) => {
               <div className="quantidade">Quantidade</div>
             </article>
             {solicitacaoKitLancheCEMEI.solicitacao_cei.faixas_quantidades.map(
-              (faixa, key) => (
-                <article key={key}>
+              (faixa) => (
+                <article key={faixa.uuid}>
                   <div className="faixa-etaria">
                     {faixa.faixa_etaria.__str__}
                   </div>
@@ -444,9 +444,9 @@ export const CorpoRelatorio = ({ ...props }) => {
                 <div className="nome">Nome do Aluno</div>
               </article>
               {solicitacaoKitLancheCEMEI.solicitacao_cei.alunos_com_dieta_especial_participantes.map(
-                (aluno, key) => {
+                (aluno) => {
                   return (
-                    <article key={key}>
+                    <article key={aluno.uuid}>
                       <div className="codigo-eol">{aluno.codigo_eol}</div>
                       <div className="nome">{aluno.nome}</div>
                     </article>
@@ -523,9 +523,9 @@ export const CorpoRelatorio = ({ ...props }) => {
                 <div className="nome">Nome do Aluno</div>
               </article>
               {solicitacaoKitLancheCEMEI.solicitacao_emei.alunos_com_dieta_especial_participantes.map(
-                (aluno, key) => {
+                (aluno) => {
                   return (
-                    <article key={key}>
+                    <article key={aluno.uuid}>
                       <div className="codigo-eol">{aluno.codigo_eol}</div>
                       <div className="nome">{aluno.nome}</div>
                     </article>
@@ -545,7 +545,7 @@ export const CorpoRelatorio = ({ ...props }) => {
           </p>
         </div>
       </div>
-      {solicitacaoKitLancheCEMEI && solicitacaoKitLancheCEMEI.observacao && (
+      {solicitacaoKitLancheCEMEI?.observacao && (
         <div className="row">
           <div className="col">
             <p>Observações:</p>
@@ -670,7 +670,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                 {solicitacaoKitLancheCEMEI.terceirizada_conferiu_gestao ? (
                   <label className="ms-3 conferido">
                     <i className="fas fa-check me-2" />
-                    Solicitação Conferida
+                    {"Solicitação Conferida"}
                   </label>
                 ) : (
                   <Botao

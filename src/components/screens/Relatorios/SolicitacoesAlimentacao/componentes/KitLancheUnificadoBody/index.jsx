@@ -108,11 +108,11 @@ export const KitLancheUnificadoBody = ({ ...props }) => {
                   </thead>
                   <tbody>
                     {solicitacao.escolas_quantidades.map(
-                      (escola_quantidade, idxEscolaQuantidade) => {
+                      (escola_quantidade) => {
                         return (
                           <tr
                             className="table-body-items"
-                            key={idxEscolaQuantidade}
+                            key={escola_quantidade.uuid}
                           >
                             <td>{escola_quantidade.escola.codigo_eol}</td>
                             <td>{escola_quantidade.escola.nome}</td>

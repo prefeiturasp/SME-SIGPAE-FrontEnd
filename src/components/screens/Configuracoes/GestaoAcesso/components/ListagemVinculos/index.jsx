@@ -21,9 +21,9 @@ const ListagemVinculos = ({
           <div>Perfil de Acesso</div>
           <div />
         </div>
-        {vinculos.map((vinculo, index) => {
+        {vinculos.map((vinculo) => {
           return (
-            <div className="grid-table body-table" key={index}>
+            <div className="grid-table body-table" key={vinculo.uuid}>
               <div>{vinculo.nome_usuario}</div>
               <div>{vinculo.username}</div>
               <div>{vinculo.nome_escola || "--"}</div>

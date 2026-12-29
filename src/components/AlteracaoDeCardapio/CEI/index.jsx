@@ -449,8 +449,8 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
   };
 
   const renderLinhasFaixasEtarias = (values, indice, name) =>
-    values.substituicoes[indice].faixas_etarias.map((faixa, key) => (
-      <tr key={key} className="row">
+    values.substituicoes[indice].faixas_etarias.map((faixa) => (
+      <tr key={faixa.faixa_etaria.uuid} className="row">
         <td className="col-8">{faixa.faixa_etaria.__str__}</td>
         <td className="col-2 text-center">{faixa.count}</td>
         <td className="col-2 text-center">
@@ -589,7 +589,7 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
                         <FieldArray name="substituicoes">
                           {({ fields }) =>
                             fields.map((name, indice) => (
-                              <div className="mt-1" key={indice}>
+                              <div className="mt-1" key={name}>
                                 <div className="row">
                                   <div className="col-4">
                                     <div

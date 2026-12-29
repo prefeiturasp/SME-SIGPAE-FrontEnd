@@ -103,12 +103,12 @@ export class CardPendenteAcao extends Component {
                 </tr>
               </thead>
               <tbody>
-                {pedidosFiltrados.map((pedido, key) => {
+                {pedidosFiltrados.map((pedido) => {
                   const dataMaisProxima =
                     pedido.inclusoes && pedido.inclusoes[0].data;
                   return (
                     <Link
-                      key={key}
+                      key={pedido.uuid}
                       to={`/${DRE}/${ALTERACAO_TIPO_ALIMENTACAO}/${RELATORIO}?uuid=${
                         pedido.uuid
                       }&ehInclusaoContinua=${

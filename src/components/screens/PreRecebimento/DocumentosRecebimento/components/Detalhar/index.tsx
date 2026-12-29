@@ -96,13 +96,12 @@ export default () => {
 
           <div className="row">
             <div className="col-6">
-              Data da Criação:
+              {"Data da Criação:"}
               <span className="green-bold"> {objeto.criado_em}</span>
             </div>
 
             <div className="col-6">
-              Status:
-              <span className="green-bold"> {objeto.status}</span>
+              Status:<span className="green-bold"> {objeto.status}</span>
             </div>
           </div>
 

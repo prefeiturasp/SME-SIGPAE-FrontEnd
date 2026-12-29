@@ -9,15 +9,9 @@ import SemPermissaoPage from "./pages/SemPermissaoPage";
 import authService from "./services/auth";
 
 const PrivateRoute = ({ component: Component, tipoUsuario: tipoUsuario }) => {
-  return authService.isLoggedIn() ? (
-    tipoUsuario ? (
-      <Component />
-    ) : (
-      <Navigate to={{ pathname: "/403" }} />
-    )
-  ) : (
-    <Navigate to={{ pathname: "/login" }} />
-  );
+  if (authService.isLoggedIn())
+    return tipoUsuario ? <Component /> : <Navigate to={{ pathname: "/403" }} />;
+  return <Navigate to={{ pathname: "/login" }} />;
 };
 
 const AppRoutes = () => (

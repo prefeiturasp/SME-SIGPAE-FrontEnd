@@ -29,7 +29,7 @@ export default () => {
     setLoading(true);
     const response = await getRelatorioQuantitativoClassificacaoDietaEsp(
       params,
-      page
+      page,
     );
     setLoading(false);
     setPagTotal(response.data.count);
@@ -59,7 +59,7 @@ export default () => {
             loading={loading}
             setLoading={setLoading}
           />
-          {!loading && dadosRelatorio && dadosRelatorio.length === 0 && (
+          {!loading && dadosRelatorio?.length === 0 && (
             <div className="mensagem-sem-registros mt-3">
               Não foi encontrado dieta especial para filtragem realizada
             </div>

@@ -108,11 +108,11 @@ export default ({ uuid }) => {
         const response = await checaNomeKitLanche(payload);
         if (response.status === HTTP_STATUS.OK) {
           toastError(
-            "Esse nome de kit lanche já existe para edital e tipo de unidade selecionados"
+            "Esse nome de kit lanche já existe para edital e tipo de unidade selecionados",
           );
           setDesabilitarBotao(true);
         }
-      } catch (error) {
+      } catch {
         setDesabilitarBotao(false);
       }
     }
@@ -147,8 +147,7 @@ export default ({ uuid }) => {
                 <div className="row mb-3">
                   <div className="col-4">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Número do Edital
+                      <span className="asterisco">* </span>Número do Edital
                     </label>
                     <Field
                       name="edital"
@@ -166,8 +165,7 @@ export default ({ uuid }) => {
                   </div>
                   <div className="col-4">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Tipo de Unidade
+                      <span className="asterisco">* </span>Tipo de Unidade
                     </label>
                     <Field
                       component={MultiSelect}
@@ -188,8 +186,7 @@ export default ({ uuid }) => {
                   </div>
                   <div className="col-12">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Nome do KIT
+                      <span className="asterisco">* </span>Nome do KIT
                     </label>
                     <Field
                       name="nome"
@@ -202,8 +199,8 @@ export default ({ uuid }) => {
                   </div>
                   <div className="col-12">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Alimentos que compõe o KIT
+                      <span className="asterisco">* </span>Alimentos que compõe
+                      o KIT
                     </label>
                     <Field
                       component={CKEditorField}
@@ -214,8 +211,7 @@ export default ({ uuid }) => {
                   </div>
                   <div className="col-4">
                     <label className="col-form-label mb-1">
-                      <span className="asterisco">* </span>
-                      Status
+                      <span className="asterisco">* </span>Status
                     </label>
                     <Field
                       name="status"

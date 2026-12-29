@@ -112,7 +112,7 @@ class EmpresasCadastradas extends Component {
               empresasFiltradas.map((empresa, key) => {
                 return [
                   <tr
-                    key={key}
+                    key={empresa.uuid}
                     className={empresa.ativo ? "detalhe-empresa" : ""}
                   >
                     {empresa.tipo_servico &&

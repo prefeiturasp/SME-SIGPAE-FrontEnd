@@ -50,8 +50,14 @@ const montarObjetoContrato = (
       Aquisição de{" "}
       {itens.map((item, index) => {
         // Junção: ", " entre os itens e " e " antes do último.
-        const separador =
-          index === 0 ? "" : index === itens.length - 1 ? " e " : ", ";
+        let separador;
+        if (index === 0) {
+          separador = "";
+        } else if (index === itens.length - 1) {
+          separador = " e ";
+        } else {
+          separador = ", ";
+        }
         const abreviacao = item.cronograma.unidade_medida?.abreviacao;
         const unidade = abreviacao ? ` ${abreviacao}` : "";
         return (

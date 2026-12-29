@@ -59,9 +59,11 @@ const ListagemAlteracoesCronogramas = ({
           <div>Data da Solicitação</div>
           <div>Ações</div>
         </div>
-        {alteracoesCronogramas.map((alteracaoCronograma, index) => {
+        {alteracoesCronogramas.map((alteracaoCronograma) => {
           return (
-            <div key={`${alteracaoCronograma.numero_solicitacao}_${index}`}>
+            <div
+              key={`${alteracaoCronograma.numero_solicitacao}_${alteracaoCronograma.uuid}`}
+            >
               <div
                 className={`grid-table body-table ${
                   fornecedor ? "fornecedor" : ""

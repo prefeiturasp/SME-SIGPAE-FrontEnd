@@ -86,8 +86,7 @@ beforeAll(() => {
 describe("ConsultaSolicitacaoAlteracao", () => {
   beforeEach(() => {
     jest.clearAllMocks();
-    delete window.location;
-    window.location = { search: "" };
+    window.history.replaceState({}, "", "/");
   });
 
   afterEach(() => {

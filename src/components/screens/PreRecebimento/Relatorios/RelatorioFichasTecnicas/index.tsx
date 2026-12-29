@@ -232,8 +232,8 @@ export default () => {
                     TOTAL DE FICHAS TÉCNICAS - ATÉ{" "}
                     {moment(new Date()).format("DD/MM/YYYY")}
                   </div>
-                  {Object.keys(totalizadores).map((totalizador, key) => (
-                    <div key={key} className="col-4 mt-3">
+                  {Object.keys(totalizadores).map((totalizador) => (
+                    <div key={totalizador} className="col-4 mt-3">
                       <div className="totalizador ps-3 pe-3">
                         <div className="d-flex justify-content-between">
                           <div className="titulo">{totalizador}</div>

@@ -177,7 +177,7 @@ export const CorpoRelatorio = ({ ...props }) => {
                   className={`col-2 ${
                     key > 0 && key % 5 === 0 ? "offset-2" : ""
                   }`}
-                  key={key}
+                  key={data_intervalo.uuid}
                 >
                   <span
                     className={
@@ -203,9 +203,9 @@ export const CorpoRelatorio = ({ ...props }) => {
           </tr>
         </tbody>
       </table>
-      {dadosTabela.map((periodo, index) => {
+      {dadosTabela.map((periodo) => {
         return (
-          <div className="row" key={index}>
+          <div className="row" key={periodo.nome}>
             <div className="col-12">
               <div
                 className="d-inline-block"
@@ -265,10 +265,10 @@ export const CorpoRelatorio = ({ ...props }) => {
                             .filter(
                               (q) => q.periodo_escolar.nome === periodo.nome,
                             )
-                            .map((faixa, key) =>
+                            .map((faixa) =>
                               faixa.faixas_etarias.map((f) => {
                                 return (
-                                  <tr key={key}>
+                                  <tr key={f.uuid}>
                                     <td className="col-7">
                                       {f.faixa_etaria.__str__}
                                     </td>
@@ -402,9 +402,9 @@ export const CorpoRelatorio = ({ ...props }) => {
               .filter(
                 (data_intervalo) => data_intervalo.cancelado_justificativa,
               )
-              .map((data_intervalo, key) => {
+              .map((data_intervalo) => {
                 return (
-                  <div key={key}>
+                  <div key={data_intervalo.uuid}>
                     {data_intervalo.data}
                     {" - justificativa: "}
                     {data_intervalo.cancelado_justificativa}

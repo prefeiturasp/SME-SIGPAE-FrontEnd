@@ -14,53 +14,55 @@ export default class CardMatriculados extends Component {
       numeroAlunos ||
       (meusDados && meusDados?.vinculo_atual?.instituicao?.quantidade_alunos);
 
-    return escolaEhCEMEI() ? (
-      <div className="card mt-1">
-        <div className="card-body card-enrolled">
-          <div className="row">
-            <div className="title-rectangle-wrapper">
-              <span className="title">Total de Matriculados</span>
-              <div className="rectangle">
-                {meusDados &&
-                  pontuarValor(
-                    meusDados.vinculo_atual.instituicao
-                      .quantidade_alunos_cei_da_cemei +
+    if (escolaEhCEMEI())
+      return (
+        <div className="card mt-1">
+          <div className="card-body card-enrolled">
+            <div className="row">
+              <div className="title-rectangle-wrapper">
+                <span className="title">Total de Matriculados</span>
+                <div className="rectangle">
+                  {meusDados &&
+                    pontuarValor(
+                      meusDados.vinculo_atual.instituicao
+                        .quantidade_alunos_cei_da_cemei +
+                        meusDados.vinculo_atual.instituicao
+                          .quantidade_alunos_emei_da_cemei,
+                    )}
+                </div>
+              </div>
+
+              <div className="title-rectangle-wrapper">
+                <span className="title">Matriculados CEI</span>
+                <div className="rectangle">
+                  {meusDados &&
+                    pontuarValor(
+                      meusDados.vinculo_atual.instituicao
+                        .quantidade_alunos_cei_da_cemei,
+                    )}
+                </div>
+              </div>
+
+              <div className="title-rectangle-wrapper">
+                <span className="title">Matriculados EMEI</span>
+                <div className="rectangle">
+                  {meusDados &&
+                    pontuarValor(
                       meusDados.vinculo_atual.instituicao
                         .quantidade_alunos_emei_da_cemei,
-                  )}
+                    )}
+                </div>
               </div>
-            </div>
-
-            <div className="title-rectangle-wrapper">
-              <span className="title">Matriculados CEI</span>
-              <div className="rectangle">
-                {meusDados &&
-                  pontuarValor(
-                    meusDados.vinculo_atual.instituicao
-                      .quantidade_alunos_cei_da_cemei,
-                  )}
+              <div className="col-6 beside-text mt-auto ms-2">
+                Informação automática disponibilizada pelo Cadastro da Unidade
+                Escolar <br />
               </div>
-            </div>
-
-            <div className="title-rectangle-wrapper">
-              <span className="title">Matriculados EMEI</span>
-              <div className="rectangle">
-                {meusDados &&
-                  pontuarValor(
-                    meusDados.vinculo_atual.instituicao
-                      .quantidade_alunos_emei_da_cemei,
-                  )}
-              </div>
-            </div>
-            <div className="col-6 beside-text mt-auto ms-2">
-              Informação automática disponibilizada pelo Cadastro da Unidade
-              Escolar <br />
             </div>
           </div>
         </div>
-      </div>
-    ) : usuarioEhEscola() ? (
-      numeroAlunos_ > 0 ? (
+      );
+    if (usuarioEhEscola())
+      return numeroAlunos_ > 0 ? (
         <div className="card">
           <div className="card-body card-enrolled">
             <div className="row title">
@@ -84,8 +86,8 @@ export default class CardMatriculados extends Component {
         </div>
       ) : (
         <></>
-      )
-    ) : (
+      );
+    return (
       (meusDados?.vinculo_atual?.instituicao?.quantidade_alunos_terceirizada >
         0 ||
         meusDados?.vinculo_atual?.instituicao?.quantidade_alunos_parceira >

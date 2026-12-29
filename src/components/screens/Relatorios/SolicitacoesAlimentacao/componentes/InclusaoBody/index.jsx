@@ -60,7 +60,7 @@ export const InclusaoBody = ({ ...props }) => {
             </div>
             {solicitacao.inclusoes.map((inclusao, idx) => {
               return (
-                <div className="row" key={idx}>
+                <div className="row" key={inclusao.uuid}>
                   {idx === 0 ? (
                     <div className="col-3">
                       <p>
@@ -123,12 +123,12 @@ export const InclusaoBody = ({ ...props }) => {
                 <p>No de Alunos:</p>
               </div>
             </div>
-            {solicitacao.quantidades_periodo.map((quantidade_periodo, idx) => {
+            {solicitacao.quantidades_periodo.map((quantidade_periodo) => {
               const tiposAlimentacao = quantidade_periodo.tipos_alimentacao
                 .map((tipo_alimentacao) => tipo_alimentacao.nome)
                 .join(", ");
               return (
-                <div className="row" key={idx}>
+                <div className="row" key={quantidade_periodo.uuid}>
                   <div className="col-3">
                     <p>
                       <b>{quantidade_periodo.periodo_escolar.nome}</b>
@@ -156,9 +156,12 @@ export const InclusaoBody = ({ ...props }) => {
                   <strong>Histórico de cancelamento</strong>
                   {solicitacao.inclusoes
                     .filter((inclusao) => inclusao.cancelado_justificativa)
-                    .map((inclusao, key) => {
+                    .map((inclusao) => {
                       return (
-                        <div className="cancelado_justificativa" key={key}>
+                        <div
+                          className="cancelado_justificativa"
+                          key={inclusao.uuid}
+                        >
                           {inclusao.data}
                           {" - "}
                           justificativa: {inclusao.cancelado_justificativa}

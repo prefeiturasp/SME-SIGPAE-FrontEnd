@@ -8,12 +8,14 @@ export default ({ dadosRelatorio, filtros }) => {
   if (dadosRelatorio.length === 0) return false;
   const primeiroRegistro = dadosRelatorio[0];
   const tipoUsuario = localStorage.getItem("tipo_perfil");
-  const perfilGrid =
-    tipoUsuario === TIPO_PERFIL.ESCOLA
-      ? "escola"
-      : tipoUsuario === TIPO_PERFIL.DIRETORIA_REGIONAL
-      ? "dre"
-      : "nutri";
+  let perfilGrid;
+  if (tipoUsuario === TIPO_PERFIL.ESCOLA) {
+    perfilGrid = "escola";
+  } else if (tipoUsuario === TIPO_PERFIL.DIRETORIA_REGIONAL) {
+    perfilGrid = "dre";
+  } else {
+    perfilGrid = "nutri";
+  }
   const tipoGrid = filtros.status ? "unico" : "todos";
   const semEscola = primeiroRegistro.escola === undefined ? "-sem-escola" : "";
   const classeGrid = `grid-${perfilGrid}-${tipoGrid}${semEscola}`;

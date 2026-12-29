@@ -122,6 +122,43 @@ export class Step2 extends Component {
     }
   };
 
+  renderCampoPorcao =
+    (informacaoNutricional) =>
+    ({ input, meta }) => (
+      <InputText
+        input={{
+          ...input,
+          onChange: (e) => {
+            input.onChange(e);
+            this.changeFormValue(e, `porcao=${informacaoNutricional.uuid}`);
+            this.props.setBlockProximo();
+          },
+          onBlur: (e) => {
+            input.onBlur(e);
+            this.setaInformacaoComoVisto(informacaoNutricional);
+          },
+        }}
+        meta={meta}
+        type="text"
+      />
+    );
+
+  renderCampoVd =
+    (informacaoNutricional) =>
+    ({ input, meta }) => (
+      <InputText
+        input={{
+          ...input,
+          onBlur: (e) => {
+            input.onBlur(e);
+            this.setaInformacaoComoVisto(informacaoNutricional);
+          },
+        }}
+        meta={meta}
+        type="text"
+      />
+    );
+
   changeFormValue = (e, inputName) => {
     this.props.change(inputName, e.target.value);
   };
@@ -204,28 +241,8 @@ export class Step2 extends Component {
                                         name={`porcao=${informacaoNutricional.uuid}`}
                                         validate={inteiroOuDecimal}
                                       >
-                                        {({ input, meta }) => (
-                                          <InputText
-                                            input={{
-                                              ...input,
-                                              onChange: (e) => {
-                                                input.onChange(e);
-                                                this.changeFormValue(
-                                                  e,
-                                                  `porcao=${informacaoNutricional.uuid}`,
-                                                );
-                                                this.props.setBlockProximo();
-                                              },
-                                              onBlur: (e) => {
-                                                input.onBlur(e);
-                                                this.setaInformacaoComoVisto(
-                                                  informacaoNutricional,
-                                                );
-                                              },
-                                            }}
-                                            meta={meta}
-                                            type="text"
-                                          />
+                                        {this.renderCampoPorcao(
+                                          informacaoNutricional,
                                         )}
                                       </Field>
                                     </div>
@@ -241,20 +258,8 @@ export class Step2 extends Component {
                                         name={`vd=${informacaoNutricional.uuid}`}
                                         validate={inteiroOuDecimal}
                                       >
-                                        {({ input, meta }) => (
-                                          <InputText
-                                            input={{
-                                              ...input,
-                                              onBlur: (e) => {
-                                                input.onBlur(e);
-                                                this.setaInformacaoComoVisto(
-                                                  informacaoNutricional,
-                                                );
-                                              },
-                                            }}
-                                            meta={meta}
-                                            type="text"
-                                          />
+                                        {this.renderCampoVd(
+                                          informacaoNutricional,
                                         )}
                                       </Field>
                                     </div>

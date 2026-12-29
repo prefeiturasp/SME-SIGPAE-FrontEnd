@@ -131,81 +131,79 @@ const TabelaNutricional: React.FC<Props> = ({
 
         {listaCompletaInformacoesNutricionais
           ?.filter(({ eh_fixo }) => eh_fixo)
-          .map((informacao) => (
-            <div key={informacao.uuid} className="grid-table body-table">
-              <div className="table-cell">
-                <span
-                  className={`${
-                    informacao.nome === "AÇÚCARES ADICIONADOS"
-                      ? "informacao-recuada-2x"
-                      : informacao.eh_dependente
-                        ? "informacao-recuada"
-                        : ""
-                  }`}
-                >
-                  {informacao.nome}
-                </span>
-              </div>
-              <div className="table-cell">
-                <Field
-                  component={InputText}
-                  proibeLetras
-                  name={`quantidade_por_100g_${informacao.uuid}`}
-                  className="input-tabela-nutricional"
-                  required
-                  validate={composeValidators(
-                    required,
-                    inteiroOuDecimalComVirgula,
+          .map((informacao) => {
+            const obterClasseRecuo = () => {
+              if (informacao.nome === "AÇÚCARES ADICIONADOS")
+                return "informacao-recuada-2x";
+              if (informacao.eh_dependente) return "informacao-recuada";
+              return "";
+            };
+            return (
+              <div key={informacao.uuid} className="grid-table body-table">
+                <div className="table-cell">
+                  <span className={obterClasseRecuo()}>{informacao.nome}</span>
+                </div>
+                <div className="table-cell">
+                  <Field
+                    component={InputText}
+                    proibeLetras
+                    name={`quantidade_por_100g_${informacao.uuid}`}
+                    className="input-tabela-nutricional"
+                    required
+                    validate={composeValidators(
+                      required,
+                      inteiroOuDecimalComVirgula,
+                    )}
+                    disabled={desabilitar}
+                  />
+                  <span>{informacao.medida}</span>
+                </div>
+                <div className="table-cell">
+                  <Field
+                    component={InputText}
+                    proibeLetras
+                    name={`quantidade_porcao_${informacao.uuid}`}
+                    className="input-tabela-nutricional"
+                    required
+                    validate={composeValidators(
+                      required,
+                      inteiroOuDecimalComVirgula,
+                    )}
+                    disabled={desabilitar}
+                  />
+                  <span>{informacao.medida}</span>
+                  {informacao.nome.toUpperCase() === "VALOR ENERGÉTICO" && (
+                    <>
+                      <span>=</span>
+                      <InputText
+                        className="input-tabela-nutricional"
+                        valorInicial={converterDeKcalParaKj(
+                          values[`quantidade_porcao_${informacao.uuid}`],
+                        )}
+                        disabled
+                      />
+                      <span>KJ</span>
+                    </>
                   )}
-                  disabled={desabilitar}
-                />
-                <span>{informacao.medida}</span>
+                </div>
+                <div className="table-cell">
+                  <Field
+                    component={InputText}
+                    proibeLetras
+                    name={`valor_diario_${informacao.uuid}`}
+                    className="input-tabela-nutricional"
+                    required
+                    validate={composeValidators(
+                      required,
+                      inteiroOuDecimalComVirgula,
+                    )}
+                    disabled={desabilitar}
+                  />
+                  <span>%</span>
+                </div>
               </div>
-              <div className="table-cell">
-                <Field
-                  component={InputText}
-                  proibeLetras
-                  name={`quantidade_porcao_${informacao.uuid}`}
-                  className="input-tabela-nutricional"
-                  required
-                  validate={composeValidators(
-                    required,
-                    inteiroOuDecimalComVirgula,
-                  )}
-                  disabled={desabilitar}
-                />
-                <span>{informacao.medida}</span>
-                {informacao.nome.toUpperCase() === "VALOR ENERGÉTICO" && (
-                  <>
-                    <span>=</span>
-                    <InputText
-                      className="input-tabela-nutricional"
-                      valorInicial={converterDeKcalParaKj(
-                        values[`quantidade_porcao_${informacao.uuid}`],
-                      )}
-                      disabled
-                    />
-                    <span>KJ</span>
-                  </>
-                )}
-              </div>
-              <div className="table-cell">
-                <Field
-                  component={InputText}
-                  proibeLetras
-                  name={`valor_diario_${informacao.uuid}`}
-                  className="input-tabela-nutricional"
-                  required
-                  validate={composeValidators(
-                    required,
-                    inteiroOuDecimalComVirgula,
-                  )}
-                  disabled={desabilitar}
-                />
-                <span>%</span>
-              </div>
-            </div>
-          ))}
+            );
+          })}
 
         {informacoesNutricionaisAdicionais?.map((informacao, index) => (
           <div key={informacao.uuid} className="grid-table body-table">

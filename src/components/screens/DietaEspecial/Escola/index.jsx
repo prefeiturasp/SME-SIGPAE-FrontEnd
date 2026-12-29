@@ -672,6 +672,7 @@ class SolicitacaoDietaEspecial extends Component {
                   this.setState({ pertence_a_escola: null });
                 }}
                 disabled={pristine || submitting}
+                type={BUTTON_TYPE.BUTTON}
                 style={BUTTON_STYLE.GREEN_OUTLINE}
               />
               <Botao
@@ -691,18 +692,17 @@ class SolicitacaoDietaEspecial extends Component {
   }
 }
 
-const componentNameForm = (props) => {
+const SolicitacaoDietaEspecialForm = (props) => {
   const formRef = React.useRef(null);
   return (
     <Form
-      keepDirtyOnReinitialize
       onSubmit={(values) => formRef.current?.onSubmit({ ...values })}
       render={({ handleSubmit, form, pristine, submitting, values }) => (
         <SolicitacaoDietaEspecial
           {...props}
           ref={formRef}
           change={form.change}
-          reset={() => form.reset()}
+          reset={() => form.restart()}
           handleSubmit={handleSubmit}
           pristine={pristine}
           submitting={submitting}
@@ -734,4 +734,4 @@ const mapDispatchToProps = (dispatch) =>
 export default connect(
   mapStateToProps,
   mapDispatchToProps,
-)(withNavigationType(componentNameForm));
+)(withNavigationType(SolicitacaoDietaEspecialForm));

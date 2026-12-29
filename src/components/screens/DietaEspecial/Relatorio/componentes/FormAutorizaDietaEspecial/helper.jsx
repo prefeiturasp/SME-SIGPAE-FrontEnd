@@ -6,7 +6,7 @@ export const validateSubstituicao = (substituicao) => {
       !Object.keys(substituicao).includes(campo) ||
       (campo === "substitutos" &&
         substituicao.substitutos &&
-        substituicao.substitutos.length === 0)
+        substituicao.substitutos.length === 0),
   );
   return camposNaoPreenchidos.length === 0
     ? undefined
@@ -24,10 +24,10 @@ export const formataSubstituicoes = (dietaEspecial) => {
   if (dietaEspecial?.substituicoes.length) {
     const substituicoes = dietaEspecial.substituicoes.map((substituicao) => {
       const alimentos_substitutos = substituicao.alimentos_substitutos.map(
-        (alimento) => alimento.uuid
+        (alimento) => alimento.uuid,
       );
       const substitutos = substituicao.substitutos.map(
-        (alimento) => alimento.uuid
+        (alimento) => alimento.uuid,
       );
       return {
         id: substituicao.id,

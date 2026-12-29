@@ -71,9 +71,9 @@ const TabelaResultado = ({
                 </tr>
               </thead>
               <tbody>
-                {produtos.map((produto, idx) => {
+                {produtos.map((produto) => {
                   return (
-                    <Fragment key={idx}>
+                    <Fragment key={produto.uuid}>
                       <tr className="table-body-items">
                         <td>{produto.nome}</td>
                         <td>{produto.marca}</td>

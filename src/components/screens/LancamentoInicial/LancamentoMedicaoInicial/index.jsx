@@ -1192,9 +1192,7 @@ export default () => {
     setComOcorrencias(solicitacao.data[0]?.com_ocorrencias ? "true" : "");
   };
 
-  const handleFinalizarMedicao = async () => {
-    setFinalizandoMedicao(true);
-
+  const montarFormDataFinalizacao = () => {
     let data = new FormData();
     data.append("escola", String(escolaInstituicao.uuid));
 
@@ -1243,6 +1241,31 @@ export default () => {
       data.append("data_simulada", dataSimulada);
     }
 
+    return data;
+  };
+
+  const tratarErroFinalizacao = (response) => {
+    setErrosAoSalvar(response.data);
+    setFinalizandoMedicao(false);
+    const errosGeraisMedicaoDividida =
+      ehMedicaoDividida(solicitacaoMedicaoInicial) &&
+      Array.isArray(response.data)
+        ? response.data.filter((erro) => erro?.erro && !erro.periodo_escolar)
+        : [];
+    if (errosGeraisMedicaoDividida.length) {
+      toastError(errosGeraisMedicaoDividida.map((e) => e.erro).join(" "));
+    } else if (justificativaSemLancamentos) {
+      toastError("Não foi possível enviar a medição sem lançamentos!");
+    } else {
+      toastError("Não foi possível finalizar as alterações!");
+    }
+  };
+
+  const handleFinalizarMedicao = async () => {
+    setFinalizandoMedicao(true);
+
+    const data = montarFormDataFinalizacao();
+
     const response = await updateSolicitacaoMedicaoInicial(
       solicitacaoMedicaoInicial.uuid,
       data,
@@ -1263,20 +1286,7 @@ export default () => {
       setFinalizandoMedicao(false);
       setErrosAoSalvar([]);
     } else {
-      setErrosAoSalvar(response.data);
-      setFinalizandoMedicao(false);
-      const errosGeraisMedicaoDividida =
-        ehMedicaoDividida(solicitacaoMedicaoInicial) &&
-        Array.isArray(response.data)
-          ? response.data.filter((erro) => erro?.erro && !erro.periodo_escolar)
-          : [];
-      if (errosGeraisMedicaoDividida.length) {
-        toastError(errosGeraisMedicaoDividida.map((e) => e.erro).join(" "));
-      } else if (justificativaSemLancamentos) {
-        toastError("Não foi possível enviar a medição sem lançamentos!");
-      } else {
-        toastError("Não foi possível finalizar as alterações!");
-      }
+      tratarErroFinalizacao(response);
     }
     if (!ehIMR || response.status === HTTP_STATUS.OK) {
       onClickInfoBasicas();

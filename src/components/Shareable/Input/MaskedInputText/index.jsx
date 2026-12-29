@@ -21,6 +21,48 @@ const existeCaractereCompativel = (texto, inicio, regex) => {
   return false;
 };
 
+const processarTokenTexto = (
+  token,
+  mascara,
+  indiceToken,
+  texto,
+  indiceTexto,
+) => {
+  if (texto[indiceTexto] === token) {
+    return { caractere: token, indiceTexto: indiceTexto + 1 };
+  }
+  const proximoRegexIdx = encontrarProximoIndiceRegex(mascara, indiceToken + 1);
+  if (
+    proximoRegexIdx !== -1 &&
+    existeCaractereCompativel(texto, indiceTexto, mascara[proximoRegexIdx])
+  ) {
+    return { caractere: token, indiceTexto };
+  }
+  return null;
+};
+
+const processarTokenRegex = (token, texto, indiceTexto) => {
+  let indice = indiceTexto;
+  while (indice < texto.length && !token.test(texto[indice])) {
+    indice += 1;
+  }
+  if (indice < texto.length) {
+    return { caractere: texto[indice], indiceTexto: indice + 1 };
+  }
+  return null;
+};
+
+const processarToken = (mascara, indiceToken, texto, indiceTexto) => {
+  const token = mascara[indiceToken];
+  if (typeof token === "string") {
+    return processarTokenTexto(token, mascara, indiceToken, texto, indiceTexto);
+  }
+  if (token instanceof RegExp) {
+    return processarTokenRegex(token, texto, indiceTexto);
+  }
+  return { caractere: "", indiceTexto };
+};
+
 export const aplicarMascara = (valor, mask) => {
   if (valor === null || valor === undefined) {
     return "";
@@ -43,46 +85,12 @@ export const aplicarMascara = (valor, mask) => {
       break;
     }
 
-    const token = mascaraResolvida[i];
-    if (typeof token === "string") {
-      if (textoBruto[indiceTexto] === token) {
-        resultado += token;
-        indiceTexto += 1;
-      } else {
-        const proximoRegexIdx = encontrarProximoIndiceRegex(
-          mascaraResolvida,
-          i + 1,
-        );
-        if (
-          proximoRegexIdx !== -1 &&
-          existeCaractereCompativel(
-            textoBruto,
-            indiceTexto,
-            mascaraResolvida[proximoRegexIdx],
-          )
-        ) {
-          resultado += token;
-        } else {
-          break;
-        }
-      }
-      continue;
+    const passo = processarToken(mascaraResolvida, i, textoBruto, indiceTexto);
+    if (!passo) {
+      break;
     }
-
-    if (token instanceof RegExp) {
-      while (
-        indiceTexto < textoBruto.length &&
-        !token.test(textoBruto[indiceTexto])
-      ) {
-        indiceTexto += 1;
-      }
-      if (indiceTexto < textoBruto.length) {
-        resultado += textoBruto[indiceTexto];
-        indiceTexto += 1;
-      } else {
-        break;
-      }
-    }
+    resultado += passo.caractere;
+    indiceTexto = passo.indiceTexto;
   }
 
   return resultado;

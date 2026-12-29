@@ -29,7 +29,7 @@ export const TabelaResultado = ({ ...props }) => {
         <div className="col-7 text-end">
           <p className="helper-grid-alunos-matriculados">
             <i className="fa fa-info-circle me-2" />
-            Veja o nome da Unid. Educacional passando o mouse sobre o nome.
+            {"Veja o nome da Unid. Educacional passando o mouse sobre o nome."}
           </p>
         </div>
       </div>
@@ -72,16 +72,10 @@ export const TabelaResultado = ({ ...props }) => {
                   <Fragment key={index}>
                     <tr className="table-body-items" key={index}>
                       {!usuarioEhDRE() && (
-                        <td>
-                          {item.escola.diretoria_regional &&
-                            item.escola.diretoria_regional.nome}
-                        </td>
+                        <td>{item.escola.diretoria_regional?.nome}</td>
                       )}
-                      <td>{item.escola.lote && item.escola.lote.nome}</td>
-                      <td>
-                        {item.escola.tipo_unidade &&
-                          item.escola.tipo_unidade.iniciais}
-                      </td>
+                      <td>{item.escola.lote?.nome}</td>
+                      <td>{item.escola.tipo_unidade?.iniciais}</td>
                       <td>
                         <Tooltip
                           color="#42474a"
@@ -109,8 +103,7 @@ export const TabelaResultado = ({ ...props }) => {
                             <i
                               data-testid={`icone-faixas-etarias-${index}`}
                               className={`fas fa-${
-                                showPeridosFaixas[index] &&
-                                showPeridosFaixas[index].active
+                                showPeridosFaixas[index]?.active
                                   ? "angle-up"
                                   : "angle-down"
                               }`}
@@ -130,14 +123,13 @@ export const TabelaResultado = ({ ...props }) => {
                           )}
                       </td>
                     </tr>
-                    {showPeridosFaixas[index] &&
-                      showPeridosFaixas[index].active && (
-                        <DetalhesCEIouCEMEI
-                          faixasEtarias={faixasEtarias}
-                          item={item}
-                          totalMatriculados={totalMatriculados}
-                        />
-                      )}
+                    {showPeridosFaixas[index]?.active && (
+                      <DetalhesCEIouCEMEI
+                        faixasEtarias={faixasEtarias}
+                        item={item}
+                        totalMatriculados={totalMatriculados}
+                      />
+                    )}
                   </Fragment>
                 );
               })}

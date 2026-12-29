@@ -78,7 +78,7 @@ export const SuspensaoAlimentacaoBody = ({ ...props }) => {
             {solicitacao.suspensoes_alimentacao.map(
               (suspensao, idxSuspensao) => {
                 return (
-                  <div className="row mt-3" key={idxSuspensao}>
+                  <div className="row mt-3" key={suspensao.uuid}>
                     <div className="col-3">
                       {idxSuspensao === 0 && (
                         <p>
@@ -127,40 +127,38 @@ export const SuspensaoAlimentacaoBody = ({ ...props }) => {
                 <p>Quantidade:</p>
               </div>
             </div>
-            {solicitacao.quantidades_por_periodo.map(
-              (quantidade_periodo, idxQPP) => {
-                return (
-                  <div className="row mt-3" key={idxQPP}>
-                    <div className="col-3">
-                      <p>
-                        <b>{quantidade_periodo.periodo_escolar.nome}</b>
-                      </p>
-                    </div>
-                    <div className="col-3">
-                      <p>
-                        <b>
-                          {quantidade_periodo.tipos_alimentacao
-                            .map((ta) => ta.nome)
-                            .join(", ")}
-                        </b>
-                      </p>
-                    </div>
-                    {!ehEscolaComum && (
-                      <div className="col-3">
-                        <p>
-                          <b>{quantidade_periodo.alunos_cei_ou_emei}</b>
-                        </p>
-                      </div>
-                    )}
-                    <div className="col-3">
-                      <p>
-                        <b>{quantidade_periodo.numero_alunos}</b>
-                      </p>
-                    </div>
+            {solicitacao.quantidades_por_periodo.map((quantidade_periodo) => {
+              return (
+                <div className="row mt-3" key={quantidade_periodo.uuid}>
+                  <div className="col-3">
+                    <p>
+                      <b>{quantidade_periodo.periodo_escolar.nome}</b>
+                    </p>
                   </div>
-                );
-              },
-            )}
+                  <div className="col-3">
+                    <p>
+                      <b>
+                        {quantidade_periodo.tipos_alimentacao
+                          .map((ta) => ta.nome)
+                          .join(", ")}
+                      </b>
+                    </p>
+                  </div>
+                  {!ehEscolaComum && (
+                    <div className="col-3">
+                      <p>
+                        <b>{quantidade_periodo.alunos_cei_ou_emei}</b>
+                      </p>
+                    </div>
+                  )}
+                  <div className="col-3">
+                    <p>
+                      <b>{quantidade_periodo.numero_alunos}</b>
+                    </p>
+                  </div>
+                </div>
+              );
+            })}
             {solicitacao.observacao && solicitacao.observacao !== "<p></p>" && (
               <div className="row">
                 <div className="col-12">
@@ -185,9 +183,12 @@ export const SuspensaoAlimentacaoBody = ({ ...props }) => {
                   <strong>Histórico de cancelamento</strong>
                   {solicitacao.suspensoes_alimentacao
                     .filter((suspensao) => suspensao.cancelado_justificativa)
-                    .map((suspensao, key) => {
+                    .map((suspensao) => {
                       return (
-                        <div className="cancelado_justificativa" key={key}>
+                        <div
+                          className="cancelado_justificativa"
+                          key={suspensao.uuid}
+                        >
                           {suspensao.data}
                           {" - "}
                           justificativa: {suspensao.cancelado_justificativa}

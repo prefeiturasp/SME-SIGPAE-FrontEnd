@@ -227,11 +227,7 @@ export default ({
       toastSuccess("Acesso adicionado com sucesso!");
       buscarVinculos(page);
     } else {
-      if (
-        response.data &&
-        response.data.length &&
-        ehErroEmail(response.data[0])
-      ) {
+      if (response.data?.length && ehErroEmail(response.data[0])) {
         setCarregando(false);
         toastError(
           "Erro ao adicionar acesso ao usuário: já existe um usuário com este e-mail cadastrado!",

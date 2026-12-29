@@ -11,41 +11,36 @@ jest.mock("src/components/Shareable/Breadcrumb", () => () => (
 jest.mock(
   "src/components/Shareable/Page/Page",
   () =>
-    ({ children, ...props }) =>
-      (
-        <div
-          data-testid="page"
-          data-voltar-para={props.voltarPara}
-          data-titulo={props.titulo}
-        >
-          {children}
-        </div>
-      )
+    ({ children, ...props }) => (
+      <div
+        data-testid="page"
+        data-voltar-para={props.voltarPara}
+        data-titulo={props.titulo}
+      >
+        {children}
+      </div>
+    ),
 );
 
 jest.mock(
   "src/components/screens/Logistica/ConferenciaDeGuiaResumoFinal",
   () =>
-    ({ reposicao }) =>
-      (
-        <div data-testid="conferencia-resumo-final">
-          {reposicao ? "Reposição Ativada" : "Reposição Desativada"}
-        </div>
-      )
+    ({ reposicao }) => (
+      <div data-testid="conferencia-resumo-final">
+        {reposicao ? "Reposição Ativada" : "Reposição Desativada"}
+      </div>
+    ),
 );
 
 describe("ReposicaoResumoFinalPage", () => {
-  const originalLocation = window.location;
-
   afterEach(() => {
     cleanup();
     jest.clearAllMocks();
-    window.location = originalLocation;
+    window.history.replaceState({}, "", "/");
   });
 
   it("deve renderizar corretamente com uuid na URL", () => {
-    delete window.location;
-    window.location = { search: "?uuid=abc123" };
+    window.history.replaceState({}, "", "/?uuid=abc123");
 
     render(<ReposicaoResumoFinalPage />);
 
@@ -55,37 +50,36 @@ describe("ReposicaoResumoFinalPage", () => {
 
     expect(screen.getByTestId("page")).toHaveAttribute(
       "data-voltar-para",
-      "/logistica/conferir-entrega"
+      "/logistica/conferir-entrega",
     );
     expect(screen.getByTestId("page")).toHaveAttribute(
       "data-titulo",
-      "Reposição de alimentos faltantes"
+      "Reposição de alimentos faltantes",
     );
 
     expect(screen.getByTestId("conferencia-resumo-final")).toHaveTextContent(
-      "Reposição Ativada"
+      "Reposição Ativada",
     );
   });
 
   it("deve renderizar corretamente mesmo sem uuid na URL", () => {
-    delete window.location;
-    window.location = { search: "" };
+    window.history.replaceState({}, "", "/");
 
     render(<ReposicaoResumoFinalPage />);
 
     expect(screen.getByTestId("page")).toBeInTheDocument();
     expect(screen.getByTestId("breadcrumb")).toBeInTheDocument();
     expect(screen.getByTestId("conferencia-resumo-final")).toHaveTextContent(
-      "Reposição Ativada"
+      "Reposição Ativada",
     );
 
     expect(screen.getByTestId("page")).toHaveAttribute(
       "data-voltar-para",
-      "/logistica/conferir-entrega"
+      "/logistica/conferir-entrega",
     );
     expect(screen.getByTestId("page")).toHaveAttribute(
       "data-titulo",
-      "Reposição de alimentos faltantes"
+      "Reposição de alimentos faltantes",
     );
   });
 });

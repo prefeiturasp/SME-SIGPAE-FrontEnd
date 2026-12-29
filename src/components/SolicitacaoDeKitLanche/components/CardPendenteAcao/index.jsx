@@ -147,11 +147,14 @@ export class CardPendenteAcao extends Component {
                 <tbody>
                   {pedidosFiltrados.length > 0 &&
                     pedidosFiltrados.map((pedido, key) => {
-                      const tipoSolicitacao = ehEscolaTipoCEI(pedido.escola)
-                        ? SOLICITACAO_CEI
-                        : ehEscolaTipoCEMEI(pedido.escola)
-                          ? SOLICITACAO_CEMEI
-                          : SOLICITACAO_NORMAL;
+                      let tipoSolicitacao;
+                      if (ehEscolaTipoCEI(pedido.escola)) {
+                        tipoSolicitacao = SOLICITACAO_CEI;
+                      } else if (ehEscolaTipoCEMEI(pedido.escola)) {
+                        tipoSolicitacao = SOLICITACAO_CEMEI;
+                      } else {
+                        tipoSolicitacao = SOLICITACAO_NORMAL;
+                      }
                       const solicitacaoUrl = ehEscolaTipoCEMEI(pedido.escola)
                         ? SOLICITACAO_KIT_LANCHE_CEMEI
                         : SOLICITACAO_KIT_LANCHE;

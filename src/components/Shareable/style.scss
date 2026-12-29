@@ -362,7 +362,17 @@ div.caption-choices {
 }
 
 .icon-draft-card {
-  span {
+  button {
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    line-height: normal;
+  }
+
+  span,
+  button {
     i {
       color: $green;
       cursor: pointer;

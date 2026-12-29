@@ -111,7 +111,7 @@ export class CardHistorico extends Component {
                       tabIndex={0}
                       className="checkbox-custom small"
                     />
-                    Selecionar todos
+                    {"Selecionar todos"}
                   </label>
                   <Botao
                     dataTestId="botao-imprimir"

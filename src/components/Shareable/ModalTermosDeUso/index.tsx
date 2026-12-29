@@ -49,8 +49,9 @@ export default ({ nomeUsuario, uuidUsuario }: Props) => {
             >
               Termos de Uso e a Política de Privacidade do SIGPAE
             </a>
-            , recomendamos a leitura do documento para seguir com seu acesso ao
-            sistema.
+            {
+              ", recomendamos a leitura do documento para seguir com seu acesso ao sistema."
+            }
           </div>
         </div>
 
@@ -63,8 +64,9 @@ export default ({ nomeUsuario, uuidUsuario }: Props) => {
                 onChange={handleCheckboxChange}
                 className="me-2"
               />
-              Declaro que li e estou de acordo com os Termos de Uso e com a
-              Política de Privacidade SIGPAE
+              {
+                "Declaro que li e estou de acordo com os Termos de Uso e com a Política de Privacidade SIGPAE"
+              }
             </label>
           </div>
         </div>

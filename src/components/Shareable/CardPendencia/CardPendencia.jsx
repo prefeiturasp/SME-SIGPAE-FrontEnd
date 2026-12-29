@@ -48,8 +48,8 @@ export const CardPendencia = (props) => {
             <div className="order-lines">
               <div className="label" />
               <span className="text">
-                <span className="value">{priorityOrders || 0} </span>
-                Para dar ciência
+                <span className="value">{priorityOrders || 0} </span>Para dar
+                ciência
               </span>
             </div>
           ) : (
@@ -57,22 +57,21 @@ export const CardPendencia = (props) => {
               <div className="order-lines">
                 <div className="label" />
                 <span className="text">
-                  <span className="value">{priorityOrders} </span>
-                  Perto do prazo de vencimento
+                  <span className="value">{priorityOrders} </span>Perto do prazo
+                  de vencimento
                 </span>
               </div>
               <div className="order-lines">
                 <div className="label" />
                 <span className="text">
-                  <span className="value">{onLimitOrders} </span>
-                  No prazo limite
+                  <span className="value">{onLimitOrders} </span>No prazo limite
                 </span>
               </div>
               <div className="order-lines">
                 <div className="label" />
                 <span className="text">
-                  <span className="value">{regularOrders} </span>
-                  No prazo regular
+                  <span className="value">{regularOrders} </span>No prazo
+                  regular
                 </span>
               </div>
             </div>

@@ -112,6 +112,11 @@ export const InputText = (props) => {
     },
   };
 
+  const obterClasseComplemento = () => {
+    if (prefix) return "input-com-prefixo";
+    if (suffix) return "input-com-sufixo";
+    return "";
+  };
   return (
     <div
       className={`input ${icone && "icon"}`}
@@ -134,9 +139,7 @@ export const InputText = (props) => {
       {tooltipText && (
         <TooltipIcone tooltipText={tooltipText} icone={tooltipIcone} />
       )}
-      <div
-        className={`${prefix ? "input-com-prefixo" : suffix ? "input-com-sufixo" : ""}`}
-      >
+      <div className={obterClasseComplemento()}>
         {prefix && <span className="prefix">{prefix}</span>}
         <input
           {...input}
@@ -200,9 +203,9 @@ export const InputText = (props) => {
         </div>
       )}
       {icone && <i className={icone} />}
-      {contador && (
+      {contador ? (
         <ContadorCaracteres atual={input?.value.length} max={contador} />
-      )}
+      ) : null}
       <HelpText helpText={helpText} />
       <InputErroMensagem meta={meta} />
     </div>

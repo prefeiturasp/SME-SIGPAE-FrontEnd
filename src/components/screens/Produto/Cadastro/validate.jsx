@@ -10,21 +10,19 @@ const validate = (values) => {
     const especificacoesArrayErrors = [];
     values.especificacoes.forEach((especificacao, especificacaoIndex) => {
       const especificacaoErrors = {};
-      if (!especificacao || !especificacao.volume) {
+      if (!especificacao?.volume) {
         especificacaoErrors.volume = "Campo obrigatório";
         especificacoesArrayErrors[especificacaoIndex] = especificacaoErrors;
       }
       if (
-        !especificacao ||
-        !especificacao.unidade_de_medida ||
+        !especificacao?.unidade_de_medida ||
         especificacao.unidade_de_medida === "Selecione a Unidade de Medida"
       ) {
         especificacaoErrors.unidade_de_medida = "Campo obrigatório";
         especificacoesArrayErrors[especificacaoIndex] = especificacaoErrors;
       }
       if (
-        !especificacao ||
-        !especificacao.embalagem_produto ||
+        !especificacao?.embalagem_produto ||
         especificacao.embalagem_produto === "Selecione a Embalagem"
       ) {
         especificacaoErrors.embalagem_produto = "Campo obrigatório";

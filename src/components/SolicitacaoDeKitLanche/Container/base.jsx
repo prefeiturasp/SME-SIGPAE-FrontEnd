@@ -223,9 +223,8 @@ class SolicitacaoDeKitLancheBase extends Component {
     }
   }
 
-  async componentDidUpdate(prevProps) {
-    const { meusDados, proximos_dois_dias_uteis, formValues, dispatch } =
-      this.props;
+  componentDidUpdate(prevProps) {
+    const { meusDados, proximos_dois_dias_uteis } = this.props;
     const { loading } = this.state;
     const dadosDaAPItotalmenteCarregados =
       meusDados !== null && proximos_dois_dias_uteis !== null && loading;
@@ -234,6 +233,11 @@ class SolicitacaoDeKitLancheBase extends Component {
         loading: false,
       });
     }
+    this.atualizarFaixasEtarias(prevProps);
+  }
+
+  async atualizarFaixasEtarias(prevProps) {
+    const { meusDados, formValues, dispatch } = this.props;
     const previousValues = prevProps.formValues || {};
     if (
       escolaEhCei() &&
@@ -517,11 +521,14 @@ class SolicitacaoDeKitLancheBase extends Component {
   }
 
   getNumeroTotalDeKits() {
-    const qtdeAlunos = this.state.ehCei
-      ? this.props.totalAlunosSelecionadosCei || 0
-      : this.props.quantidade_alunos !== undefined
-        ? parseInt(this.props.quantidade_alunos)
-        : 0;
+    let qtdeAlunos;
+    if (this.state.ehCei) {
+      qtdeAlunos = this.props.totalAlunosSelecionadosCei || 0;
+    } else if (this.props.quantidade_alunos !== undefined) {
+      qtdeAlunos = parseInt(this.props.quantidade_alunos);
+    } else {
+      qtdeAlunos = 0;
+    }
     return qtdeAlunos * this.state.kitsChecked.length;
   }
 

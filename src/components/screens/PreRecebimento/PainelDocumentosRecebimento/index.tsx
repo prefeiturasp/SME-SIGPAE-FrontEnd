@@ -192,8 +192,8 @@ export default () => {
           </div>
 
           <div className="row mt-4">
-            {cardsAprovacaoDocumento.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cardsAprovacaoDocumento.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}

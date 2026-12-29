@@ -1132,7 +1132,9 @@ export default () => {
                                   <span className="red">
                                     * Campo Obrigatório: &nbsp;
                                   </span>
-                                  Envie um arquivo no formato: PDF, com até 10MB
+                                  {
+                                    "Envie um arquivo no formato: PDF, com até 10MB"
+                                  }
                                 </label>
                               </div>
                             </div>

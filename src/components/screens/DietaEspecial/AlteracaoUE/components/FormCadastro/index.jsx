@@ -292,7 +292,7 @@ export default ({
                       placeholder="De"
                       minDate={moment().add(1, "days")._d}
                       maxDate={
-                        values && values.data_termino
+                        values?.data_termino
                           ? moment(values.data_termino, "DD/MM/YYYY")._d
                           : null
                       }
@@ -311,7 +311,7 @@ export default ({
                       className="form-control"
                       placeholder="Até"
                       minDate={
-                        values && values.data_inicio
+                        values?.data_inicio
                           ? moment(values.data_inicio, "DD/MM/YYYY")._d
                           : moment().add(1, "days")._d
                       }

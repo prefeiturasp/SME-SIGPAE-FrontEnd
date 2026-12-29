@@ -29,36 +29,22 @@ export const Rascunhos = ({
             </div>
             <div className="icon-draft-card float-end">
               Criado em: {alteracaoDeCardapio.criado_em}
-              <span
+              <button
+                type="button"
                 data-testid={`botao-remover-rascunho-${alteracaoDeCardapio.id_externo}`}
-                role="button"
-                tabIndex={0}
                 onClick={() => removerRascunho(id_externo, uuid, form)}
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    removerRascunho(id_externo, uuid, form);
-                  }
-                }}
               >
                 <i className="fas fa-trash" aria-hidden="true" />
-              </span>
-              <span
+              </button>
+              <button
+                type="button"
                 data-testid={`botao-carregar-rascunho-${alteracaoDeCardapio.id_externo}`}
-                role="button"
-                tabIndex={0}
                 onClick={async () =>
                   await carregarRascunho(form, alteracaoDeCardapio)
                 }
-                onKeyDown={(e) => {
-                  if (e.key === "Enter" || e.key === " ") {
-                    e.preventDefault();
-                    carregarRascunho(form, alteracaoDeCardapio);
-                  }
-                }}
               >
                 <i className="fas fa-edit" aria-hidden="true" />
-              </span>
+              </button>
             </div>
             <div className="ms-3">
               <p>

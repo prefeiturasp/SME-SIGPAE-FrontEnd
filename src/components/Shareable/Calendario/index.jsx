@@ -189,8 +189,7 @@ export class Calendario extends React.Component {
 
     const response2 = await setObjeto(payload2);
     if (
-      response &&
-      response.status === HTTP_STATUS.CREATED &&
+      response?.status === HTTP_STATUS.CREATED &&
       response2.status === HTTP_STATUS.CREATED
     ) {
       toastSuccess(

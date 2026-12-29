@@ -1021,7 +1021,7 @@ export const ehInclusaoCei = (tipoSolicitacao) => {
 };
 
 export const ehEscolaTipoCEI = (escola) => {
-  const nome = (escola && escola.nome) || "";
+  const nome = escola?.nome || "";
   return (
     nome.startsWith("CEU CEI") ||
     nome.startsWith("CEI") ||
@@ -1030,7 +1030,7 @@ export const ehEscolaTipoCEI = (escola) => {
 };
 
 export const ehEscolaTipoCEMEI = (escola) => {
-  const nome = (escola && escola.nome) || "";
+  const nome = escola?.nome || "";
   return nome.startsWith("CEMEI") || nome.startsWith("CEU CEMEI");
 };
 
@@ -1090,20 +1090,20 @@ export const gerarLinkRelatorio = (path, solicitacao) => {
 };
 
 export const safeConcatOn = (propName, a, b, c, d) => {
-  if (!a || !a[propName] || !Array.isArray(a[propName])) {
+  if (!a?.[propName] || !Array.isArray(a[propName])) {
     // eslint-disable-next-line no-console
     console.error("Invalid array concatenation on value: ", a);
     return [];
   }
-  if (!b || !b[propName] || !Array.isArray(b[propName])) {
+  if (!b?.[propName] || !Array.isArray(b[propName])) {
     // eslint-disable-next-line no-console
     console.error("Invalid array concatenation on value: ", b);
     return a[propName];
   }
-  if (!c || !c[propName] || !Array.isArray(c[propName])) {
+  if (!c?.[propName] || !Array.isArray(c[propName])) {
     return a[propName].concat(b[propName]);
   }
-  if (!d || !d[propName] || !Array.isArray(d[propName])) {
+  if (!d?.[propName] || !Array.isArray(d[propName])) {
     return a[propName].concat(b[propName], c[propName]);
   }
   return a[propName].concat(b[propName], c[propName], d[propName]);

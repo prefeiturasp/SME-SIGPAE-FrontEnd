@@ -103,6 +103,11 @@ export const BotoesGPCODAE = ({
     setShowModal(true);
   };
 
+  const obterTextoBotaoRecusa = () => {
+    if (homologacao.esta_homologado)
+      return todosEditaisSuspensos ? "Manter suspenso" : "Suspender";
+    return "Não homologar";
+  };
   return (
     <div className="row mt-4">
       {/* homologar */}
@@ -191,13 +196,7 @@ export const BotoesGPCODAE = ({
               disabled={values.necessita_analise_sensorial === "1"}
             />
             <Botao
-              texto={
-                homologacao.esta_homologado
-                  ? todosEditaisSuspensos
-                    ? "Manter suspenso"
-                    : "Suspender"
-                  : "Não homologar"
-              }
+              texto={obterTextoBotaoRecusa()}
               className="me-3 float-end"
               onClick={() =>
                 homologacao.esta_homologado

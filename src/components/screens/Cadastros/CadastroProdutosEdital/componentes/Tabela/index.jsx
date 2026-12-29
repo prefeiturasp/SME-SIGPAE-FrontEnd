@@ -35,9 +35,9 @@ export default ({ resultado, changePage, fetchData }) => {
                 </tr>
               </thead>
               <tbody>
-                {resultado.map((produto, idx) => {
+                {resultado.map((produto) => {
                   return (
-                    <Fragment key={idx}>
+                    <Fragment key={produto.uuid}>
                       <tr className="table-body-produtos">
                         <td>{produto.nome}</td>
                         <td>{produto.status}</td>

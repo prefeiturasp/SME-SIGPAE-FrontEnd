@@ -30,7 +30,7 @@ export default ({ uuid }) => {
         className="link-acoes green"
       >
         <i className="fas fa-eye" />
-        Editar Conferência
+        {"Editar Conferência"}
       </span>
       |
       <Modal show={show} onHide={handleClose}>

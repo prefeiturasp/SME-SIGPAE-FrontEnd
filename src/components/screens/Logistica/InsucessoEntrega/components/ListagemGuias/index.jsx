@@ -44,9 +44,11 @@ const ListagemGuias = ({ guias, ativos, setAtivos }) => {
           const icone = ativos && ativos.includes(guia.uuid) ? "minus" : "plus";
           const desabilitar = isDisabled(guia);
           const alternarExpansao = () => {
-            ativos && ativos.includes(guia.uuid)
-              ? setAtivos(ativos.filter((el) => el !== guia.uuid))
-              : setAtivos(ativos ? [...ativos, guia.uuid] : [guia.uuid]);
+            if (ativos && ativos.includes(guia.uuid)) {
+              setAtivos(ativos.filter((el) => el !== guia.uuid));
+            } else {
+              setAtivos(ativos ? [...ativos, guia.uuid] : [guia.uuid]);
+            }
           };
           return (
             <>

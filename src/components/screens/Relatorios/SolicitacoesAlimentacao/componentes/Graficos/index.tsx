@@ -33,11 +33,10 @@ export const Graficos = ({ ...props }: PropsType) => {
     useState<Array<ChartData>>(undefined);
 
   const getDatasetsGraficosAsync = async (
-    values: ValuesType
+    values: ValuesType,
   ): Promise<void> => {
-    const response = await getDatasetsGraficos<ResponseDatasetsGraficos>(
-      values
-    );
+    const response =
+      await getDatasetsGraficos<ResponseDatasetsGraficos>(values);
     if (response.status === HTTP_STATUS.OK) {
       setDatasGraficos(response.data);
     }
@@ -52,8 +51,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por DRE e Lote")
-        )
+          dataset.label.includes("por DRE e Lote"),
+        ),
       )
     );
   };
@@ -63,8 +62,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por Tipo")
-        )
+          dataset.label.includes("por Tipo"),
+        ),
       )
     );
   };
@@ -74,8 +73,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por Status")
-        )
+          dataset.label.includes("por Status"),
+        ),
       )
     );
   };
@@ -85,8 +84,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por Tipo de Unidade")
-        )
+          dataset.label.includes("por Tipo de Unidade"),
+        ),
       )
     );
   };
@@ -96,8 +95,8 @@ export const Graficos = ({ ...props }: PropsType) => {
       datasGraficos &&
       datasGraficos.find((datagrafico) =>
         datagrafico.datasets.find((dataset) =>
-          dataset.label.includes("por Empresa Terceirizada")
-        )
+          dataset.label.includes("por Empresa Terceirizada"),
+        ),
       )
     );
   };

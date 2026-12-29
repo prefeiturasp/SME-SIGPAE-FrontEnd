@@ -94,7 +94,7 @@ export const InputSearchPendencias = (props) => {
                 dataTestIdDiv="div-input-pesquisar"
                 disabled={props.disabled}
                 initialValue={
-                  (props.propsDieta && props.propsDieta.tituloDieta) ||
+                  props.propsDieta?.tituloDieta ||
                   (props.propsProduto && props.propsProduto.nomeProduto)
                 }
                 inputOnChange={() => props.filterList(form.getState().values)}

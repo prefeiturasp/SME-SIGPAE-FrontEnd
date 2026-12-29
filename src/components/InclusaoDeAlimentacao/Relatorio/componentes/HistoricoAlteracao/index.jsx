@@ -27,8 +27,8 @@ export const HistoricoAlteracao = ({ inclusaoDeAlimentacao }) => {
               <div>
                 {log.criado_em} - {log.status_evento_explicacao} a data fim
               </div>
-              {quantidadesDessaAlteracao.map((qtd, qtdKey) => (
-                <div key={qtdKey}>
+              {quantidadesDessaAlteracao.map((qtd) => (
+                <div key={qtd.uuid}>
                   <div className="mt-2">
                     {qtd.periodo_escolar.nome} -{" "}
                     {qtd.tipos_alimentacao.map((ta) => ta.nome).join(", ")} -{" "}

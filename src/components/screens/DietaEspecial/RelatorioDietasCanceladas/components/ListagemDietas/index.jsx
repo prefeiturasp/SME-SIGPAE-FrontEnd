@@ -62,9 +62,9 @@ export const ListagemDietas = ({ ...props }) => {
             <div>Data de cancelamento</div>
           )}
         </div>
-        {dietasEspeciais.results.map((dietaEspecial, index) => {
+        {dietasEspeciais.results.map((dietaEspecial) => {
           return (
-            <div key={index}>
+            <div key={dietaEspecial.uuid}>
               <div
                 className={`grid-table-rel-dietas dietas-${values.status_selecionado.toLowerCase()} body-table`}
               >
@@ -82,8 +82,7 @@ export const ListagemDietas = ({ ...props }) => {
                         .map((a) => a.nome)
                         .join("; ")
                     : dietaEspecial.nome_protocolo ||
-                      (dietaEspecial.protocolo_padrao &&
-                        dietaEspecial.protocolo_padrao.nome_protocolo)}
+                      dietaEspecial.protocolo_padrao?.nome_protocolo}
                 </div>
                 {values.status_selecionado === "CANCELADAS" && (
                   <div>{dietaEspecial.data_ultimo_log}</div>

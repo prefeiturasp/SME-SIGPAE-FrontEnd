@@ -118,10 +118,10 @@ export const estruturarDadosTiposDeAlimentacao = (vinculosTiposAlimentacao) => {
 };
 
 export const verificaSeFormularioOuRelatorioEhApresentado = (
-  vinculosTiposAlimentacao
+  vinculosTiposAlimentacao,
 ) => {
   let arrayComparar = vinculosTiposAlimentacao.filter(
-    (vinculo) => vinculo.periodo_escolar.editado === true
+    (vinculo) => vinculo.periodo_escolar.editado === true,
   );
   if (arrayComparar.length === vinculosTiposAlimentacao.length) {
     return true;

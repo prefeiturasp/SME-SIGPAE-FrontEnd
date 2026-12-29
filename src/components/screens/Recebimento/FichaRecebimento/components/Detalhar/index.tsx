@@ -116,8 +116,8 @@ export default () => {
               <Collapse
                 collapse={collapse}
                 setCollapse={setCollapse}
-                titulos={COLLAPSES_FICHA_RECEBIMENTO.map((titulo, index) => (
-                  <span key={index}>{titulo}</span>
+                titulos={COLLAPSES_FICHA_RECEBIMENTO.map((titulo) => (
+                  <span key={titulo}>{titulo}</span>
                 ))}
                 collapseConfigs={COLLAPSES_FICHA_RECEBIMENTO.map((titulo) => ({
                   titulo,
@@ -250,9 +250,9 @@ export default () => {
                         </thead>
                         <tbody>
                           {dadosCronograma?.documentos_de_recebimento?.map(
-                            (documento, key) => {
+                            (documento) => {
                               return (
-                                <tr key={key}>
+                                <tr key={documento.uuid}>
                                   <td className="borda-crono">
                                     {documento.numero_laudo}
                                   </td>

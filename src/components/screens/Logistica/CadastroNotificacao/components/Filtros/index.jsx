@@ -58,7 +58,7 @@ export default ({
         response.data.results.map((distribuidor) => ({
           nome: distribuidor.nome_fantasia,
           uuid: distribuidor.uuid,
-        }))
+        })),
       );
     };
 
@@ -78,7 +78,7 @@ export default ({
       setLoading(false);
     } else {
       setErro(
-        "Erro ao carregar Notificação da Guia. Tente novamente mais tarde"
+        "Erro ao carregar Notificação da Guia. Tente novamente mais tarde",
       );
     }
   };

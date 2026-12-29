@@ -128,8 +128,7 @@ export const validarSubmit = (values) => {
         (quantidade_periodo) =>
           (!quantidade_periodo.faixas && !quantidade_periodo.alunos_emei) ||
           (quantidade_periodo.alunos_emei &&
-            (!quantidade_periodo.tipos_alimentacao_selecionados ||
-              !quantidade_periodo.tipos_alimentacao_selecionados?.length)) ||
+            !quantidade_periodo.tipos_alimentacao_selecionados?.length) ||
           (quantidade_periodo.tipos_alimentacao_selecionados?.length &&
             !quantidade_periodo.alunos_emei),
       )
@@ -142,8 +141,7 @@ export const validarSubmit = (values) => {
         .find(
           (quantidade_periodo) =>
             (quantidade_periodo.alunos_emei &&
-              (!quantidade_periodo.tipos_alimentacao_selecionados ||
-                !quantidade_periodo.tipos_alimentacao_selecionados?.length)) ||
+              !quantidade_periodo.tipos_alimentacao_selecionados?.length) ||
             (quantidade_periodo.tipos_alimentacao_selecionados?.length &&
               !quantidade_periodo.alunos_emei),
         )

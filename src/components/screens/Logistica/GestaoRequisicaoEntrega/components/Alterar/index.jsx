@@ -86,7 +86,8 @@ export default ({ solicitacao, updatePage }) => {
         </Modal.Header>
         <Modal.Body>
           Confira a visão geral da Requisição de Entrega:{" "}
-          <b>{solicitacao.numero_solicitacao}</b>.
+          <b>{solicitacao.numero_solicitacao}</b>
+          {"."}
           <label className="float-end">
             Data de entrega: <b>{solicitacao.guias[0].data_entrega}</b>
           </label>

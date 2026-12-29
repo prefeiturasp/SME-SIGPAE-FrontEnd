@@ -10,7 +10,10 @@ import { InputComData } from "src/components/Shareable/DatePicker";
 import { InputText } from "src/components/Shareable/Input/InputText";
 import ModalSolicitacaoDownload from "src/components/Shareable/ModalSolicitacaoDownload";
 import Select from "src/components/Shareable/Select";
-import { toastError, toastInfo } from "src/components/Shareable/Toast/dialogs";
+import {
+  toastError,
+  toastSuccess,
+} from "src/components/Shareable/Toast/dialogs";
 import { FormApi } from "final-form";
 import {
   maxValueMaiorFrequenciaNoPeriodoIMR,
@@ -240,7 +243,7 @@ export const Cabecalho = ({ ...props }: CabecahoType) => {
 
     const { maior_frequencia_no_periodo, mensagem } = resposta.data;
     if (maior_frequencia_no_periodo === null) {
-      toastInfo(mensagem);
+      toastSuccess(mensagem);
       return;
     }
 

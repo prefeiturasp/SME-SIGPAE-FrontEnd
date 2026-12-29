@@ -293,8 +293,7 @@ export default ({ analiseSolicitacao }) => {
       analiseDilog(values, aprovacaoDilog);
     } else if (
       usuarioEhEmpresaFornecedor() &&
-      solicitacaoAlteracaoCronograma &&
-      solicitacaoAlteracaoCronograma.status ===
+      solicitacaoAlteracaoCronograma?.status ===
         "Alteração Enviada ao Fornecedor"
     ) {
       cienciaFornecedor();

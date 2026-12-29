@@ -446,8 +446,7 @@ export const AlteracaoDeCardapioCEMEI = ({ ...props }) => {
   const checarLancheCampoTipoAlteracao = async (values, motivo) => {
     values.alunos_cei_e_ou_emei &&
       values.alunos_cei_e_ou_emei !== "EMEI" &&
-      motivo &&
-      motivo.nome === "Lanche Emergencial" &&
+      motivo?.nome === "Lanche Emergencial" &&
       setShowModalLancheEmergencial(true);
   };
 
@@ -645,7 +644,7 @@ export const AlteracaoDeCardapioCEMEI = ({ ...props }) => {
                 {periodos.map((periodo, periodoIndice) => {
                   return (
                     <TabelaFaixasCEMEI
-                      key={periodoIndice}
+                      key={periodo.nome}
                       values={values}
                       form={form}
                       periodo={periodo}

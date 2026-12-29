@@ -26,7 +26,7 @@ export default () => {
     const { nome_produto, numero_ficha, nome_empresa } = values;
 
     const podeFiltrar = [nome_produto, numero_ficha, nome_empresa].some(
-      (value) => value && value.length > 2
+      (value) => value && value.length > 2,
     );
 
     if (podeFiltrar) {
@@ -46,7 +46,7 @@ export default () => {
       setCarregando(true);
 
       let dadosDashboard = await getDashboardFichasTecnicas(
-        filtros ? filtros : null
+        filtros ? filtros : null,
       );
 
       let cardsAprovacao = agruparCardsPorStatus(cards, dadosDashboard);
@@ -54,12 +54,12 @@ export default () => {
       setCards(cardsAprovacao);
       setCarregando(false);
     },
-    []
+    [],
   );
 
   const agruparCardsPorStatus = (
     cardsIniciais: CardConfig<FichaTecnicaDashboard>[],
-    dadosDashboard: ResponseFichasTecnicasDashboard
+    dadosDashboard: ResponseFichasTecnicasDashboard,
   ) => {
     const cardsAgrupados: CardConfig<FichaTecnicaDashboard>[] = [];
 
@@ -136,8 +136,8 @@ export default () => {
           </div>
 
           <div className="row mt-4">
-            {cards.map((card, index) => (
-              <div className="col-6 mb-4" key={index}>
+            {cards.map((card) => (
+              <div className="col-6 mb-4" key={card.id}>
                 <CardCronograma
                   cardTitle={card.titulo}
                   cardType={card.style}
