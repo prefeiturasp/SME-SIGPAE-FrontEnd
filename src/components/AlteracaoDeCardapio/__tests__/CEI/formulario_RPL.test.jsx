@@ -7,6 +7,7 @@ import {
   waitFor,
   within,
 } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
 import { MODULO_GESTAO, PERFIL, TIPO_PERFIL } from "src/constants/shared";
 import { MeusDadosContext } from "src/context/MeusDadosContext";
 import { localStorageMock } from "src/mocks/localStorageMock";
@@ -491,23 +492,20 @@ describe("Teste Formulário Alteração do tipo de Alimentação CEI - Motivo RP
   it("Marca período pelo teclado", async () => {
     await setMotivoRPL();
     await setDataAlteracao("23/04/2025");
-    const divCheckboxINTEGRAL = screen.getByTestId("div-checkbox-INTEGRAL");
-    const spanElement = divCheckboxINTEGRAL.querySelector("span");
+    const user = userEvent.setup();
+    const checkboxINTEGRAL = screen.getByRole("checkbox", { name: "INTEGRAL" });
+    checkboxINTEGRAL.focus();
 
-    await act(async () => {
-      fireEvent.keyDown(spanElement, { key: "Enter" });
-    });
-    await waitFor(() => {
-      expect(screen.getByText("Faixa Etária")).toBeInTheDocument();
-    });
+    await user.keyboard("{Enter}");
+    expect(await screen.findByText("Faixa Etária")).toBeInTheDocument();
+    expect(checkboxINTEGRAL).toBeChecked();
 
-    await act(async () => {
-      fireEvent.keyDown(spanElement, { key: " " });
-    });
+    await user.keyboard("a");
+    expect(checkboxINTEGRAL).toBeChecked();
 
-    await act(async () => {
-      fireEvent.keyDown(spanElement, { key: "a" });
-    });
+    await user.keyboard(" ");
+    expect(checkboxINTEGRAL).not.toBeChecked();
+    expect(screen.queryByText("Faixa Etária")).not.toBeInTheDocument();
   });
 
   it("Recarrega faixas etárias ao alterar o dia com período marcado", async () => {
