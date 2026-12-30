@@ -49,6 +49,15 @@ export const Formulario = ({ ...props }: FormularioType) => {
 
   const errosQuantidades = validarSomaQuantidades(values, tiposOcorrencia);
 
+  const criarObterErroQuantidade =
+    (tipoOcorrenciaUuid: string, grupo: number) => (parametrizacao: string) =>
+      errosQuantidades.find(
+        (erro) =>
+          erro.tipoOcorrencia === tipoOcorrenciaUuid &&
+          erro.grupo === grupo &&
+          erro.parametrizacao === parametrizacao,
+      )?.erro;
+
   const exibeBotaoAdicionar = (tipoOcorrencia: TipoOcorrenciaInterface) => {
     return (
       !somenteLeitura &&
@@ -335,15 +344,10 @@ export const Formulario = ({ ...props }: FormularioType) => {
                                 form={form}
                                 escolaSelecionada={escolaSelecionada}
                                 indexFieldArray={indexFieldArray}
-                                obterErroQuantidade={(parametrizacao) =>
-                                  errosQuantidades.find(
-                                    (erro) =>
-                                      erro.tipoOcorrencia ===
-                                        tipoOcorrencia.uuid &&
-                                      erro.grupo === indexFieldArray + 1 &&
-                                      erro.parametrizacao === parametrizacao,
-                                  )?.erro
-                                }
+                                obterErroQuantidade={criarObterErroQuantidade(
+                                  tipoOcorrencia.uuid,
+                                  indexFieldArray + 1,
+                                )}
                                 respostasOcorrencias={respostasOcorrencias}
                                 somenteLeitura={somenteLeitura}
                                 exibirComentarios={exibirComentarios}
