@@ -247,7 +247,7 @@ export const validarFormulariosParaCategoriasDeNotificacao = (
 const HABILITAR_VALIDACAO_QUANTIDADES = !ENVIRONMENT.includes("production");
 
 const normalizarTituloQuantidade = (titulo: string): string =>
-  trocaAcentuadasPorSemAcento(titulo).trim().toLowerCase();
+  trocaAcentuadasPorSemAcento(titulo).replace(/:/g, "").trim().toLowerCase();
 
 export const validarSomaQuantidades = (
   values: NovoRelatorioVisitasFormInterface,
