@@ -103,6 +103,9 @@ const limpaRecorrencia = (form) => {
  * @typedef {Object} RecorrenciaProps
  * @property {Object} form
  * @property {Object} values
+ * @property {Array<string | number>} [values.dias_semana]
+ * @property {string} [values.periodo_escolar]
+ * @property {Array<Object>} [values.quantidades_periodo]
  * @property {Array<Object>} periodos
  * @property {Array<Object>} periodosProgramas
  * @property {Function} push
@@ -212,8 +215,8 @@ export const Recorrencia = ({
       toastError("Número de alunos inválido");
       return;
     } else if (
-      values.quantidades_periodo &&
-      values.quantidades_periodo.find(
+      Array.isArray(values.quantidades_periodo) &&
+      values.quantidades_periodo?.find(
         (qp) =>
           deepEqual(qp.dias_semana, values.dias_semana) &&
           deepEqual(qp.periodo_escolar, values.periodo_escolar) &&
