@@ -99,28 +99,6 @@ export const formataJustificativa = (dietaEspecial) => {
   return justificativa;
 };
 
-export const mostrarFormulário = (status) => {
-  return [
-    "ESCOLA_CANCELOU",
-    "TERMINADA_AUTOMATICAMENTE_SISTEMA",
-    "CANCELADO_ALUNO_MUDOU_ESCOLA",
-    "CANCELADO_ALUNO_NAO_PERTENCE_REDE",
-    "CODAE_A_AUTORIZAR",
-  ].includes(status);
-};
-
-export const mostrarFormUsuarioEscola = (perfil, dieta) => {
-  const tipoUsuario = localStorage.getItem("tipo_perfil");
-  if (
-    tipoUsuario === perfil &&
-    dieta.status_solicitacao === "CODAE_A_AUTORIZAR"
-  ) {
-    return false;
-  } else {
-    return true;
-  }
-};
-
 export const ehCanceladaSegundoStep = (dieta) => {
   if (
     dieta.logs.length === 2 &&
@@ -143,16 +121,6 @@ export const solicitacaoEhDoCardAutorizadas = (status) => {
 
 export const ehAlunoNaoMatriculado = (tipoSolicitacao) => {
   return tipoSolicitacao === "ALUNO_NAO_MATRICULADO";
-};
-
-export const setDadosDietaAbertaAsync = async (
-  uuid_solicitacao,
-  setDadosDietaAberta,
-) => {
-  const response = await createSolicitacaoAberta({ uuid_solicitacao });
-  if (response.status === HTTP_STATUS.CREATED) {
-    setDadosDietaAberta(response.data);
-  }
 };
 
 const fetchData = async (uuid, setDadosDietaAberta) => {

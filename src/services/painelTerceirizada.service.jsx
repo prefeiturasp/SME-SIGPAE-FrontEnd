@@ -41,19 +41,6 @@ export const getSolicitacoesNegadasTerceirizada = async (params) => {
   }
 };
 
-export const getSolicitacoesPendenteCienciaTerceirizada = async (
-  TerceirizadaUuid,
-  filtroAplicado,
-  tipoVisao
-) => {
-  const url = `${SOLICITACOES_TERCEIRIZADA}/${SOLICITACOES.PENDENTES_CIENCIA}/${TerceirizadaUuid}/${filtroAplicado}/${tipoVisao}/`;
-  const response = await axios.get(url).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
-};
-
 export const getSolicitacoesComQuestionamento = async (params) => {
   const url = `${SOLICITACOES_TERCEIRIZADA}/${SOLICITACOES.QUESTIONAMENTOS}/`;
   const response = await axios.get(url, { params }).catch(ErrorHandlerFunction);

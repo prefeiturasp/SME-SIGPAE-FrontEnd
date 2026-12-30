@@ -21,24 +21,6 @@ export const getLotes = async () => {
   });
 };
 
-export const getDiretoriaregional = async (params) => {
-  const url = `${API_URL}/diretorias-regionais/`;
-  const response = await axios.get(url, { params }).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
-};
-
-export const getDiretoriaregionalDetalhe = async (uuid) => {
-  const url = `${API_URL}/diretorias-regionais/${uuid}/`;
-  const response = await axios.get(url).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
-};
-
 export const getDiretoriaregionalSimplissima = async (params) => {
   const url = `${API_URL}/diretorias-regionais-simplissima/`;
   const response = await axios.get(url, { params }).catch(ErrorHandlerFunction);

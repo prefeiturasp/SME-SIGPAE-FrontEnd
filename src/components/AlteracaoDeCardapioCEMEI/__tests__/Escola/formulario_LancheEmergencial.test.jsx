@@ -87,15 +87,17 @@ describe("Teste Formulário Alteração de Cardápio - Lanche Emergencial - CEME
     ).toBeInTheDocument();
   });
 
-  const selecionaAlunosEMEI = () => {
+  const selecionaAlunos = (valor) => {
     const selectAlunosDiv = screen.getByTestId(
       "div-select-alunos-cei-e-ou-emei",
     );
     const selectElementAlunos = selectAlunosDiv.querySelector("select");
     fireEvent.change(selectElementAlunos, {
-      target: { value: "EMEI" },
+      target: { value: valor },
     });
   };
+
+  const selecionaAlunosEMEI = () => selecionaAlunos("EMEI");
 
   const selecionaMotivoLancheEmergencial = () => {
     const selectMotivoDiv = screen.getByTestId("div-select-motivo");
@@ -189,6 +191,62 @@ describe("Teste Formulário Alteração de Cardápio - Lanche Emergencial - CEME
       .getByText("Salvar rascunho")
       .closest("button");
     fireEvent.click(botaoSalvarRascunho);
+  });
+
+  it("preenche substituições de CEI e EMEI no motivo Lanche Emergencial", async () => {
+    selecionaAlunos("TODOS");
+    await act(async () => {
+      selecionaMotivoLancheEmergencial();
+    });
+
+    const divInputDataInicial = screen.getByTestId("div-input-data-inicial");
+    const inputElementDataInicial = divInputDataInicial.querySelector("input");
+    fireEvent.change(inputElementDataInicial, {
+      target: { value: "30/01/2025" },
+    });
+
+    const divInputDataFinal = screen.getByTestId("div-input-data-final");
+    const inputElementDataFinal = divInputDataFinal.querySelector("input");
+    fireEvent.change(inputElementDataFinal, {
+      target: { value: "01/02/2025" },
+    });
+
+    const divCheckboxINTEGRAL = screen.getByTestId("div-checkbox-INTEGRAL");
+    const inputCheckboxIntegral = divCheckboxINTEGRAL
+      .querySelector("span")
+      .querySelector("input");
+    fireEvent.click(inputCheckboxIntegral);
+
+    expect(screen.getByText("Alunos CEI")).toBeInTheDocument();
+    expect(screen.getByText("Alunos EMEI")).toBeInTheDocument();
+
+    await act(async () => {
+      fireEvent.change(
+        screen.getByTestId("substituicoes[0][emei][quantidade_alunos]"),
+        { target: { value: "1" } },
+      );
+    });
+
+    const selectAlterarAlimentacaoDeCEI = screen.getByTestId(
+      "select-alterar-alimentacao-de-CEI",
+    );
+    const comboboxDeCEI = within(selectAlterarAlimentacaoDeCEI).getByRole(
+      "combobox",
+    );
+    fireEvent.mouseDown(comboboxDeCEI);
+    fireEvent.click(within(selectAlterarAlimentacaoDeCEI).getByText("Almoço"));
+
+    await act(async () => {
+      fireEvent.change(
+        screen.getByTestId(
+          "substituicoes[0][cei][faixas_etarias][2][quantidade_alunos]",
+        ),
+        { target: { value: "1" } },
+      );
+      await Promise.resolve();
+      await Promise.resolve();
+    });
+    await act(async () => {});
   });
 
   it("Limpa a data inicial", () => {

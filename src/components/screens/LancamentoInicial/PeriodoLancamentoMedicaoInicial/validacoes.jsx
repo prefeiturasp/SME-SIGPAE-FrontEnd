@@ -78,51 +78,6 @@ export const repeticaoSobremesaDoceComValorESemObservacao = (
   );
 };
 
-export const botaoAddObrigatorioDiaNaoLetivoComInclusaoAutorizada = (
-  values,
-  dia,
-  categoria,
-  dadosValoresInclusoesAutorizadasState,
-  validacaoDiaLetivo,
-) => {
-  if (
-    Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
-      String(key).includes(`__dia_${dia}__categoria_${categoria.id}`),
-    )
-  ) {
-    if (
-      Number(values[`frequencia__dia_${dia}__categoria_${categoria.id}`]) ===
-        0 ||
-      !validacaoDiaLetivo(dia)
-    ) {
-      return true;
-    }
-  }
-};
-
-export const campoComInclusaoContinuaValor0ESemObservacao = (
-  dia,
-  categoria,
-  dadosValoresInclusoesAutorizadasState,
-  values,
-) => {
-  const alimentacoes = ["lanche_4h", "lanche", "refeicao", "sobremesa"];
-  let erro = false;
-  alimentacoes.forEach((alimentacao) => {
-    if (
-      `${alimentacao}__dia_${dia}__categoria_${categoria.id}` in
-        dadosValoresInclusoesAutorizadasState &&
-      Number(
-        values[`${alimentacao}__dia_${dia}__categoria_${categoria.id}`],
-      ) === 0 &&
-      !values[`observacoes__dia_${dia}__categoria_${categoria.id}`]
-    ) {
-      erro = true;
-    }
-  });
-  return erro;
-};
-
 export const campoLancheEmergencialComZeroOuSemObservacao = (
   values,
   column,
@@ -2194,43 +2149,6 @@ export const exibirTooltipKitLancheSolAlimentacoes = (
   return campoBloqueado;
 };
 
-export const exibirTooltipQtdLancheEmergencialDiferenteSolAlimentacoesAutorizadas =
-  (
-    formValuesAtualizados,
-    row,
-    column,
-    categoria,
-    alteracoesAlimentacaoAutorizadas,
-  ) => {
-    const value =
-      formValuesAtualizados[
-        `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-      ];
-    return (
-      (value &&
-        categoria.nome.includes("SOLICITAÇÕES") &&
-        !formValuesAtualizados[
-          `observacoes__dia_${column.dia}__categoria_${categoria.id}`
-        ] &&
-        !["Mês anterior", "Mês posterior"].includes(value) &&
-        alteracoesAlimentacaoAutorizadas &&
-        alteracoesAlimentacaoAutorizadas
-          .filter((alteracao) => alteracao.dia === column.dia)
-          .reduce(function (total, alteracaoAlimentacao) {
-            return total + parseInt(alteracaoAlimentacao.numero_alunos);
-          }, 0) !== Number(value) &&
-        row.name.includes("lanche_emergencial")) ||
-      (!value &&
-        row.name.includes("lanche_emergencial") &&
-        alteracoesAlimentacaoAutorizadas &&
-        alteracoesAlimentacaoAutorizadas
-          .filter((alteracao) => alteracao.dia === column.dia)
-          .reduce(function (total, alteracaoAlimentacao) {
-            return total + parseInt(alteracaoAlimentacao.numero_alunos);
-          }, 0) > 0)
-    );
-  };
-
 export const exibirTooltipLancheEmergencialNaoAutorizado = (
   formValuesAtualizados,
   row,
@@ -2429,48 +2347,6 @@ export const exibirTooltipLancheEmergTabelaEtec = (
     inclusoesEtecAutorizadas
       .filter((inc) => inc.dia === column.dia)[0]
       .alimentacoes.includes("lanche_emergencial")
-  );
-};
-
-export const exibirTooltipRepeticao = (
-  formValuesAtualizados,
-  row,
-  column,
-  categoria,
-  diasSobremesaDoce,
-) => {
-  const value =
-    formValuesAtualizados[
-      `${row.name}__dia_${column.dia}__categoria_${categoria.id}`
-    ];
-  const maxRefeicao =
-    formValuesAtualizados[
-      `refeicao__dia_${column.dia}__categoria_${categoria.id}`
-    ];
-  const maxSobremesa =
-    formValuesAtualizados[
-      `sobremesa__dia_${column.dia}__categoria_${categoria.id}`
-    ];
-  const ehDiaSobremesaDoce = diasSobremesaDoce?.some(
-    (data) => data.slice(-2) === column.dia,
-  );
-
-  return (
-    !ehDiaSobremesaDoce &&
-    value &&
-    Number(value) > 0 &&
-    !["Mês anterior", "Mês posterior"].includes(value) &&
-    (!!(
-      row.name.includes("repeticao_refeicao") &&
-      (!maxRefeicao ||
-        (Number(maxRefeicao) && Number(value) > Number(maxRefeicao)))
-    ) ||
-      !!(
-        (row.name.includes("repeticao_sobremesa") ||
-          row.name.includes("repeticao_2_sobremesa")) &&
-        (!maxSobremesa ||
-          (Number(maxSobremesa) && Number(value) > Number(maxSobremesa)))
-      ))
   );
 };
 

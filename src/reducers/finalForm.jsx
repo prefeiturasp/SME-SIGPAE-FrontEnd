@@ -22,6 +22,3 @@ export const updateFormState = (form, state) => ({
   form,
   payload: state,
 });
-
-// Selectors
-export const getFormState = (state, form) => state?.finalForm?.[form] || {};

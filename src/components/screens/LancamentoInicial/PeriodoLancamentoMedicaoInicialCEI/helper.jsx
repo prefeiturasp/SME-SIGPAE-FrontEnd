@@ -12,8 +12,6 @@ import {
 import { getListaDiasSobremesaDoce } from "src/services/medicaoInicial/diaSobremesaDoce.service";
 import {
   getSolicitacoesAlteracoesAlimentacaoAutorizadasEscola,
-  getSolicitacoesInclusoesAutorizadasEscola,
-  getSolicitacoesInclusoesEtecAutorizadasEscola,
   getSolicitacoesKitLanchesAutorizadasEscola,
   getSolicitacoesSuspensoesAutorizadasEscola,
 } from "src/services/medicaoInicial/periodoLancamentoMedicao.service";
@@ -1457,58 +1455,6 @@ export const desabilitarField = (
   );
 };
 
-export const getSolicitacoesInclusaoAutorizadasAsync = async (
-  escolaUuuid,
-  mes,
-  ano,
-  periodos_escolares,
-  location = null,
-) => {
-  const params = {};
-  params["escola_uuid"] = escolaUuuid;
-  params["tipo_solicitacao"] = "Inclusão de";
-  params["mes"] = mes;
-  params["ano"] = ano;
-  params["periodos_escolares"] = periodos_escolares;
-  if (
-    location &&
-    location.state.grupo &&
-    location.state.grupo.includes("Programas e Projetos")
-  ) {
-    params["tipo_doc"] = "INC_ALIMENTA_CONTINUA";
-  } else {
-    params["excluir_inclusoes_continuas"] = true;
-  }
-  const responseInclusoesAutorizadas =
-    await getSolicitacoesInclusoesAutorizadasEscola(params);
-  if (responseInclusoesAutorizadas.status === HTTP_STATUS.OK) {
-    return responseInclusoesAutorizadas.data.results;
-  } else {
-    toastError("Erro ao carregar Inclusões Autorizadas");
-    return [];
-  }
-};
-
-export const getSolicitacoesInclusoesEtecAutorizadasAsync = async (
-  escolaUuuid,
-  mes,
-  ano,
-) => {
-  const params = {};
-  params["escola_uuid"] = escolaUuuid;
-  params["tipo_solicitacao"] = "Inclusão de";
-  params["mes"] = mes;
-  params["ano"] = ano;
-  const responseInclusoesAutorizadas =
-    await getSolicitacoesInclusoesEtecAutorizadasEscola(params);
-  if (responseInclusoesAutorizadas.status === HTTP_STATUS.OK) {
-    return responseInclusoesAutorizadas.data.results;
-  } else {
-    toastError("Erro ao carregar Inclusões ETEC Autorizadas");
-    return [];
-  }
-};
-
 export const getSolicitacoesSuspensoesAutorizadasAsync = async (
   escolaUuuid,
   mes,
@@ -2074,38 +2020,6 @@ export const validacaoSemana = (dia, semanaSelecionada) => {
     (Number(semanaSelecionada) === 1 && Number(dia) > 20) ||
     ([4, 5, 6].includes(Number(semanaSelecionada)) && Number(dia) < 10)
   );
-};
-
-export const defaultValue = (
-  column,
-  row,
-  semanaSelecionada,
-  valoresLancamentos,
-  categoria,
-) => {
-  let result = null;
-
-  const valorLancamento = valoresLancamentos.find(
-    (valor) =>
-      Number(valor.categoria_medicao) === Number(categoria.id) &&
-      Number(valor.dia) === Number(column.dia) &&
-      valor.nome_campo === row.name,
-  );
-
-  if (valorLancamento) {
-    result = valorLancamento.valor;
-  }
-  if (Number(semanaSelecionada) === 1 && Number(column.dia) > 20) {
-    result = "Mês anterior";
-  }
-  if (
-    [4, 5, 6].includes(Number(semanaSelecionada)) &&
-    Number(column.dia) < 10
-  ) {
-    result = "Mês posterior";
-  }
-
-  return result;
 };
 
 export const ehDiaParaCorrigir = (dia, categoria, diasParaCorrecao) => {
