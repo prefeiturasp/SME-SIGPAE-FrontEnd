@@ -1,33 +1,32 @@
 import { InputComData } from "src/components/Shareable/DatePicker";
 import { required } from "src/helpers/fieldValidators";
 import { fimDoCalendario } from "src/helpers/utilities";
+import { FormApi } from "final-form";
 import HTTP_STATUS from "http-status-codes";
 import moment from "moment";
 import React, { useState } from "react";
 import { Field } from "react-final-form";
 import { getDiasUteis } from "src/services/diasUteis.service";
+import { ValoresAlteracaoCardapio } from "../../interfaces";
 
-/**
- * @typedef {Object} AlterarDiaOuPeriodoProps
- * @property {Object} values
- * @property {string} [values.alterar_dia]
- * @property {string} [values.data_inicial]
- * @property {string} [values.data_final]
- * @property {string} [values.motivo]
- * @property {Function} onAlterarDiaChanged
- * @property {Function} ehMotivoPorNome
- * @property {Function} setErro
- * @property {Date} proximosDoisDiasUteis
- * @property {Object} form
- * @property {Function} form.change
- */
+interface AlterarDiaOuPeriodoProps {
+  values: ValoresAlteracaoCardapio;
+  onAlterarDiaChanged: (
+    _value: string,
+    _values: ValoresAlteracaoCardapio,
+  ) => void;
+  ehMotivoPorNome: (
+    _nome: string,
+    _values: ValoresAlteracaoCardapio,
+  ) => boolean;
+  setErro: (_erro: string) => void;
+  proximosDoisDiasUteis: Date;
+  form: FormApi<any, Partial<any>>;
+}
 
-/**
- * @param {AlterarDiaOuPeriodoProps} props
- */
-export const AlterarDiaOuPeriodo = ({ ...props }) => {
-  const [limiteDataInicial, setLimiteDataInicial] = useState();
-  const [limiteDataFinal, setLimiteDataFinal] = useState();
+export const AlterarDiaOuPeriodo = ({ ...props }: AlterarDiaOuPeriodoProps) => {
+  const [limiteDataInicial, setLimiteDataInicial] = useState<Date>();
+  const [limiteDataFinal, setLimiteDataFinal] = useState<Date>();
 
   const {
     values,
@@ -43,7 +42,7 @@ export const AlterarDiaOuPeriodo = ({ ...props }) => {
     const response = await getDiasUteis({ data: value });
     if (response.status === HTTP_STATUS.OK) {
       setLimiteDataFinal(
-        moment(response.data.data_apos_quatro_dias_uteis, "YYYY-MM-DD")._d,
+        moment(response.data.data_apos_quatro_dias_uteis, "YYYY-MM-DD")["_d"],
       );
     } else {
       setErro(

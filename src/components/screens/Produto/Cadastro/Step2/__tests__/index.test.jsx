@@ -1,42 +1,8 @@
 import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { createRef } from "react";
+import { Form } from "react-final-form";
 
 import { Step2 } from "../index";
-
-jest.mock("react-final-form", () => ({
-  Field: ({ component: Componente, children, name, ...props }) => {
-    if (typeof children === "function") {
-      return children({
-        input: {
-          name,
-          value: "",
-          onChange: jest.fn(),
-          onBlur: jest.fn(),
-        },
-        meta: {},
-      });
-    }
-    return <Componente name={name} {...props} />;
-  },
-  Form: ({ render: renderForm }) =>
-    renderForm({ handleSubmit: jest.fn(), form: { change: jest.fn() } }),
-}));
-
-jest.mock("src/components/Shareable/Input/InputText", () => ({
-  __esModule: true,
-  default: ({ input, label, name, onBlur, onChange, placeholder }) => {
-    const fieldName = input?.name ?? name;
-    return (
-      <input
-        aria-label={label || fieldName}
-        name={fieldName}
-        onBlur={input?.onBlur ?? onBlur}
-        onChange={input?.onChange ?? onChange}
-        placeholder={placeholder}
-      />
-    );
-  },
-}));
 
 jest.mock("src/components/Shareable/ToggleExpandir", () => ({
   ToggleExpandir: ({ ativo, onClick }) => (
@@ -127,9 +93,18 @@ const criarProps = (sobrescritas = {}) => ({
   ...sobrescritas,
 });
 
+const montarComponente = (props, referencia) => (
+  <Form
+    onSubmit={jest.fn()}
+    render={() => <Step2 ref={referencia} {...props} />}
+  />
+);
+
+const obterCampo = (nome) => document.querySelector(`[data-cy="${nome}"]`);
+
 const renderizarComponente = (props = criarProps()) => {
   const referencia = createRef();
-  const resultado = render(<Step2 ref={referencia} {...props} />);
+  const resultado = render(montarComponente(props, referencia));
 
   return { ...resultado, props, referencia };
 };
@@ -222,13 +197,14 @@ describe("Step2 do cadastro de produto", () => {
     const { props, referencia } = renderizarComponente();
 
     await aguardarInformacoes();
-    const campoPorcao = screen.getByLabelText(`porcao=${UUID_PROTEINA}`);
-    const campoValorDiario = screen.getByLabelText(`vd=${UUID_CALORIA}`);
+    const campoPorcao = obterCampo(`porcao=${UUID_PROTEINA}`);
+    const campoValorDiario = obterCampo(`vd=${UUID_CALORIA}`);
 
     fireEvent.change(campoPorcao, { target: { value: "15,5" } });
     fireEvent.blur(campoPorcao);
     fireEvent.blur(campoValorDiario);
 
+    expect(campoPorcao).toHaveValue("15,5");
     expect(props.change).toHaveBeenCalledWith(
       `porcao=${UUID_PROTEINA}`,
       "15,5",
@@ -242,6 +218,21 @@ describe("Step2 do cadastro de produto", () => {
       referencia.current.state.informacoesAgrupadas[1]
         .informacoes_nutricionais[0].check,
     ).toBe(true);
+  });
+
+  it("exibe a mensagem de erro quando o valor digitado não for numérico", async () => {
+    renderizarComponente();
+
+    await aguardarInformacoes();
+    const campoValorDiario = obterCampo(`vd=${UUID_CALORIA}`);
+
+    fireEvent.focus(campoValorDiario);
+    fireEvent.change(campoValorDiario, { target: { value: "abc" } });
+    fireEvent.blur(campoValorDiario);
+
+    expect(
+      await screen.findByText("Somente números inteiros ou decimais"),
+    ).toBeInTheDocument();
   });
 
   it("atualiza, adiciona e ignora informações nutricionais ao salvar", async () => {
@@ -310,7 +301,10 @@ describe("Step2 do cadastro de produto", () => {
     ];
 
     rerender(
-      <Step2 ref={referencia} {...props} informacoesAgrupadas={novosGrupos} />,
+      montarComponente(
+        { ...props, informacoesAgrupadas: novosGrupos },
+        referencia,
+      ),
     );
 
     await waitFor(() => {

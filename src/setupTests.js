@@ -1,5 +1,3 @@
-/* eslint-env jest */
-
 import "@ant-design/v5-patch-for-react-19";
 import "@testing-library/jest-dom";
 import { configure } from "@testing-library/react";
@@ -7,7 +5,7 @@ import { Blob } from "buffer";
 import { APIMockVersion } from "src/mocks/apiVersionMock";
 import { mockMeusDadosFornecedor } from "src/mocks/services/perfil.service/mockMeusDados";
 import mock from "src/services/_mock";
-import { TransformStream } from "stream/web";
+import { ReadableStream, TransformStream, WritableStream } from "stream/web";
 import { TextDecoder, TextEncoder } from "util";
 import "whatwg-fetch";
 
@@ -51,6 +49,12 @@ jest.mock("src/constants/viteEnv", () => ({
 
 if (typeof global.TransformStream === "undefined") {
   global.TransformStream = TransformStream;
+}
+if (typeof global.ReadableStream === "undefined") {
+  global.ReadableStream = ReadableStream;
+}
+if (typeof global.WritableStream === "undefined") {
+  global.WritableStream = WritableStream;
 }
 
 if (typeof global.TextEncoder === "undefined") {

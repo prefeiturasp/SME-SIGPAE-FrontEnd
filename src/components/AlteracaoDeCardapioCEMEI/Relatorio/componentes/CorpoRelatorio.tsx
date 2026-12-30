@@ -20,37 +20,59 @@ import {
 import { useState } from "react";
 import { getRelatorioAlteracaoTipoAlimentacao } from "src/services/relatorios";
 
-/**
- * @typedef {Object} CorpoRelatorioProps
- * @property {Array<{ nome: string, background?: string, borderColor?: string, substituicoesCEI?: { tipos_alimentacao_de: Array<{ nome: string }>, tipos_alimentacao_para: Array<{ nome: string }>, matriculados_quando_criado?: number, qtd_alunos?: number }, substituicoesEMEI?: { tipos_alimentacao_de: Array<{ nome: string }>, tipos_alimentacao_para: Array<{ nome: string }>, matriculados_quando_criado?: number, qtd_alunos?: number } }>} dadosTabela
- * @property {Object} solicitacao
- * @property {string} solicitacao.uuid
- * @property {string} solicitacao.prioridade
- * @property {string} solicitacao.id_externo
- * @property {Object} solicitacao.escola
- * @property {string} solicitacao.escola.nome
- * @property {string} solicitacao.escola.codigo_eol
- * @property {Object} solicitacao.escola.diretoria_regional
- * @property {string} solicitacao.escola.diretoria_regional.nome
- * @property {Object} solicitacao.escola.lote
- * @property {string} solicitacao.escola.lote.nome
- * @property {Object} solicitacao.escola.tipo_gestao
- * @property {string} solicitacao.escola.tipo_gestao.nome
- * @property {Object} [solicitacao.rastro_terceirizada]
- * @property {string} [solicitacao.rastro_terceirizada.nome_fantasia]
- * @property {Array<{ status_evento_explicacao?: string, criado_em?: string }>} solicitacao.logs
- * @property {boolean} [solicitacao.alterar_dia]
- * @property {Object} solicitacao.motivo
- * @property {string} solicitacao.motivo.nome
- * @property {Array<{ data: string, cancelado_justificativa?: string }>} solicitacao.datas_intervalo
- * @property {Array<{ periodo_escolar: { nome: string }, faixas_etarias: Array<{ faixa_etaria: { __str__: string }, matriculados_quando_criado: number, quantidade: number }> }>} solicitacao.substituicoes_cemei_cei_periodo_escolar
- * @property {string} [solicitacao.observacao]
- */
+interface SubstituicaoPeriodo {
+  tipos_alimentacao_de: Array<{ nome: string }>;
+  tipos_alimentacao_para: Array<{ nome: string }>;
+  matriculados_quando_criado?: number;
+  qtd_alunos?: number;
+}
 
-/**
- * @param {CorpoRelatorioProps} props
- */
-export const CorpoRelatorio = ({ ...props }) => {
+interface PeriodoTabela {
+  nome: string;
+  background?: string;
+  borderColor?: string;
+  substituicoesCEI?: SubstituicaoPeriodo;
+  substituicoesEMEI?: SubstituicaoPeriodo;
+}
+
+interface SolicitacaoAlteracaoCEMEI {
+  uuid: string;
+  prioridade: string;
+  id_externo: string;
+  escola: {
+    nome: string;
+    codigo_eol: string;
+    diretoria_regional: { nome: string };
+    lote: { nome: string };
+    tipo_gestao: { nome: string };
+  };
+  rastro_terceirizada?: { nome_fantasia?: string };
+  logs: Array<{ status_evento_explicacao?: string; criado_em?: string }>;
+  alterar_dia?: string;
+  motivo: { nome: string };
+  datas_intervalo: Array<{
+    uuid: string;
+    data: string;
+    cancelado_justificativa?: string;
+  }>;
+  substituicoes_cemei_cei_periodo_escolar: Array<{
+    periodo_escolar: { nome: string };
+    faixas_etarias: Array<{
+      uuid: string;
+      faixa_etaria: { __str__: string };
+      matriculados_quando_criado: number;
+      quantidade: number;
+    }>;
+  }>;
+  observacao?: string;
+}
+
+interface CorpoRelatorioProps {
+  dadosTabela: Array<PeriodoTabela>;
+  solicitacao: SolicitacaoAlteracaoCEMEI;
+}
+
+export const CorpoRelatorio = ({ ...props }: CorpoRelatorioProps) => {
   let totalMatriculados = 0;
   let totalQuantidadeAlunos = 0;
   const [imprimindo, setImprimindo] = useState(false);

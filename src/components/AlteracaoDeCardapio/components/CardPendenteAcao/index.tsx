@@ -13,25 +13,32 @@ import {
   calcularNumeroDeEscolasUnicas,
 } from "src/helpers/utilities";
 
-/**
- * @typedef {Object} CardPendenteAcaoProps
- * @property {Array<{ uuid: string, id_externo: string, escola: { uuid: string, nome: string, codigo_eol: string }, alunos_cei_e_ou_emei?: string, data_inicial?: string, alterar_dia?: string, data?: string, inclusoes?: Array<{ data?: string }> }>} pedidos
- * @property {string} titulo
- * @property {string} tipoDeCard
- * @property {string} [ultimaColunaLabel]
- * @property {string} [dataTestId]
- */
+export interface PedidoAlteracaoCardapio {
+  uuid: string;
+  id_externo: string;
+  escola: { uuid: string; nome: string; codigo_eol: string };
+  alunos_cei_e_ou_emei?: string;
+  data_inicial?: string;
+  alterar_dia?: string;
+  data?: string;
+  inclusoes?: Array<{ data?: string }>;
+}
 
-/**
- * @param {CardPendenteAcaoProps} props
- */
+interface CardPendenteAcaoProps {
+  pedidos: Array<PedidoAlteracaoCardapio>;
+  titulo: string;
+  tipoDeCard: string;
+  ultimaColunaLabel?: string;
+  dataTestId?: string;
+}
+
 export const CardPendenteAcao = ({
   pedidos,
   titulo,
   tipoDeCard,
   ultimaColunaLabel,
   dataTestId,
-}) => {
+}: CardPendenteAcaoProps) => {
   const [collapsed, setCollapsed] = useState(true);
   const [pedidosFiltrados, setPedidosFiltrados] = useState(pedidos);
 
