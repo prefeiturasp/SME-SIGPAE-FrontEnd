@@ -17,6 +17,7 @@ import {
 } from "src/components/Shareable/Toast/dialogs";
 import { STATUS_DRE_A_VALIDAR } from "src/configs/constants";
 import { TIPO_SOLICITACAO } from "src/constants/shared";
+import { MeusDadosInterface } from "src/context/MeusDadosContext/interfaces";
 import arrayMutators from "final-form-arrays";
 import {
   maxValue,
@@ -45,6 +46,7 @@ import {
   getAlunosPorFaixaEtariaNumaData,
   getRascunhosAlteracaoTipoAlimentacao,
 } from "src/services/alteracaoDeCardapio";
+import { CheckboxPeriodo } from "../components/CheckboxPeriodo";
 import { Rascunhos } from "../Escola/components/Rascunhos";
 import {
   formataPayload,
@@ -56,24 +58,21 @@ import "./style.scss";
 
 const { SOLICITACAO_CEI } = TIPO_SOLICITACAO;
 
-/**
- * @typedef {Object} AlteracaoDoTipoDeAlimentacaoCEIProps
- * @property {Object} meusDados
- * @property {Object} meusDados.vinculo_atual
- * @property {Object} meusDados.vinculo_atual.instituicao
- * @property {string} meusDados.vinculo_atual.instituicao.uuid
- * @property {number} [meusDados.vinculo_atual.instituicao.quantidade_alunos]
- * @property {Array<{ uuid: string, nome: string }>} motivos
- * @property {Array<{ uuid: string, nome: string }>} periodos
- * @property {Date} proximosCincoDiasUteis
- * @property {Date} proximosDoisDiasUteis
- * @property {Array<{ periodo_escolar: { nome: string }, tipos_alimentacao: Array<{ uuid: string, nome: string }> }>} vinculos
- */
+interface AlteracaoDoTipoDeAlimentacaoCEIProps {
+  meusDados: MeusDadosInterface;
+  motivos: Array<{ uuid: string; nome: string }>;
+  periodos: Array<{ uuid: string; nome: string }>;
+  proximosCincoDiasUteis: Date;
+  proximosDoisDiasUteis: Date;
+  vinculos: Array<{
+    periodo_escolar: { nome: string };
+    tipos_alimentacao: Array<{ uuid: string; nome: string }>;
+  }>;
+}
 
-/**
- * @param {AlteracaoDoTipoDeAlimentacaoCEIProps} props
- */
-export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
+export const AlteracaoDoTipoDeAlimentacaoCEI = ({
+  ...props
+}: AlteracaoDoTipoDeAlimentacaoCEIProps) => {
   const {
     meusDados,
     motivos,
@@ -406,13 +405,6 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
     handlePeriodoOnClick(form, name, indice, values);
   };
 
-  const criarOnKeyDownPeriodo = (form, name, indice, values) => (e) => {
-    if (e.key === "Enter" || e.key === " ") {
-      e.preventDefault();
-      handlePeriodoOnClick(form, name, indice, values);
-    }
-  };
-
   const criarOnSelectedChanged = (form, indice) => (values_) => {
     form.change(
       `substituicoes[${indice}].tipos_alimentacao_de_selecionados`,
@@ -598,43 +590,21 @@ export const AlteracaoDoTipoDeAlimentacaoCEI = ({ ...props }) => {
                                         getPeriodo(values, indice).nome
                                       }`}
                                     >
-                                      <label
-                                        htmlFor="check"
-                                        className="checkbox-label"
-                                      >
-                                        <Field
-                                          component={"input"}
-                                          type="checkbox"
+                                      <div className="checkbox-label d-inline-block">
+                                        <CheckboxPeriodo
                                           name={`${name}.checked`}
-                                        />
-                                        <span
-                                          role="checkbox"
-                                          tabIndex={0}
-                                          onKeyDown={criarOnKeyDownPeriodo(
-                                            form,
-                                            name,
-                                            indice,
-                                            values,
-                                          )}
-                                          aria-checked={
-                                            values.substituicoes[indice].checked
-                                          }
-                                          aria-disabled={
-                                            !getPeriodo(values, indice).checked
-                                          }
-                                          onClick={criarOnClickPeriodo(
-                                            form,
-                                            name,
-                                            indice,
-                                            values,
-                                          )}
-                                          className="checkbox-custom"
-                                          data-cy={`checkbox-${
+                                          nomePeriodo={
                                             getPeriodo(values, indice).nome
-                                          }`}
+                                          }
+                                          onAlternar={criarOnClickPeriodo(
+                                            form,
+                                            name,
+                                            indice,
+                                            values,
+                                          )}
                                         />{" "}
                                         {getPeriodo(values, indice).nome}
-                                      </label>
+                                      </div>
                                     </div>
                                   </div>
                                   {ehMotivoRPL(values) && (

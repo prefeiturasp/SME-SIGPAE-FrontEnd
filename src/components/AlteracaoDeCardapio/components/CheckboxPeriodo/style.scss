@@ -1,0 +1,7 @@
+.checkbox-periodo {
+  display: inline;
+
+  input:focus-visible ~ .checkbox-custom {
+    outline: 1px auto -webkit-focus-ring-color;
+  }
+}
