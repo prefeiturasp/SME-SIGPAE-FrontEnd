@@ -254,4 +254,66 @@ describe("ModalComentarios", () => {
     expect(handleClose).not.toHaveBeenCalled();
     expect(toastSuccess).not.toHaveBeenCalled();
   });
+
+  it.each(["Enter", " "])(
+    "seleciona o comentário pelo teclado com a tecla %s",
+    (key) => {
+      renderizarModal({ comentarios: [comentarioExistente] });
+
+      fireEvent.keyDown(
+        screen.getByRole("button", { name: /Maria Aparecida/i }),
+        { key },
+      );
+
+      expect(
+        screen.getByDisplayValue(comentarioExistente.comentario),
+      ).toBeDisabled();
+    },
+  );
+
+  it("exibe o nome salvo como texto no localStorage", () => {
+    localStorage.setItem("nome", "Carolina Bastos");
+    renderizarModal();
+
+    expect(screen.getAllByText("Carolina Bastos").length).toBeGreaterThan(0);
+  });
+
+  it("desabilita o botão enquanto salva o comentário", () => {
+    mockCreateComentario.mockReturnValueOnce(new Promise(() => {}));
+    renderizarModal();
+
+    fireEvent.change(obterCampoComentario(), {
+      target: { value: "Corrigir o item apontado." },
+    });
+    const botaoSalvar = screen.getByRole("button", {
+      name: "Salvar Comentário",
+    });
+    fireEvent.click(botaoSalvar);
+
+    expect(botaoSalvar).toBeDisabled();
+    expect(mockCreateComentario).toHaveBeenCalledTimes(1);
+  });
+
+  it("limpa o comentário ao fechar e reabrir o modal", () => {
+    const propriedades = {
+      handleClose: jest.fn(),
+      formularioUuid: UUID_FORMULARIO,
+      tipoOcorrencia: UUID_OCORRENCIA,
+      grupo: 1,
+      comentarios: [],
+      onComentarioSalvo: jest.fn(),
+    };
+    const { rerender } = render(<ModalComentarios {...propriedades} show />);
+
+    fireEvent.change(obterCampoComentario(), {
+      target: { value: "Comentário não salvo." },
+    });
+    rerender(<ModalComentarios {...propriedades} show={false} />);
+    rerender(<ModalComentarios {...propriedades} show />);
+
+    expect(obterCampoComentario()).toHaveValue("");
+    expect(
+      screen.getByRole("button", { name: "Salvar Comentário" }),
+    ).toBeDisabled();
+  });
 });
