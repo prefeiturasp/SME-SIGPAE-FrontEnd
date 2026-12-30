@@ -14,6 +14,7 @@ import {
 } from "src/components/Shareable/Toast/dialogs";
 import { STATUS_DRE_A_VALIDAR } from "src/configs/constants";
 import { TIPO_SOLICITACAO } from "src/constants/shared";
+import { MeusDadosInterface } from "src/context/MeusDadosContext/interfaces";
 import arrayMutators from "final-form-arrays";
 import {
   composeValidators,
@@ -40,26 +41,20 @@ import { formataValues, obterTipoAlimentacaoSelecionado } from "./helper";
 import { AlterarDiaOuPeriodo } from "./components/AlterarDiaOuPeriodoFields";
 import { PeriodosFields } from "./components/PeriodosFields";
 import { Rascunhos } from "./components/Rascunhos";
+import { PeriodoAlteracaoCardapio } from "./interfaces";
 import { validateSubmit } from "./components/validacao";
 import "./style.scss";
 
-/**
- * @typedef {Object} AlteracaoCardapioProps
- * @property {Object} meusDados
- * @property {Object} meusDados.vinculo_atual
- * @property {Object} meusDados.vinculo_atual.instituicao
- * @property {string} meusDados.vinculo_atual.instituicao.uuid
- * @property {Array<{ uuid: string, nome: string }>} motivos
- * @property {Array<{ uuid: string, nome: string, maximo_alunos?: number, tipos_alimentacao?: Array<{ uuid: string, nome: string }> }>} periodos
- * @property {Date} proximosCincoDiasUteis
- * @property {Date} proximosDoisDiasUteis
- */
+interface AlteracaoCardapioProps {
+  meusDados: MeusDadosInterface;
+  motivos: Array<{ uuid: string; nome: string }>;
+  periodos: Array<PeriodoAlteracaoCardapio>;
+  proximosCincoDiasUteis: Date;
+  proximosDoisDiasUteis: Date;
+}
 
-/**
- * @param {AlteracaoCardapioProps} props
- */
-export const AlteracaoCardapio = ({ ...props }) => {
-  const [rascunhos, setRascunhos] = useState();
+export const AlteracaoCardapio = ({ ...props }: AlteracaoCardapioProps) => {
+  const [rascunhos, setRascunhos] = useState<Array<any>>();
   const [showModalDiasUteis, setShowModalDiasUteis] = useState(false);
   const [erro, setErro] = useState("");
 
@@ -111,7 +106,7 @@ export const AlteracaoCardapio = ({ ...props }) => {
     const status = dados.status;
     delete dados.status;
 
-    const erros = validateSubmit(dados, meusDados);
+    const erros = validateSubmit(dados);
 
     if (erros) {
       toastError(erros);
@@ -377,7 +372,7 @@ export const AlteracaoCardapio = ({ ...props }) => {
                         type={BUTTON_TYPE.BUTTON}
                         onClick={async () => {
                           values["status"] = STATUS_DRE_A_VALIDAR;
-                          await handleSubmit(values, form);
+                          await handleSubmit(values);
                         }}
                         style={BUTTON_STYLE.GREEN}
                       />

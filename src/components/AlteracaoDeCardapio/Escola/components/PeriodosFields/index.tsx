@@ -13,27 +13,30 @@ import {
   formatarParaMultiselect,
   usuarioEhEscolaSemAlunosRegulares,
 } from "src/helpers/utilities";
+import { FormApi } from "final-form";
 import { Field } from "react-final-form";
 import { FieldArray } from "react-final-form-arrays";
+import { CheckboxPeriodo } from "../../../components/CheckboxPeriodo";
 import { agruparRefeicaoESobremesa } from "../../helper";
+import {
+  PeriodoAlteracaoCardapio,
+  ValoresAlteracaoCardapio,
+} from "../../interfaces";
 
 const paraValoresSelecionados = (values_) =>
   values_.map((value_) => value_.value);
 
-/**
- * @typedef {Object} PeriodosFieldsProps
- * @property {Function} ehMotivoPorNome
- * @property {Array<{ nome: string, maximo_alunos?: number, tipos_alimentacao: Array<{ nome: string, uuid: string }> }>} periodos
- * @property {Object} form
- * @property {Function} form.change
- * @property {Object} values
- * @property {Array<{ check?: boolean, tipos_alimentacao_de?: (string | Array<string>) }>} values.substituicoes
- */
+interface PeriodosFieldsProps {
+  ehMotivoPorNome: (
+    _nome: string,
+    _values: ValoresAlteracaoCardapio,
+  ) => boolean;
+  periodos: Array<PeriodoAlteracaoCardapio>;
+  form: FormApi<any, Partial<any>>;
+  values: ValoresAlteracaoCardapio;
+}
 
-/**
- * @param {PeriodosFieldsProps} props
- */
-export const PeriodosFields = ({ ...props }) => {
+export const PeriodosFields = ({ ...props }: PeriodosFieldsProps) => {
   const { ehMotivoPorNome, periodos, form, values } = props;
 
   const ehLancheEmergencial = ehMotivoPorNome("Lanche Emergencial", values);
@@ -126,28 +129,14 @@ export const PeriodosFields = ({ ...props }) => {
                   className={`period-quantity number-${index} ps-5 pt-2 pb-2`}
                   data-testid={`div-checkbox-${getPeriodo(index).nome}`}
                 >
-                  <label htmlFor="check" className="checkbox-label">
-                    <Field
-                      component={"input"}
-                      type="checkbox"
+                  <div className="checkbox-label d-inline-block">
+                    <CheckboxPeriodo
                       name={`${name}.check`}
-                    />
-                    <span
-                      onClick={() => handlePeriodoOnClick(name, index)}
-                      className="checkbox-custom"
-                      data-cy={`checkbox-${getPeriodo(index).nome}`}
-                      role="checkbox"
-                      tabIndex={0}
-                      aria-checked={values.substituicoes[index]["check"]}
-                      onKeyDown={(e) => {
-                        if (e.key === "Enter" || e.key === " ") {
-                          e.preventDefault();
-                          handlePeriodoOnClick(name, index);
-                        }
-                      }}
+                      nomePeriodo={getPeriodo(index).nome}
+                      onAlternar={() => handlePeriodoOnClick(name, index)}
                     />
                     <div className=""> {getPeriodo(index).nome}</div>
-                  </label>
+                  </div>
                 </div>
               </div>
               <div className="col-3 pe-3">
@@ -173,7 +162,7 @@ export const PeriodosFields = ({ ...props }) => {
                     placeholder="Selecione tipos de alimentação"
                     disabled={!values.substituicoes[index]["check"]}
                     required={values.substituicoes[index]["check"]}
-                    validate={(value, allValues) =>
+                    validate={(value, allValues: ValoresAlteracaoCardapio) =>
                       allValues.substituicoes[index]?.check
                         ? requiredMultiselect(value)
                         : undefined
@@ -192,7 +181,7 @@ export const PeriodosFields = ({ ...props }) => {
                     naoDesabilitarPrimeiraOpcao
                     disabled={!values.substituicoes[index]["check"]}
                     required={values.substituicoes[index]["check"]}
-                    validate={(value, allValues) =>
+                    validate={(value, allValues: ValoresAlteracaoCardapio) =>
                       allValues.substituicoes[index]?.check
                         ? required(value)
                         : undefined
@@ -213,7 +202,7 @@ export const PeriodosFields = ({ ...props }) => {
                   naoDesabilitarPrimeiraOpcao
                   required={values.substituicoes[index]["check"]}
                   disabled={!values.substituicoes[index]["check"]}
-                  validate={(value, allValues) =>
+                  validate={(value, allValues: ValoresAlteracaoCardapio) =>
                     allValues.substituicoes[index]?.check
                       ? required(value)
                       : undefined
@@ -232,7 +221,7 @@ export const PeriodosFields = ({ ...props }) => {
                   min="0"
                   step="1"
                   required={values.substituicoes[index]["check"]}
-                  validate={(value, allValues) =>
+                  validate={(value, allValues: ValoresAlteracaoCardapio) =>
                     allValues.substituicoes[index]?.check
                       ? handleNumeroAlunosValidate(index)(value)
                       : undefined

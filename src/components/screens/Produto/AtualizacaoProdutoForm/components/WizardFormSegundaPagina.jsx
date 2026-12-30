@@ -254,23 +254,6 @@ class WizardFormSegundaPagina extends React.Component {
     this.setState({ informacoes });
   };
 
-  renderCampoInformacaoNutricional =
-    (item, ehUsuarioEmpresa) =>
-    ({ input, meta }) => (
-      <InputText
-        input={{
-          ...input,
-          onBlur: (event) => {
-            input.onBlur(event);
-            this.onBlurField(item);
-          },
-        }}
-        meta={meta}
-        type="text"
-        disabled={ehUsuarioEmpresa}
-      />
-    );
-
   onBlurField = ({ uuid }) => {
     let { informacoes } = this.state;
     informacoes.forEach((item) => {
@@ -361,26 +344,22 @@ class WizardFormSegundaPagina extends React.Component {
                                 <div>{item.nome}</div>
                                 <div>
                                   <Field
+                                    component={InputText}
                                     name={`${prefixo}.porcao`}
                                     validate={validadorItem}
-                                  >
-                                    {this.renderCampoInformacaoNutricional(
-                                      item,
-                                      ehUsuarioEmpresa,
-                                    )}
-                                  </Field>
+                                    onBlur={() => this.onBlurField(item)}
+                                    disabled={ehUsuarioEmpresa}
+                                  />
                                 </div>
                                 <div className="medida">{item.medida}</div>
                                 <div>
                                   <Field
+                                    component={InputText}
                                     name={`${prefixo}.valor_diario`}
                                     validate={validadorItem}
-                                  >
-                                    {this.renderCampoInformacaoNutricional(
-                                      item,
-                                      ehUsuarioEmpresa,
-                                    )}
-                                  </Field>
+                                    onBlur={() => this.onBlurField(item)}
+                                    disabled={ehUsuarioEmpresa}
+                                  />
                                 </div>
                                 <div className="medida">%</div>
                               </div>

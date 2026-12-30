@@ -122,43 +122,6 @@ export class Step2 extends Component {
     }
   };
 
-  renderCampoPorcao =
-    (informacaoNutricional) =>
-    ({ input, meta }) => (
-      <InputText
-        input={{
-          ...input,
-          onChange: (e) => {
-            input.onChange(e);
-            this.changeFormValue(e, `porcao=${informacaoNutricional.uuid}`);
-            this.props.setBlockProximo();
-          },
-          onBlur: (e) => {
-            input.onBlur(e);
-            this.setaInformacaoComoVisto(informacaoNutricional);
-          },
-        }}
-        meta={meta}
-        type="text"
-      />
-    );
-
-  renderCampoVd =
-    (informacaoNutricional) =>
-    ({ input, meta }) => (
-      <InputText
-        input={{
-          ...input,
-          onBlur: (e) => {
-            input.onBlur(e);
-            this.setaInformacaoComoVisto(informacaoNutricional);
-          },
-        }}
-        meta={meta}
-        type="text"
-      />
-    );
-
   changeFormValue = (e, inputName) => {
     this.props.change(inputName, e.target.value);
   };
@@ -238,13 +201,22 @@ export class Step2 extends Component {
                                   <div className="row">
                                     <div className="col-8">
                                       <Field
+                                        component={InputText}
                                         name={`porcao=${informacaoNutricional.uuid}`}
                                         validate={inteiroOuDecimal}
-                                      >
-                                        {this.renderCampoPorcao(
-                                          informacaoNutricional,
-                                        )}
-                                      </Field>
+                                        inputOnChange={(e) => {
+                                          this.changeFormValue(
+                                            e,
+                                            `porcao=${informacaoNutricional.uuid}`,
+                                          );
+                                          this.props.setBlockProximo();
+                                        }}
+                                        onBlur={() =>
+                                          this.setaInformacaoComoVisto(
+                                            informacaoNutricional,
+                                          )
+                                        }
+                                      />
                                     </div>
                                     <div className="col-4 mt-2">
                                       {informacaoNutricional.medida}
@@ -255,13 +227,15 @@ export class Step2 extends Component {
                                   <div className="row">
                                     <div className="col-8">
                                       <Field
+                                        component={InputText}
                                         name={`vd=${informacaoNutricional.uuid}`}
                                         validate={inteiroOuDecimal}
-                                      >
-                                        {this.renderCampoVd(
-                                          informacaoNutricional,
-                                        )}
-                                      </Field>
+                                        onBlur={() =>
+                                          this.setaInformacaoComoVisto(
+                                            informacaoNutricional,
+                                          )
+                                        }
+                                      />
                                     </div>
                                     <div className="col-4">%</div>
                                   </div>

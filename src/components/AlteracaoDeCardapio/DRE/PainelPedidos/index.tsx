@@ -1,6 +1,5 @@
 import { Select as SelectAntd, Spin } from "antd";
 import { ASelect } from "src/components/Shareable/MakeField";
-import { toastError } from "src/components/Shareable/Toast/dialogs";
 import { FiltroEnum, TIPODECARD, TIPO_SOLICITACAO } from "src/constants/shared";
 import {
   filtraNoLimite,
@@ -10,70 +9,59 @@ import {
 } from "src/helpers/painelPedidos";
 import {
   dataAtualDDMMYYYY,
-  formatarOpcoesDRE,
   formatarOpcoesLote,
-  getError,
   safeConcatOn,
 } from "src/helpers/utilities";
 import HTTP_STATUS from "http-status-codes";
-import React, { useEffect, useState } from "react";
+import React, { ReactElement, useEffect, useState } from "react";
 import { Field, Form } from "react-final-form";
-import { codaeListarSolicitacoesDeAlteracaoDeCardapio } from "src/services/alteracaoDeCardapio";
-import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
-
+import { dreListarSolicitacoesDeAlteracaoDeCardapio } from "src/services/alteracaoDeCardapio";
 import { getLotesSimples } from "src/services/lote.service";
-import { CardPendenteAcao } from "../../components/CardPendenteAcao";
+import {
+  CardPendenteAcao,
+  PedidoAlteracaoCardapio,
+} from "../../components/CardPendenteAcao";
 
-/**
- * @typedef {Object} PainelPedidosProps
- * @property {Object} [filtrosProps]
- * @property {string} [filtrosProps.diretoria_regional]
- * @property {string} [filtrosProps.lote]
- */
+export interface FiltrosPainelPedidos {
+  lote?: string;
+}
 
-/**
- * @param {PainelPedidosProps} props
- */
-export const PainelPedidos = ({ ...props }) => {
-  const [pedidosPrioritarios, setPedidosPrioritarios] = useState();
-  const [pedidosNoPrazoLimite, setPedidosNoPrazoLimite] = useState();
-  const [pedidosNoPrazoRegular, setPedidosNoPrazoRegular] = useState();
+interface PainelPedidosProps {
+  filtrosProps?: FiltrosPainelPedidos;
+}
 
-  const [lotes, setLotes] = useState();
-  const [diretoriasRegionais, setDiretoriasRegionais] = useState();
+export const PainelPedidos = ({ ...props }: PainelPedidosProps) => {
+  const [pedidosPrioritarios, setPedidosPrioritarios] =
+    useState<Array<PedidoAlteracaoCardapio>>();
+  const [pedidosNoPrazoLimite, setPedidosNoPrazoLimite] =
+    useState<Array<PedidoAlteracaoCardapio>>();
+  const [pedidosNoPrazoRegular, setPedidosNoPrazoRegular] =
+    useState<Array<PedidoAlteracaoCardapio>>();
+
+  const [lotes, setLotes] = useState<Array<ReactElement>>();
   const [loading, setLoading] = useState(true);
 
   const { filtrosProps } = props;
-
-  const [filtros, setFiltros] = useState(filtrosProps);
 
   const fetchSolicitacoes = async (
     filtro,
     tipoSolicitacao,
     paramsFromPrevPage,
   ) => {
-    const response = await codaeListarSolicitacoesDeAlteracaoDeCardapio(
+    const response = await dreListarSolicitacoesDeAlteracaoDeCardapio(
       filtro,
       tipoSolicitacao,
       paramsFromPrevPage,
     );
-
-    if (response.status === HTTP_STATUS.BAD_REQUEST) {
-      toastError(
-        `Erro ao carregar alterações ${tipoSolicitacao}: ${getError(
-          response.data,
-        )}`,
-      );
-    }
 
     return response;
   };
 
   const atualizarDadosDasAlteracoes = async (filtro, paramsFromPrevPage) => {
     setLoading(true);
-    setPedidosPrioritarios();
-    setPedidosNoPrazoLimite();
-    setPedidosNoPrazoRegular();
+    setPedidosPrioritarios(undefined);
+    setPedidosNoPrazoLimite(undefined);
+    setPedidosNoPrazoRegular(undefined);
 
     const [responseAvulsas, responseCEI, responseCEMEI] = await Promise.all([
       fetchSolicitacoes(
@@ -135,23 +123,6 @@ export const PainelPedidos = ({ ...props }) => {
     }
   };
 
-  const getDiretoriasRegionaisAsync = async () => {
-    const response = await getDiretoriaregionalSimplissima();
-    if (response.status === HTTP_STATUS.OK) {
-      const { Option } = SelectAntd;
-      const dres = formatarOpcoesDRE(response.data.results).map((dre) => {
-        return <Option key={dre.value}>{dre.label}</Option>;
-      });
-      setDiretoriasRegionais(
-        [
-          <Option value="" key={0}>
-            Filtrar por DRE
-          </Option>,
-        ].concat(dres),
-      );
-    }
-  };
-
   const onSubmit = () => {};
 
   const filtrar = async (filtro, filtros) => {
@@ -160,7 +131,6 @@ export const PainelPedidos = ({ ...props }) => {
 
   useEffect(() => {
     getLotesAsync();
-    getDiretoriasRegionaisAsync();
     const paramsFromPrevPage = filtrosProps;
     const filtro = FiltroEnum.SEM_FILTRO;
     atualizarDadosDasAlteracoes(filtro, paramsFromPrevPage);
@@ -170,8 +140,7 @@ export const PainelPedidos = ({ ...props }) => {
     !pedidosPrioritarios &&
     !pedidosNoPrazoLimite &&
     !pedidosNoPrazoRegular &&
-    !lotes &&
-    !diretoriasRegionais;
+    !lotes;
 
   return (
     <div>
@@ -187,42 +156,15 @@ export const PainelPedidos = ({ ...props }) => {
                     <div className="col-3 font-10 my-auto">
                       Data: {dataAtualDDMMYYYY()}
                     </div>
-                    <div className="offset-3 col-3">
-                      <Field
-                        component={ASelect}
-                        showSearch
-                        onChange={(value) => {
-                          form.change(`diretoria_regional`, value);
-                          const filtros_ = {
-                            diretoria_regional: value,
-                            lote: filtros.lote,
-                          };
-                          setFiltros(filtros_);
-                          filtrar(FiltroEnum.SEM_FILTRO, filtros_);
-                        }}
-                        name="diretoria_regional"
-                        filterOption={(inputValue, option) =>
-                          option.props.children
-                            .toString()
-                            .toLowerCase()
-                            .includes(inputValue.toLowerCase())
-                        }
-                        dataTestId="select-diretoria-regional"
-                      >
-                        {diretoriasRegionais}
-                      </Field>
-                    </div>
-                    <div className="col-3">
+                    <div className="offset-6 col-3">
                       <Field
                         component={ASelect}
                         showSearch
                         onChange={(value) => {
                           form.change(`lote`, value);
                           const filtros_ = {
-                            diretoria_regional: filtros.diretoria_regional,
                             lote: value,
                           };
-                          setFiltros(filtros_);
                           filtrar(FiltroEnum.SEM_FILTRO, filtros_);
                         }}
                         name="lote"
@@ -248,7 +190,6 @@ export const PainelPedidos = ({ ...props }) => {
                             }
                             tipoDeCard={TIPODECARD.PRIORIDADE}
                             pedidos={pedidosPrioritarios}
-                            colunaDataLabel={"Data da Alteração"}
                             dataTestId="prioritario"
                           />
                         )}
@@ -261,7 +202,6 @@ export const PainelPedidos = ({ ...props }) => {
                             titulo={"Solicitações no prazo limite"}
                             tipoDeCard={TIPODECARD.NO_LIMITE}
                             pedidos={pedidosNoPrazoLimite}
-                            colunaDataLabel={"Data da Alteração"}
                             dataTestId="limite"
                           />
                         )}
@@ -274,7 +214,6 @@ export const PainelPedidos = ({ ...props }) => {
                             titulo={"Solicitações no prazo regular"}
                             tipoDeCard={TIPODECARD.REGULAR}
                             pedidos={pedidosNoPrazoRegular}
-                            colunaDataLabel={"Data da Alteração"}
                             dataTestId="regular"
                           />
                         )}
