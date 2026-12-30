@@ -16,9 +16,11 @@ interface Props {
 
 const Listagem: React.FC<Props> = ({ objetos, ativos, setAtivos }) => {
   const alternarExpansao = (chave: string, expandido: boolean) => {
-    expandido
-      ? setAtivos(ativos.filter((el: string) => el !== chave))
-      : setAtivos(ativos ? [...ativos, chave] : [chave]);
+    if (expandido) {
+      setAtivos(ativos.filter((el: string) => el !== chave));
+    } else {
+      setAtivos(ativos ? [...ativos, chave] : [chave]);
+    }
   };
 
   return (

@@ -104,7 +104,7 @@ export default ({ conferencia, reposicaoFlag, guia }) => {
           {conferencia.conferencia_dos_alimentos.map((item) => {
             const fracionada = filtraEmbalagemPorTipo(
               item.embalagens,
-              "FRACIONADA"
+              "FRACIONADA",
             );
             const fechada = filtraEmbalagemPorTipo(item.embalagens, "FECHADA");
             let celEmbalagem = (embalagem) => (
@@ -144,7 +144,7 @@ export default ({ conferencia, reposicaoFlag, guia }) => {
                   {reposicaoFlag && celEmbalagem(fracionada)}
                   <td
                     className={`recebimento ${getClassStatus(
-                      item.embalagens[0]
+                      item.embalagens[0],
                     )}`}
                   >
                     <strong>{item.embalagens[0].status_alimento}</strong>
@@ -162,7 +162,7 @@ export default ({ conferencia, reposicaoFlag, guia }) => {
       <div className="relatorio-conferencia">
         <p className="titulo-recebimento">
           <i className="fas fa-check conferencia" />
-          Dados do Recebimento
+          {"Dados do Recebimento"}
         </p>
 
         <div className="row">
@@ -198,7 +198,7 @@ export default ({ conferencia, reposicaoFlag, guia }) => {
         {existeOcorrencia(conferencia.conferencia_dos_alimentos) && (
           <p className="titulo-recebimento">
             <i className="fas fa-exclamation-triangle ocorrencia" />
-            Ocorrência:
+            {"Ocorrência:"}
           </p>
         )}
 

@@ -32,7 +32,7 @@ export default class SubstituicoesField extends Component {
                     <Field
                       component={Substituicao}
                       name={name}
-                      key={index}
+                      key={name}
                       index={index}
                       values={values}
                       form={form}

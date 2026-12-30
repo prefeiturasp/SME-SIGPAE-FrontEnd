@@ -347,9 +347,12 @@ export default class CorpoRelatorio extends Component {
                         <div className="header-item-detalhe">% VD</div>
                       </div>
                       <div key={index} className="corpo-itens-listagem">
-                        {informacao.informacoes.map((info, index) => {
+                        {informacao.informacoes.map((info) => {
                           return (
-                            <div className="detalhe-item-listagem" key={index}>
+                            <div
+                              className="detalhe-item-listagem"
+                              key={info.uuid}
+                            >
                               <div>{info.nome}</div>
                               <div>{info.medida}</div>
                               <div>{info.valor}</div>

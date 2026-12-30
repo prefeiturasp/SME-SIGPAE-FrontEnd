@@ -232,7 +232,7 @@ export const RelatorioInclusaoDeAlimentacaoCEMEI = ({ ...props }) => {
                               {solicitacao.terceirizada_conferiu_gestao ? (
                                 <label className="ms-3 conferido">
                                   <i className="fas fa-check me-2" />
-                                  Solicitação Conferida
+                                  {"Solicitação Conferida"}
                                 </label>
                               ) : (
                                 <Botao

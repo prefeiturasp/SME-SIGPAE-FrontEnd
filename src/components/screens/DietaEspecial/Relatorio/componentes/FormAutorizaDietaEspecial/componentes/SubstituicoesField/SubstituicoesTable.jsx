@@ -14,32 +14,24 @@ const SubstituicoesTable = (substituicoes) => {
             </tr>
           </thead>
           <tbody>
-            {substituicoes.substituicoes.map(
-              (substituicao, idxSubstituição) => {
-                return (
-                  <tr key={idxSubstituição} className="table-body-alimentacao">
-                    <td>{substituicao.alimento.nome}</td>
-                    <td>
-                      {substituicao.tipo === "I" ? "Isento" : "Substituir"}
-                    </td>
-                    <td>
-                      <ul>
-                        {substituicao.alimentos_substitutos.map(
-                          (alimento, idxAlimento) => {
-                            return <li key={idxAlimento}>{alimento.nome}</li>;
-                          }
-                        )}
-                        {substituicao.substitutos.map(
-                          (alimento, idxAlimento) => {
-                            return <li key={idxAlimento}>{alimento.nome}</li>;
-                          }
-                        )}
-                      </ul>
-                    </td>
-                  </tr>
-                );
-              }
-            )}
+            {substituicoes.substituicoes.map((substituicao) => {
+              return (
+                <tr key={substituicao.id} className="table-body-alimentacao">
+                  <td>{substituicao.alimento.nome}</td>
+                  <td>{substituicao.tipo === "I" ? "Isento" : "Substituir"}</td>
+                  <td>
+                    <ul>
+                      {substituicao.alimentos_substitutos.map((alimento) => {
+                        return <li key={alimento.uuid}>{alimento.nome}</li>;
+                      })}
+                      {substituicao.substitutos.map((alimento, idxAlimento) => {
+                        return <li key={idxAlimento}>{alimento.nome}</li>;
+                      })}
+                    </ul>
+                  </td>
+                </tr>
+              );
+            })}
           </tbody>
         </table>
       </div>

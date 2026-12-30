@@ -258,6 +258,15 @@ class AtualizacaoProdutoForm extends Component {
     } = this.state;
     const status = produto ? produto.homologacao.status : null;
 
+    const renderizarCarregamentoOuErro = () => {
+      if (!erro)
+        return (
+          <div className="carregando-conteudo">
+            <Spin tip="Carregando..." />
+          </div>
+        );
+      return <div>Erro ao carregar Produto</div>;
+    };
     return (
       <div className="card">
         <div className="card-body">
@@ -422,12 +431,8 @@ class AtualizacaoProdutoForm extends Component {
                 )}
               />
             </Fragment>
-          ) : !erro ? (
-            <div className="carregando-conteudo">
-              <Spin tip="Carregando..." />
-            </div>
           ) : (
-            <div>Erro ao carregar Produto</div>
+            renderizarCarregamentoOuErro()
           )}
         </div>
       </div>

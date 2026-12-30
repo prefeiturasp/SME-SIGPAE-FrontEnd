@@ -75,7 +75,7 @@ const ListagemCronogramas = ({ cronogramas, ativos, setCarregando }) => {
           const bordas =
             ativos && ativos.includes(cronograma.uuid) ? "desativar-borda" : "";
           return (
-            <div key={`${cronograma.numero}_${index}`}>
+            <div key={`${cronograma.numero}_${cronograma.uuid}`}>
               <div className={`body-table ${classesGridTable}`}>
                 <div className={bordas}>{cronograma.numero}</div>
                 <div>{cronograma.numero_semanal}</div>

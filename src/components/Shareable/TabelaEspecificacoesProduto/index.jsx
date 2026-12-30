@@ -34,9 +34,9 @@ export const TabelaEspecificacoesProduto = (props) => {
               </tr>
             </thead>
             <tbody>
-              {props.especificacoes.map((item, idx) => {
+              {props.especificacoes.map((item) => {
                 return (
-                  <Fragment key={idx}>
+                  <Fragment key={item.uuid}>
                     <tr className="table-body-especificacoes">
                       <td>{item.volume}</td>
                       <td>{item.unidade_de_medida.nome}</td>

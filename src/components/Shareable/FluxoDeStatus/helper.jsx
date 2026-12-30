@@ -168,15 +168,15 @@ export const tipoDeStatus = (status) => {
 };
 
 export const tipoDeStatusClasse = (status) => {
-  return tipoDeStatus(status.status_evento_explicacao) === "prosseguiu"
-    ? "active"
-    : tipoDeStatus(status.status_evento_explicacao) === "reprovado"
-      ? "disapproved"
-      : tipoDeStatus(status.status_evento_explicacao) === "questionado"
-        ? "questioned"
-        : tipoDeStatus(status.status_evento_explicacao) === "cancelado"
-          ? "cancelled"
-          : "pending";
+  if (tipoDeStatus(status.status_evento_explicacao) === "prosseguiu")
+    return "active";
+  if (tipoDeStatus(status.status_evento_explicacao) === "reprovado")
+    return "disapproved";
+  if (tipoDeStatus(status.status_evento_explicacao) === "questionado")
+    return "questioned";
+  if (tipoDeStatus(status.status_evento_explicacao) === "cancelado")
+    return "cancelled";
+  return "pending";
 };
 
 export const formatarFluxoDietaEspecial = () => {

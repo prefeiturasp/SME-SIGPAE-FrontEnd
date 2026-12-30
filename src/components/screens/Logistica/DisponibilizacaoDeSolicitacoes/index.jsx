@@ -87,7 +87,7 @@ export const DisponibilizacaoDeSolicitacoes = (props) => {
     solicitacoes.forEach((solicitacao) => {
       if (solicitacao.uuid === dataSolicitacao.uuid) {
         arraySolicitacoes = solicitacoes.filter(
-          (item) => item.uuid !== dataSolicitacao.uuid
+          (item) => item.uuid !== dataSolicitacao.uuid,
         );
       }
     });
@@ -160,15 +160,17 @@ export const DisponibilizacaoDeSolicitacoes = (props) => {
                         className="acoes"
                         variant="link"
                         onClick={() => {
-                          ativos && ativos.includes(solicitacao.uuid)
-                            ? setAtivos(
-                                ativos.filter((el) => el !== solicitacao.uuid)
-                              )
-                            : setAtivos(
-                                ativos
-                                  ? [...ativos, solicitacao.uuid]
-                                  : [solicitacao.uuid]
-                              );
+                          if (ativos && ativos.includes(solicitacao.uuid)) {
+                            setAtivos(
+                              ativos.filter((el) => el !== solicitacao.uuid),
+                            );
+                          } else {
+                            setAtivos(
+                              ativos
+                                ? [...ativos, solicitacao.uuid]
+                                : [solicitacao.uuid],
+                            );
+                          }
                         }}
                       >
                         {toggleText}

@@ -272,7 +272,7 @@ export default ({ atualizar }) => {
             </div>
           </div>
           <div className="col data-hora-correcao">
-            Correção Solicitada em:
+            {"Correção Solicitada em:"}
             <span className="ms-1">{objeto.log_mais_recente}</span>
           </div>
         </div>
@@ -409,9 +409,7 @@ export default ({ atualizar }) => {
     }
 
     if (
-      ((layoutEmbalagensSecundarias &&
-        layoutEmbalagensSecundarias.status === "REPROVADO") ||
-        atualizar) &&
+      (layoutEmbalagensSecundarias?.status === "REPROVADO" || atualizar) &&
       arquivosLayoutsSecundarios &&
       arquivosLayoutsSecundarios.length > 0
     ) {

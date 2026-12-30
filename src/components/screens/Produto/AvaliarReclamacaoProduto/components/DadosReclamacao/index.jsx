@@ -78,7 +78,7 @@ export const DadosReclamacaoProduto = ({ produto, paginaInteira }) => {
                     </a>
                   </div>
                 );
-              }
+              },
             )}
         </div>
       </div>

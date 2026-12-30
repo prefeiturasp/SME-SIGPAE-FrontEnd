@@ -143,18 +143,20 @@ export const montaVinculosDeHorariosInicial = (
   periodosEQuantidadeAlunos,
 ) => {
   let vinculosDeHorarios = null;
-  temHorariosDeAlimentacaoCadastrado(horarioDosAlimentos)
-    ? (vinculosDeHorarios = montaVinculosDeHorariosExistentes(
-        vinculosPeriodoEscolarUnidadeEscolar,
-        horarioDosAlimentos,
-        uuidEscola,
-        periodosEQuantidadeAlunos,
-      ))
-    : (vinculosDeHorarios = montaVinculosDeHorariosIniciais(
-        vinculosPeriodoEscolarUnidadeEscolar,
-        uuidEscola,
-        periodosEQuantidadeAlunos,
-      ));
+  if (temHorariosDeAlimentacaoCadastrado(horarioDosAlimentos)) {
+    vinculosDeHorarios = montaVinculosDeHorariosExistentes(
+      vinculosPeriodoEscolarUnidadeEscolar,
+      horarioDosAlimentos,
+      uuidEscola,
+      periodosEQuantidadeAlunos,
+    );
+  } else {
+    vinculosDeHorarios = montaVinculosDeHorariosIniciais(
+      vinculosPeriodoEscolarUnidadeEscolar,
+      uuidEscola,
+      periodosEQuantidadeAlunos,
+    );
+  }
   return vinculosDeHorarios;
 };
 

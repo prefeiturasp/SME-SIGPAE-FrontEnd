@@ -127,9 +127,9 @@ export default () => {
                   {cronograma.programacoes_de_recebimento.length > 0 &&
                     cronograma.programacoes_de_recebimento
                       .reverse()
-                      .map((programacao, key) => {
+                      .map((programacao) => {
                         return (
-                          <div key={key} className="row mb-3">
+                          <div key={programacao.uuid} className="row mb-3">
                             <div className="col-3">
                               <p>Data Programada:</p>
                               <p>

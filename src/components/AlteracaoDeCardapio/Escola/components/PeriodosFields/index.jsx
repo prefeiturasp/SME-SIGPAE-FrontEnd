@@ -120,7 +120,7 @@ export const PeriodosFields = ({ ...props }) => {
       <FieldArray name="substituicoes">
         {({ fields }) =>
           fields.map((name, index) => (
-            <div className="row g-0" key={index}>
+            <div className="row g-0" key={name}>
               <div className="col-3 pe-3">
                 <div
                   className={`period-quantity number-${index} ps-5 pt-2 pb-2`}

@@ -1,8 +1,14 @@
-export const stringToBoolean = (str: string): boolean =>
-  str === "1" ? true : str === "0" ? false : undefined;
+export const stringToBoolean = (str: string): boolean => {
+  if (str === "1") return true;
+  if (str === "0") return false;
+  return undefined;
+};
 
-export const booleanToString = (str: boolean): string =>
-  str === true ? "1" : str === false ? "0" : undefined;
+export const booleanToString = (str: boolean): string => {
+  if (str === true) return "1";
+  if (str === false) return "0";
+  return undefined;
+};
 
 export const numberToStringDecimal = (num: number) =>
   num?.toString().replace(".", ",");
@@ -10,12 +16,11 @@ export const numberToStringDecimal = (num: number) =>
 export const numberToStringDecimalMonetario = (num: number) =>
   num?.toFixed(2).replace(".", ",");
 
-export const stringDecimalToNumber = (str: string) =>
-  str === "0"
-    ? Number(str)
-    : str
-      ? Number(str?.replaceAll(".", "").replace(",", "."))
-      : null;
+export const stringDecimalToNumber = (str: string) => {
+  if (str === "0") return Number(str);
+  if (str) return Number(str?.replaceAll(".", "").replace(",", "."));
+  return null;
+};
 
 export const stringNaoVaziaOuUndefined = (value: string) => {
   let valor = value ? value.toString() : undefined;

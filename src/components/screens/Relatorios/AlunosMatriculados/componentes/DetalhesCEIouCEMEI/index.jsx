@@ -18,9 +18,9 @@ export const DetalhesCEIouCEMEI = ({ ...props }) => {
                     </tr>
                   </thead>
                   <tbody>
-                    {faixasEtarias.map((faixaEtaria, faixaIndex) => {
+                    {faixasEtarias.map((faixaEtaria) => {
                       return (
-                        <tr key={faixaIndex}>
+                        <tr key={faixaEtaria.uuid}>
                           <td className="col-6">{faixaEtaria.__str__}</td>
                           <td className="col-6 text-center">
                             {item.alunos_por_faixa_etaria[faixaEtaria.uuid] ||

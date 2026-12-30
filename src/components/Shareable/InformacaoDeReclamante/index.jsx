@@ -56,7 +56,7 @@ const InformacaoDeReclamante = ({ reclamacao, questionamento, showTitle }) => {
       </div>
       <hr />
 
-      {!!(reclamacao.anexos && reclamacao.anexos.length) && (
+      {!!reclamacao.anexos?.length && (
         <div className="responder-reclamacao-anexos row">
           <div className="col-12 report-label-value">
             <p>Anexos</p>

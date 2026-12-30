@@ -20,15 +20,13 @@ const calcularTotais = (solicitacao) => {
   const total_matriculados_EMEI = solicitacao.solicitacao_emei
     ? solicitacao.solicitacao_emei.matriculados_quando_criado
     : 0;
-  const numeroKitsCEI =
-    solicitacao.solicitacao_cei && solicitacao.solicitacao_cei.kits
-      ? solicitacao.solicitacao_cei.kits.length
-      : 0;
+  const numeroKitsCEI = solicitacao.solicitacao_cei?.kits
+    ? solicitacao.solicitacao_cei.kits.length
+    : 0;
 
-  const numeroKitsEMEI =
-    solicitacao.solicitacao_emei && solicitacao.solicitacao_emei.kits
-      ? solicitacao.solicitacao_emei.kits.length
-      : 0;
+  const numeroKitsEMEI = solicitacao.solicitacao_emei?.kits
+    ? solicitacao.solicitacao_emei.kits.length
+    : 0;
 
   return {
     total_CEI,
@@ -152,7 +150,7 @@ const renderDetalhesDaSolicitacao = (
                   </div>
                   <div className="col-6">
                     <p>
-                      Tempo previsto de passeio:
+                      {"Tempo previsto de passeio:"}
                       <b>
                         {" "}
                         {solicitacao.solicitacao_cei.tempo_passeio_explicacao}
@@ -224,13 +222,13 @@ const renderDetalhesDaSolicitacao = (
                   <div className="row mt-3">
                     <div className="col-12">
                       <p>
-                        Número de alunos:
+                        {"Número de alunos:"}
                         <b> {solicitacao.solicitacao_emei.quantidade_alunos}</b>
                       </p>
                     </div>
                     <div className="col-6">
                       <p>
-                        Tempo previsto de passeio:
+                        {"Tempo previsto de passeio:"}
                         <b>
                           {" "}
                           {

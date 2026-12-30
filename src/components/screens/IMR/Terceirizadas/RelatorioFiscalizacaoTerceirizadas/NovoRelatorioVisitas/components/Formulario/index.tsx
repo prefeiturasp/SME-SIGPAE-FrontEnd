@@ -11,6 +11,7 @@ import {
 import React, { useEffect } from "react";
 import { Field } from "react-final-form";
 import { FieldArray } from "react-final-form-arrays";
+import { validarSomaQuantidades } from "../../helpers";
 import { AdicionarResposta } from "./components/BotaoAdicionar";
 import { Ocorrencia } from "./components/Ocorrencia";
 import { OcorrenciaNaoSeAplica } from "./components/OcorrenciaNaoSeAplica";
@@ -45,6 +46,8 @@ export const Formulario = ({ ...props }: FormularioType) => {
     comentarios = [],
     onComentar = () => undefined,
   } = props;
+
+  const errosQuantidades = validarSomaQuantidades(values, tiposOcorrencia);
 
   const exibeBotaoAdicionar = (tipoOcorrencia: TipoOcorrenciaInterface) => {
     return (
@@ -324,14 +327,23 @@ export const Formulario = ({ ...props }: FormularioType) => {
                       <FieldArray name={`grupos_${tipoOcorrencia.uuid}`}>
                         {({ fields }) =>
                           fields.map((name, indexFieldArray) => (
-                            <React.Fragment key={indexFieldArray}>
+                            <React.Fragment key={name}>
                               <Ocorrencia
-                                key={indexFieldArray}
+                                key={name}
                                 name_grupos={name}
                                 tipoOcorrencia={tipoOcorrencia}
                                 form={form}
                                 escolaSelecionada={escolaSelecionada}
                                 indexFieldArray={indexFieldArray}
+                                obterErroQuantidade={(parametrizacao) =>
+                                  errosQuantidades.find(
+                                    (erro) =>
+                                      erro.tipoOcorrencia ===
+                                        tipoOcorrencia.uuid &&
+                                      erro.grupo === indexFieldArray + 1 &&
+                                      erro.parametrizacao === parametrizacao,
+                                  )?.erro
+                                }
                                 respostasOcorrencias={respostasOcorrencias}
                                 somenteLeitura={somenteLeitura}
                                 exibirComentarios={exibirComentarios}

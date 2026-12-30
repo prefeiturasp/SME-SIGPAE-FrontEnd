@@ -96,10 +96,10 @@ export const ModalCancelaSuspensao = ({ ...props }) => {
                   <p>Selecione a(s) data(s) para solicitar o cancelamento:</p>
                   {Object.entries(
                     formataMotivosDiasComOutros(dias_motivos),
-                  ).map((dadosMotivo, key) => {
+                  ).map((dadosMotivo) => {
                     const [motivo, datas] = dadosMotivo;
                     return (
-                      <div key={key}>
+                      <div key={motivo}>
                         <p>
                           Motivo: <strong>{motivo}</strong>
                         </p>

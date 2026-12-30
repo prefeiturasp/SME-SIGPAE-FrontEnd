@@ -46,15 +46,18 @@ export const filtraRegular = (pedidos, filtro = null) => {
 
 export const ordenarPedidosDataMaisRecente = (pedidos) => {
   const pedidosFiltradosCopy = deepCopy(pedidos).map((obj) => {
-    const dataMaisProxima = obj.inclusoes
-      ? obj.inclusoes[0].data
-      : obj.dias_motivos_da_inclusao_cemei
-        ? obj.dias_motivos_da_inclusao_cemei[0].data
-        : obj.dias_motivos_da_inclusao_cei
-          ? obj.dias_motivos_da_inclusao_cei[0].data
-          : obj.solicitacao_kit_lanche
-            ? obj.solicitacao_kit_lanche.data
-            : obj.data;
+    let dataMaisProxima;
+    if (obj.inclusoes) {
+      dataMaisProxima = obj.inclusoes[0].data;
+    } else if (obj.dias_motivos_da_inclusao_cemei) {
+      dataMaisProxima = obj.dias_motivos_da_inclusao_cemei[0].data;
+    } else if (obj.dias_motivos_da_inclusao_cei) {
+      dataMaisProxima = obj.dias_motivos_da_inclusao_cei[0].data;
+    } else if (obj.solicitacao_kit_lanche) {
+      dataMaisProxima = obj.solicitacao_kit_lanche.data;
+    } else {
+      dataMaisProxima = obj.data;
+    }
     const arrayData = (
       obj.data_inicial ||
       obj.alterar_dia ||

@@ -159,9 +159,9 @@ export default class FaixasEtariasEditar extends Component {
                 }
                 onClick={(e) => this.selecionaMes(parseInt(e.target.value))}
               >
-                {this.state.meses.map((mes, key) => (
+                {this.state.meses.map((mes) => (
                   <option
-                    key={key}
+                    key={mes}
                     value={mes}
                     disabled={
                       this.state.mesEdicaoAtual

@@ -20,7 +20,7 @@ export const Weekly = ({ ...props }) => {
         {WEEK.map((day, key) => {
           return (
             <span
-              key={key}
+              key={day.value}
               onClick={async () => {
                 await handleWeekly(day.value);
                 input?.onBlur?.();

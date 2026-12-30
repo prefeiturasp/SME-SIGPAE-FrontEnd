@@ -73,29 +73,29 @@ export default ({
       </section>
 
       {mostrarBlocoFabricante && (
-      <section id="fabricante_envasador">
-        {!conferidos.fabricante_envasador && (
-          <div className="row campo-correcao mb-4">
-            <div className="col-12">
-              <TextArea
-                label="Indicações de Correções CODAE"
-                valorInicial={ficha?.analise?.fabricante_envasador_correcoes}
-                disabled={true}
-              />
+        <section id="fabricante_envasador">
+          {!conferidos.fabricante_envasador && (
+            <div className="row campo-correcao mb-4">
+              <div className="col-12">
+                <TextArea
+                  label="Indicações de Correções CODAE"
+                  valorInicial={ficha?.analise?.fabricante_envasador_correcoes}
+                  disabled={true}
+                />
+              </div>
             </div>
-          </div>
-        )}
-        <FormFabricante
-          fabricantesCount={fabricantesCount}
-          setFabricantesCount={setFabricantesCount}
-          fabricantesOptions={fabricantesOptions}
-          desabilitaEndereco={desabilitaEndereco}
-          values={values}
-          somenteLeitura={conferidos.fabricante_envasador}
-          ocultarBotaoCadastroFabricante={true}
-          camposOpcionais
-        />
-      </section>
+          )}
+          <FormFabricante
+            fabricantesCount={fabricantesCount}
+            setFabricantesCount={setFabricantesCount}
+            fabricantesOptions={fabricantesOptions}
+            desabilitaEndereco={desabilitaEndereco}
+            values={values}
+            somenteLeitura={conferidos.fabricante_envasador}
+            ocultarBotaoCadastroFabricante={true}
+            camposOpcionais
+          />
+        </section>
       )}
 
       <section id="detalhes_produto">
@@ -184,8 +184,8 @@ export default ({
                   alignLeft
                 />
                 <label className="col-12 label-input">
-                  <span className="red">* Campo Obrigatório: &nbsp;</span>
-                  Envie um arquivo no formato: PDF, com até 10MB
+                  <span className="red">* Campo Obrigatório: &nbsp;</span>Envie
+                  um arquivo no formato: PDF, com até 10MB
                 </label>
               </div>
             </div>

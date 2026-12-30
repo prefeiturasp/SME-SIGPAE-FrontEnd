@@ -114,6 +114,21 @@ const FiltroRequisicaoDilog = ({ initialValues }) => {
     });
   };
 
+  const renderizarResultado = () => {
+    if (filtrado && requisicoesFiltro.length > 0)
+      return (
+        <>
+          <DisponibilizacaoDeSolicitacoes requisicoes={requisicoesFiltro} />
+        </>
+      );
+    if (filtrado && requisicoesFiltro.length === 0)
+      return (
+        <div className="text-center pb-4">
+          Não existe informação para os critérios de busca utilizados
+        </div>
+      );
+    return <Fragment />;
+  };
   return (
     <div className="card">
       <Fragment>
@@ -212,17 +227,7 @@ const FiltroRequisicaoDilog = ({ initialValues }) => {
             )}
           />
         </div>
-        {filtrado && requisicoesFiltro.length > 0 ? (
-          <>
-            <DisponibilizacaoDeSolicitacoes requisicoes={requisicoesFiltro} />
-          </>
-        ) : filtrado && requisicoesFiltro.length === 0 ? (
-          <div className="text-center pb-4">
-            Não existe informação para os critérios de busca utilizados
-          </div>
-        ) : (
-          <Fragment />
-        )}
+        {renderizarResultado()}
       </Fragment>
     </div>
   );

@@ -45,9 +45,9 @@ const ListagemPlanilhas = ({
           <div>Última Execução</div>
           <div>Ações</div>
         </div>
-        {planilhas.map((planilha, index) => {
+        {planilhas.map((planilha) => {
           return (
-            <div className="grid-table body-table" key={index}>
+            <div className="grid-table body-table" key={planilha.uuid}>
               <div>{formataNomeArquivo(planilha.conteudo)}</div>
               <div>{planilha.criado_em}</div>
               <div>{formataStatus(planilha.status)}</div>
@@ -60,7 +60,7 @@ const ListagemPlanilhas = ({
                 {planilha.status !== OPTIONS_STATUS[5].uuid && (
                   <>
                     {[OPTIONS_STATUS[0].uuid, OPTIONS_STATUS[2].uuid].includes(
-                      planilha.status
+                      planilha.status,
                     ) && (
                       <Tooltip title="Executar Carga">
                         <button

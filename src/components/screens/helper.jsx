@@ -233,16 +233,19 @@ export const mapeiaStatusAlimento = (str) => {
   if (str === "Não Recebido") return STATUS_ALIMENTO.NAO_RECEBIDO;
 };
 
-export const deParaStatusAltCronograma = (status) =>
-  [
-    "Cronograma ciente",
-    "Aprovado Abastecimento",
-    "Reprovado Abastecimento",
-  ].includes(status)
-    ? "Em análise"
-    : ["Alteração Enviada ao Fornecedor"].includes(status)
-      ? "Recebida Alteração da CODAE"
-      : status;
+export const deParaStatusAltCronograma = (status) => {
+  if (
+    [
+      "Cronograma ciente",
+      "Aprovado Abastecimento",
+      "Reprovado Abastecimento",
+    ].includes(status)
+  )
+    return "Em análise";
+  if (["Alteração Enviada ao Fornecedor"].includes(status))
+    return "Recebida Alteração da CODAE";
+  return status;
+};
 
 export const formatarPara4Digitos = (numero) => {
   let numeroFormatado = numero.toString();

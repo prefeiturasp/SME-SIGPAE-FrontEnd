@@ -559,7 +559,7 @@ const SolicitacaoUnificada = ({
                                         <span className="required-asterisk">
                                           *{" "}
                                         </span>
-                                        Tempo previsto do passeio
+                                        {"Tempo previsto do passeio"}
                                       </div>
                                       <div className="row mt-3">
                                         {opcoesKits.map(
@@ -595,7 +595,7 @@ const SolicitacaoUnificada = ({
                                         <span className="required-asterisk">
                                           *{" "}
                                         </span>
-                                        Selecione a opção desejada
+                                        {"Selecione a opção desejada"}
                                       </div>
                                       <div className="row mt-3">
                                         {kits.map((kit, indice) => {

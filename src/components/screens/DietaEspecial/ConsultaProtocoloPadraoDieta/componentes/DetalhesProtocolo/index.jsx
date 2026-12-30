@@ -133,7 +133,7 @@ export default ({ protocoloPadrao, idx, selecionado }) => {
           </table>
         </td>
       </tr>
-      {protocoloPadrao && protocoloPadrao.outras_informacoes && (
+      {protocoloPadrao?.outras_informacoes && (
         <tr className={selecionado === idx ? "" : "d-none"}>
           <td colSpan="4">
             <p className="data-title">Outras informações</p>

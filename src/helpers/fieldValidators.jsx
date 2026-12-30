@@ -114,14 +114,14 @@ export const length = (size) => (value) =>
     : undefined;
 
 export const rfOuCpfOuCodOperador = (value) => {
-  if (value && value.length === 11) {
+  if (value?.length === 11) {
     if (/[^0-9]/i.test(value)) {
       return `O CPF deve conter apenas números`;
     } else {
       return undefined;
     }
   }
-  if (value && value.length === 7) {
+  if (value?.length === 7) {
     if (/[^0-9]/i.test(value)) {
       return `O RF deve conter apenas números, se for um Código de Operador, a letra deve ser o primeiro digito`;
     } else {

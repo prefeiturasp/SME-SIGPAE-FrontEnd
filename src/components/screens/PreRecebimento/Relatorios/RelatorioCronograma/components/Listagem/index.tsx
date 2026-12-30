@@ -55,9 +55,11 @@ const criarHandlerAlternarAtivo =
     setAtivos: Dispatch<SetStateAction<string[]>>,
   ) =>
   () => {
-    ativos && ativos.includes(uuid)
-      ? setAtivos(ativos.filter((el: string) => el !== uuid))
-      : setAtivos(ativos ? [...ativos, uuid] : [uuid]);
+    if (ativos && ativos.includes(uuid)) {
+      setAtivos(ativos.filter((el: string) => el !== uuid));
+    } else {
+      setAtivos(ativos ? [...ativos, uuid] : [uuid]);
+    }
   };
 
 const Listagem: React.FC<Props> = ({
@@ -189,10 +191,10 @@ const Listagem: React.FC<Props> = ({
                         etapa.fichas_recebimento &&
                         etapa.fichas_recebimento.length > 0
                       ) {
-                        etapa.fichas_recebimento.forEach((ficha, index) => {
+                        etapa.fichas_recebimento.forEach((ficha) => {
                           linhas.push(
                             <div
-                              key={`${etapa.uuid}-${index}`}
+                              key={`${etapa.uuid}-${ficha.uuid}`}
                               className="grid-table body-table"
                             >
                               <div>

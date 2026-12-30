@@ -89,7 +89,7 @@ const Listagem: React.FC<Props> = ({ objetos, setCarregando }) => {
           <div className="col-7 px-0 text-end">
             <p className="mb-0">
               <i className="fa fa-info-circle me-2" />
-              Veja a descrição do produto passando o mouse sobre o nome.
+              {"Veja a descrição do produto passando o mouse sobre o nome."}
             </p>
           </div>
         </div>

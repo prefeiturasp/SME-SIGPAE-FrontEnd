@@ -107,7 +107,7 @@ export class CardHistorico extends Component {
                       }
                       className="checkbox-custom small"
                     />
-                    Selecionar todos
+                    {"Selecionar todos"}
                   </label>
                   <Botao
                     type={BUTTON_TYPE.BUTTON}
