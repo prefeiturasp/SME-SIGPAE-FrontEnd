@@ -80,9 +80,9 @@ export const Anexos = ({ ...props }: AnexosType) => {
       )}
       {somenteLeitura && (
         <>
-          {anexosIniciais?.map((arquivo, index) => {
+          {anexosIniciais?.map((arquivo) => {
             return (
-              <div className="row mt-2" key={index}>
+              <div className="row mt-2" key={arquivo.uuid}>
                 <div className="col-2">
                   <BotaoAnexo urlAnexo={arquivo.anexo_url} />
                 </div>

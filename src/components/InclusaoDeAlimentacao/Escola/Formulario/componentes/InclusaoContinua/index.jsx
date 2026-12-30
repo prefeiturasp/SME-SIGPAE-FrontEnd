@@ -36,7 +36,20 @@ import "./style.scss";
 
 const REFEICAO_E_SOBREMESA = "Refeição e Sobremesa";
 
-export const DatasInclusaoContinua = ({ ...props }) => {
+/**
+ * @typedef {Object} DatasInclusaoContinuaProps
+ * @property {Object} values
+ * @property {Array<{data_inicial?: string}>} [values.inclusoes]
+ * @property {Date} proximosDoisDiasUteis
+ * @property {(value: string | null) => void} onDataChanged
+ * @property {string} name
+ * @property {number} index
+ */
+
+/**
+ * @param {DatasInclusaoContinuaProps} props
+ */
+export const DatasInclusaoContinua = (props) => {
   const { values, proximosDoisDiasUteis, onDataChanged, name, index } = props;
   return (
     values.inclusoes &&
@@ -86,6 +99,25 @@ const limpaRecorrencia = (form) => {
   form.change("observacao", undefined);
 };
 
+/**
+ * @typedef {Object} RecorrenciaProps
+ * @property {Object} form
+ * @property {Object} values
+ * @property {Array<string | number>} [values.dias_semana]
+ * @property {string} [values.periodo_escolar]
+ * @property {Array<Object>} [values.quantidades_periodo]
+ * @property {Array<Object>} periodos
+ * @property {Array<Object>} periodosProgramas
+ * @property {Function} push
+ * @property {boolean} ehMotivoInclusaoEspecifico
+ * @property {boolean} ehMotivoInclusaoProgramasContinuos
+ * @property {string} [uuid]
+ * @property {string} [idExterno]
+ */
+
+/**
+ * @param {RecorrenciaProps} props
+ */
 export const Recorrencia = ({
   form,
   values,
@@ -183,8 +215,8 @@ export const Recorrencia = ({
       toastError("Número de alunos inválido");
       return;
     } else if (
-      values.quantidades_periodo &&
-      values.quantidades_periodo.find(
+      Array.isArray(values.quantidades_periodo) &&
+      values.quantidades_periodo?.find(
         (qp) =>
           deepEqual(qp.dias_semana, values.dias_semana) &&
           deepEqual(qp.periodo_escolar, values.periodo_escolar) &&
@@ -374,6 +406,18 @@ export const Recorrencia = ({
   );
 };
 
+/**
+ * @typedef {Object} RecorrenciaTabelaProps
+ * @property {Object} form
+ * @property {Object} values
+ * @property {Array<Object>} values.quantidades_periodo
+ * @property {Array<string | number>} [values.quantidades_periodo[].dias_semana]
+ * @property {Array<Object>} periodos
+ */
+
+/**
+ * @param {RecorrenciaTabelaProps} props
+ */
 export const RecorrenciaTabela = ({ form, values, periodos }) => {
   const [tiposDeAlimentacao, setTiposDeAlimentacao] = useState([]);
 
@@ -445,11 +489,9 @@ export const RecorrenciaTabela = ({ form, values, periodos }) => {
                             <span
                               key={day.value}
                               className={
-                                values.quantidades_periodo[indice]
-                                  .dias_semana &&
                                 values.quantidades_periodo[
                                   indice
-                                ].dias_semana.includes(day.value)
+                                ].dias_semana?.includes?.(day.value)
                                   ? "week-circle-clicked green"
                                   : "week-circle"
                               }

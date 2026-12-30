@@ -10,16 +10,12 @@ export const Rascunhos = ({
 }) => {
   return (
     <div>
-      {rascunhosInclusaoDeAlimentacao.map((inclusaoDeAlimentacao, key) => {
+      {rascunhosInclusaoDeAlimentacao.map((inclusaoDeAlimentacao) => {
         const { id_externo, uuid } = inclusaoDeAlimentacao;
+        const quantidadeDias = inclusaoDeAlimentacao.inclusoes?.length ?? 0;
         let backgroundColor = "#DADADA";
-        const contarDias = () => {
-          if (inclusaoDeAlimentacao.inclusoes)
-            return inclusaoDeAlimentacao.inclusoes.length;
-          return 0;
-        };
         return (
-          <div key={key} className="draft bg-white border rounded mt-1 p-2">
+          <div key={uuid} className="draft bg-white border rounded mt-1 p-2">
             <div className="mt-2">
               <label className="bold ms-3">
                 {`Inclusão de Alimentação # ${id_externo}`}
@@ -81,7 +77,7 @@ export const Rascunhos = ({
                 {inclusaoDeAlimentacao.data_inicial
                   ? `${inclusaoDeAlimentacao.motivo.nome} -
                     (${inclusaoDeAlimentacao.data_inicial} - ${inclusaoDeAlimentacao.data_final})`
-                  : `${contarDias()} dia(s)`}
+                  : `${quantidadeDias} dia(s)`}
               </p>
             </div>
           </div>

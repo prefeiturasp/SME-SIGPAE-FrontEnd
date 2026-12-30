@@ -1,6 +1,13 @@
 import HTTP_STATUS from "http-status-codes";
 import axios from "src/services/_base";
-import { getDashboardPainelGerencialSupervisao } from "src/services/imr/painelGerencial";
+import { toastError } from "src/components/Shareable/Toast/dialogs";
+import { getMensagemDeErro } from "src/helpers/statusErrors";
+import {
+  getDashboardPainelGerencialSupervisao,
+  getListNomesNutricionistas,
+  getListRelatoriosVisitaSupervisao,
+  obterMesesAnosSupervisao,
+} from "src/services/imr/painelGerencial";
 import { ErrorHandlerFunction } from "src/services/service-helpers";
 
 jest.mock("src/constants/config", () => ({
@@ -13,6 +20,10 @@ jest.mock("src/services/_base", () => ({
   default: {
     get: jest.fn(),
   },
+}));
+
+jest.mock("src/components/Shareable/Toast/dialogs", () => ({
+  toastError: jest.fn(),
 }));
 
 jest.mock("src/services/service-helpers", () => ({
@@ -166,5 +177,83 @@ describe("Service do dashboard de supervisão", () => {
 
     expect(mockTratarErro).toHaveBeenCalledWith(erro);
     expect(resposta).toEqual(respostaErro);
+  });
+});
+
+describe("Serviço de consultas do painel de supervisão", () => {
+  const uuidDiretoria = "8f1da4a7-11b6-4a09-9eaa-6633d066f26b";
+  const parametros = new URLSearchParams({
+    diretoria_regional: uuidDiretoria,
+    mes: "9",
+    ano: "2026",
+  });
+
+  beforeEach(() => {
+    jest.resetAllMocks();
+  });
+
+  it("consulta a lista de relatórios com os filtros informados", async () => {
+    const resposta = { status: HTTP_STATUS.OK, data: { results: [] } };
+    mockConsulta.mockResolvedValue(resposta);
+
+    const resultado = await getListRelatoriosVisitaSupervisao(parametros);
+
+    expect(mockConsulta).toHaveBeenCalledWith("/imr/formulario-supervisao/", {
+      params: parametros,
+    });
+    expect(resultado).toEqual(resposta);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("exibe a mensagem de erro ao falhar a consulta de relatórios", async () => {
+    mockConsulta.mockRejectedValue({
+      response: { status: HTTP_STATUS.FORBIDDEN },
+    });
+
+    const resultado = await getListRelatoriosVisitaSupervisao(parametros);
+
+    expect(resultado).toBeUndefined();
+    expect(toastError).toHaveBeenCalledWith(
+      getMensagemDeErro(HTTP_STATUS.FORBIDDEN),
+    );
+  });
+
+  it("consulta os nomes dos nutricionistas", async () => {
+    const resposta = { status: HTTP_STATUS.OK, data: ["Nutricionista Teste"] };
+    mockConsulta.mockResolvedValue(resposta);
+
+    const resultado = await getListNomesNutricionistas();
+
+    expect(mockConsulta).toHaveBeenCalledWith(
+      "/imr/formulario-supervisao/lista_nomes_nutricionistas/",
+    );
+    expect(resultado).toEqual(resposta);
+    expect(toastError).not.toHaveBeenCalled();
+  });
+
+  it("exibe a mensagem de erro ao falhar a consulta de nutricionistas", async () => {
+    mockConsulta.mockRejectedValue({
+      response: { status: HTTP_STATUS.INTERNAL_SERVER_ERROR },
+    });
+
+    const resultado = await getListNomesNutricionistas();
+
+    expect(resultado).toBeUndefined();
+    expect(toastError).toHaveBeenCalledWith(
+      getMensagemDeErro(HTTP_STATUS.INTERNAL_SERVER_ERROR),
+    );
+  });
+
+  it("consulta os meses e anos da diretoria regional", async () => {
+    const resposta = { status: HTTP_STATUS.OK, data: [{ mes: 9, ano: 2026 }] };
+    mockConsulta.mockResolvedValue(resposta);
+
+    const resultado = await obterMesesAnosSupervisao(uuidDiretoria);
+
+    expect(mockConsulta).toHaveBeenCalledWith(
+      "/imr/formulario-supervisao/meses-anos/",
+      { params: { diretoria_regional: uuidDiretoria } },
+    );
+    expect(resultado).toEqual(resposta);
   });
 });
