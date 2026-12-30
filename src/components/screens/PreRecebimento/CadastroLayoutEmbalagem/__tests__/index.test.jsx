@@ -5,6 +5,7 @@ import {
   act,
   fireEvent,
   waitFor,
+  within,
 } from "@testing-library/react";
 import "@testing-library/jest-dom";
 import { MemoryRouter } from "react-router-dom";
@@ -42,12 +43,18 @@ const setup = async () => {
   });
 };
 
-const clicarBotao = async (texto) => {
-  const botao = screen.getByText(texto).closest("button");
+const clicarBotao = async (texto, container = screen) => {
+  const botao = container.getByText(texto).closest("button");
   await waitFor(() => {
     expect(botao).not.toBeDisabled();
   });
   fireEvent.click(botao);
+};
+
+const obterModal = (texto) => {
+  const modal = screen.getByText(texto).closest(".modal");
+  expect(modal).toBeInTheDocument();
+  return within(modal);
 };
 
 const selecionaFichaTecnica = async (index = 0) => {
@@ -212,15 +219,15 @@ describe("Testa página de Cadastro de Layout de Embalagem", () => {
 
     // Modal de confirmação
     await clicarBotao("Enviar Para Análise");
-    expect(screen.getByText("Enviar Layout para Análise")).toBeInTheDocument();
-    await clicarBotao("Não");
+    const modalConfirmar = obterModal("Enviar Layout para Análise");
+    await clicarBotao("Não", modalConfirmar);
 
     // Modal de cancelamento
     await clicarBotao("Cancelar");
-    expect(
-      screen.getByText("Deseja cancelar o Cadastro do Layout de Embalagem?"),
-    ).toBeInTheDocument();
-    await clicarBotao("Não");
+    const modalCancelar = obterModal(
+      "Deseja cancelar o Cadastro do Layout de Embalagem?",
+    );
+    await clicarBotao("Não", modalCancelar);
   });
 
   it("envia o formulário corretamente", async () => {

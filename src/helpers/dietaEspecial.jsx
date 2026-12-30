@@ -1,8 +1,6 @@
 import moment from "moment";
 
-import { meusDados } from "src/services/perfil.service";
 import {
-  getEscolasSimplissimaComDRE,
   getEscolasSimplissimaComDREUnpaginated,
   getEscolasSimplissimaPorDiretoriaRegional,
   getEscolasTercTotal,
@@ -10,45 +8,6 @@ import {
 import { getDiretoriaregionalSimplissima } from "src/services/diretoriaRegional.service";
 
 import { usuarioEhCODAEDietaEspecial } from "./utilities";
-
-export const formFiltrosObtemDreEEscolas = async (
-  setEscolas,
-  setDiretoriasRegionais,
-  change
-) => {
-  const dadosUsuario = await meusDados();
-  if (dadosUsuario.tipo_usuario === "escola") {
-    let { uuid, nome } = dadosUsuario.vinculo_atual.instituicao;
-    const dre = dadosUsuario.vinculo_atual.instituicao.diretoria_regional;
-    setEscolas([{ uuid, nome, diretoria_regional: dre }]);
-    setDiretoriasRegionais([{ uuid: dre.uuid, nome: dre.nome }]);
-    change("escola", uuid);
-    change("dre", dre.uuid);
-  } else {
-    if (dadosUsuario.tipo_usuario === "diretoriaregional") {
-      const resposta2 = await getEscolasSimplissimaComDRE();
-      setEscolas(
-        [{ uuid: "", nome: "Todas", diretoria_regional: { uuid: "" } }].concat(
-          resposta2.results
-        )
-      );
-      const { uuid, nome } = dadosUsuario.vinculo_atual.instituicao;
-      setDiretoriasRegionais([{ uuid, nome }]);
-      change("dre", uuid);
-    } else {
-      const resposta = await getDiretoriaregionalSimplissima();
-      const resposta2 = await getEscolasSimplissimaComDRE();
-      setDiretoriasRegionais(
-        [{ uuid: "", nome: "Todas" }].concat(resposta.data.results)
-      );
-      setEscolas(
-        [{ uuid: "", nome: "Todas", diretoria_regional: { uuid: "" } }].concat(
-          resposta2.results
-        )
-      );
-    }
-  }
-};
 
 const formataUuidNomeParaMultiSelect = (results) =>
   results.map((r) => {
@@ -75,7 +34,7 @@ export const formataNomeComCodEol = (results) =>
 export const formFiltrosObtemDreEEscolasNovo = async (
   setEscolas,
   setDiretoriasRegionais,
-  dadosUsuario
+  dadosUsuario,
 ) => {
   if (dadosUsuario.tipo_usuario === "escola") {
     let { uuid, nome } = dadosUsuario.vinculo_atual.instituicao;
@@ -92,7 +51,7 @@ export const formFiltrosObtemDreEEscolasNovo = async (
       const respostaDre = await getDiretoriaregionalSimplissima();
       const respostaEscola = await getEscolasSimplissimaComDREUnpaginated();
       setDiretoriasRegionais(
-        formataUuidNomeParaMultiSelect(respostaDre.data.results)
+        formataUuidNomeParaMultiSelect(respostaDre.data.results),
       );
       setEscolas(formataUuidNomeParaMultiSelect(respostaEscola.data));
     }
@@ -103,7 +62,7 @@ export const formFiltrosObtemDreEEscolasDietas = async (
   setNomeEscolas,
   setEscolas,
   setDiretoriasRegionais,
-  dadosUsuario
+  dadosUsuario,
 ) => {
   if (dadosUsuario.tipo_usuario === "escola") {
     let { uuid, nome, codigo_eol } = dadosUsuario.vinculo_atual.instituicao;
@@ -129,7 +88,7 @@ export const formFiltrosObtemDreEEscolasDietas = async (
     } else {
       const respostaDre = await getDiretoriaregionalSimplissima();
       setDiretoriasRegionais(
-        formataUuidNomeComCodEol(respostaDre.data.results)
+        formataUuidNomeComCodEol(respostaDre.data.results),
       );
     }
   }
@@ -158,12 +117,12 @@ export const getCabecalhoPorFiltros = (filtros) => {
   } else if (filtros.data_inicial) {
     return `Veja os resultados a partir de "${moment(
       filtros.data_inicial,
-      "DD/MM/YYYY"
+      "DD/MM/YYYY",
     ).format("DD/MM/YYYY")}":`;
   } else if (filtros.data_final) {
     return `Veja os resultados até "${moment(
       filtros.data_final,
-      "DD/MM/YYYY"
+      "DD/MM/YYYY",
     ).format("DD/MM/YYYY")}":`;
   } else {
     return "Veja os resultados para a busca:";

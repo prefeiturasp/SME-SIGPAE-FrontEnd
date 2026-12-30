@@ -1,12 +1,6 @@
 import axios from "./_base";
 import { API_URL } from "../constants/config";
-import authService from "./auth";
 import { ErrorHandlerFunction } from "./service-helpers";
-
-const authToken = {
-  Authorization: `JWT ${authService.getToken()}`,
-  "Content-Type": "application/json",
-};
 
 // ESCOLA
 export const getDietaEspecialPendenteAutorizacaoEscola = async (
@@ -316,47 +310,4 @@ export const getDietaEspecialAguardandoVigenciaTerceirizada = async (
     const data = { data: response.data, status: response.status };
     return data;
   }
-};
-
-export const getPaginacaoSolicitacoesDietaEspecial = (
-  urlPaginacao,
-  uuidInstituicao,
-  offSet,
-) => {
-  const url = `${API_URL}/${urlPaginacao}/${uuidInstituicao}/?limit=10${
-    offSet > 0 ? `&offset=${offSet}` : "/"
-  }`;
-
-  const OBJ_REQUEST = {
-    headers: authToken,
-    method: "GET",
-  };
-  return fetch(url, OBJ_REQUEST)
-    .then((result) => {
-      return result.json();
-    })
-    .catch((error) => {
-      return error;
-    });
-};
-
-export const getPaginacaoSolicitacoesDietaEspecialCODAE = (
-  urlPaginacao,
-  offSet,
-) => {
-  const url = `${API_URL}/${urlPaginacao}/?limit=10${
-    offSet > 0 ? `&offset=${offSet}` : ""
-  }`;
-
-  const OBJ_REQUEST = {
-    headers: authToken,
-    method: "GET",
-  };
-  return fetch(url, OBJ_REQUEST)
-    .then((result) => {
-      return result.json();
-    })
-    .catch((error) => {
-      return error;
-    });
 };

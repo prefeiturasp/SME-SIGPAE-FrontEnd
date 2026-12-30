@@ -104,7 +104,7 @@ export const CODAEQuestionaInversaoDeDiaDeCardapio = async (uuid, payload) => {
 
 export const TerceirizadaRespondeQuestionamentoInversaoDeDiaDeCardapio = async (
   uuid,
-  payload
+  payload,
 ) => {
   const url = `${API_URL}/inversoes-dia-cardapio/${uuid}/${FLUXO.TERCEIRIZADA_RESPONDE_QUESTIONAMENTO}/`;
   const response = await axios.patch(url, payload).catch(ErrorHandlerFunction);
@@ -125,7 +125,7 @@ export const terceirizadaTomaCiencia = async (uuid) => {
 
 export const getDREPedidosDeInversoes = async (
   filtroAplicado,
-  paramsFromPrevPage
+  paramsFromPrevPage,
 ) => {
   const url = `${API_URL}/inversoes-dia-cardapio/pedidos-diretoria-regional/${filtroAplicado}/`;
   const response = await axios.get(url, { params: paramsFromPrevPage });
@@ -136,20 +136,11 @@ export const getDREPedidosDeInversoes = async (
 
 export const getCODAEPedidosDeInversoes = async (
   filtroAplicado,
-  paramsFromPrevPage
+  paramsFromPrevPage,
 ) => {
   const url = `${API_URL}/inversoes-dia-cardapio/pedidos-codae/${filtroAplicado}/`;
   const response = await axios.get(url, { params: paramsFromPrevPage });
   return response.data;
-};
-
-export const getTerceirizadaPedidosDeInversoes = async (filtroAplicado) => {
-  const url = `${API_URL}/inversoes-dia-cardapio/pedidos-terceirizadas/${filtroAplicado}/`;
-  const response = await axios.get(url).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
 };
 
 export const escolaCancelaInversaoDiaCardapio = async (uuid, justificativa) => {

@@ -6,7 +6,7 @@ import { getPath } from "./helper";
 
 export const escolaIniciarSolicitacaoDeAlteracaoDeCardapio = async (
   uuid,
-  tipoSolicitacao
+  tipoSolicitacao,
 ) => {
   const url = `${getPath(tipoSolicitacao)}/${uuid}/${FLUXO.INICIO_PEDIDO}/`;
   const response = await axios.patch(url).catch(ErrorHandlerFunction);
@@ -18,7 +18,7 @@ export const escolaIniciarSolicitacaoDeAlteracaoDeCardapio = async (
 
 export const escolaCriarSolicitacaoDeAlteracaoCardapio = async (
   payload,
-  tipoSolicitacao
+  tipoSolicitacao,
 ) => {
   const url = `${getPath(tipoSolicitacao)}/`;
   const response = await axios.post(url, payload).catch(ErrorHandlerFunction);
@@ -31,7 +31,7 @@ export const escolaCriarSolicitacaoDeAlteracaoCardapio = async (
 export const escolaAlterarSolicitacaoDeAlteracaoCardapio = async (
   uuid,
   payload,
-  tipoSolicitacao
+  tipoSolicitacao,
 ) => {
   const url = `${getPath(tipoSolicitacao)}/${uuid}/`;
   const response = await axios.patch(url, payload).catch(ErrorHandlerFunction);
@@ -43,7 +43,7 @@ export const escolaAlterarSolicitacaoDeAlteracaoCardapio = async (
 
 export const escolaExcluirSolicitacaoDeAlteracaoCardapio = async (
   uuid,
-  tipoSolicitacao
+  tipoSolicitacao,
 ) => {
   let url = `${ENDPOINT.ALTERACOES_CARDAPIO}/${uuid}/`;
   if (tipoSolicitacao === TIPO_SOLICITACAO.SOLICITACAO_CEI) {
@@ -68,7 +68,7 @@ export const getRascunhosAlteracaoTipoAlimentacao = async (tipoSolicitacao) => {
 export const escolaCancelarSolicitacaoDeAlteracaoDeCardapio = async (
   uuid,
   payload,
-  tipoSolicitacao
+  tipoSolicitacao,
 ) => {
   const url = `${getPath(tipoSolicitacao)}/${uuid}/${FLUXO.ESCOLA_CANCELA}/`;
   const response = await axios.patch(url, payload).catch(ErrorHandlerFunction);
@@ -91,7 +91,7 @@ export const getAlteracaoCEMEI = async (uuid) => {
 
 export const escolaCancelarSolicitacaoDeAlteracaoDeCardapioCEMEI = async (
   uuid,
-  payload
+  payload,
 ) => {
   const url = `alteracoes-cardapio-cemei/${uuid}/escola-cancela-pedido-48h-antes/`;
   const response = await axios.patch(url, payload).catch(ErrorHandlerFunction);
@@ -104,7 +104,7 @@ export const escolaCancelarSolicitacaoDeAlteracaoDeCardapioCEMEI = async (
 // FIXME: Revisar nome do método
 export const getAlunosPorFaixaEtariaNumaData = async (
   periodoUUID,
-  dataReferencia
+  dataReferencia,
 ) => {
   const url = `/${ENDPOINT.PERIODOS_ESCOLARES}/${periodoUUID}/alunos-por-faixa-etaria/${dataReferencia}/`;
   const response = await axios.get(url).catch(ErrorHandlerFunction);
@@ -116,15 +116,6 @@ export const getAlunosPorFaixaEtariaNumaData = async (
 
 export const getSomatorioFaixas = async (escola_id, dataReferencia) => {
   const url = `/escola-quantidade-alunos-por-periodo-e-faixa-etaria/${escola_id}/somatorio-faixas-etarias/${dataReferencia}/`;
-  const response = await axios.get(url).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
-};
-
-export const getEscolaPeriodoEscolares = async () => {
-  const url = `/${ENDPOINT.QUANTIDADE_ALUNOS_POR_PERIODO}/`;
   const response = await axios.get(url).catch(ErrorHandlerFunction);
   if (response) {
     const data = { data: response.data, status: response.status };

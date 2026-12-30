@@ -17,6 +17,3 @@ export default function reducer(state = {}, action) {
       return state;
   }
 }
-
-export const loadTipoAlimentacao = (data) => (dispatch) =>
-  dispatch({ type: LOAD_TIPO_ALIMENTACAO, data });

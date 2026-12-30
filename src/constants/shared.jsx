@@ -194,18 +194,6 @@ export const statusEnum = {
   TERMINADA_AUTOMATICAMENTE_SISTEMA: "TERMINADA_AUTOMATICAMENTE_SISTEMA",
 };
 
-export const escolaPodeCancelar = (status) => {
-  return (
-    status === statusEnum.TERCEIRIZADA_TOMOU_CIENCIA ||
-    status === statusEnum.CODAE_AUTORIZADO ||
-    status === statusEnum.CODAE_A_AUTORIZAR ||
-    status === statusEnum.DRE_VALIDADO ||
-    status === statusEnum.DRE_A_VALIDAR ||
-    status === statusEnum.CODAE_QUESTIONADO ||
-    status === statusEnum.TERCEIRIZADA_RESPONDEU_QUESTIONAMENTO
-  );
-};
-
 export const TIPO_SOLICITACAO = {
   SOLICITACAO_NORMAL: "solicitacao-normal",
   SOLICITACAO_CONTINUA: "solicitacao-continua",

@@ -160,26 +160,6 @@ export const montaVinculosDeHorariosInicial = (
   return vinculosDeHorarios;
 };
 
-export const verificaSeCampoEhValido = (
-  vinculosDeHorarios,
-  periodoEscolar,
-  comboAlimentacaoAtual,
-) => {
-  const hora_inicial = moment(
-    vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-      comboAlimentacaoAtual
-    ].hora_inicial,
-    "HH:mm",
-  );
-  const hora_final = moment(
-    vinculosDeHorarios[periodoEscolar].horarios_alimentacao[
-      comboAlimentacaoAtual
-    ].hora_final,
-    "h:mm",
-  );
-  return hora_inicial <= hora_final;
-};
-
 export const todosOsCamposValidos = (
   vinculosDeHorarios,
   periodoEscolar,
@@ -209,20 +189,6 @@ export const todosOsCamposValidos = (
       hora_inicial < hora_final
     );
   }
-};
-
-export const ultimoHorarioDisponivel = (
-  vinculosDeHorarios,
-  periodoEscolar,
-  comboAlimentacaoAtual,
-) => {
-  const quantidadeDeCombos =
-    vinculosDeHorarios[periodoEscolar].horarios_alimentacao.length;
-  return quantidadeDeCombos === comboAlimentacaoAtual + 1;
-};
-
-export const ultimoPeriodoDaEscola = (vinculosDeHorarios, periodoEscolar) => {
-  return vinculosDeHorarios.length === periodoEscolar + 1;
 };
 
 export const montarVinculosDeHorariosPorPeriodo = (

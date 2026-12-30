@@ -32,9 +32,6 @@ export const CODAEQuestionaNutrisupervisor = async (uuid, params) =>
     params,
   );
 
-export const CODAERespondeReclamante = async (uuid, params) =>
-  await axios.patch(`/reclamacoes-produtos/${uuid}/codae-responde/`, params);
-
 export const CODAEPedeAnaliseSensorialProdutoReclamacao = async (
   uuid,
   justificativa,

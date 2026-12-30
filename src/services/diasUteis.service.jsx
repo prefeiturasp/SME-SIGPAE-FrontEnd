@@ -19,12 +19,3 @@ export const getFeriadosAno = async () => {
     return data;
   }
 };
-
-export const getFeriadosAnoAtualEProximo = async () => {
-  const url = `${API_URL}/feriados-ano/ano-atual-e-proximo/`;
-  const response = await axios.get(url).catch(ErrorHandlerFunction);
-  if (response) {
-    const data = { data: response.data, status: response.status };
-    return data;
-  }
-};

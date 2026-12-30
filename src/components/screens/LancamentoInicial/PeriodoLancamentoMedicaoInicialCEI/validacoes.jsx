@@ -205,28 +205,6 @@ export const repeticaoSobremesaDoceComValorESemObservacao = (
   );
 };
 
-export const botaoAddObrigatorioDiaNaoLetivoComInclusaoAutorizada = (
-  values,
-  dia,
-  categoria,
-  dadosValoresInclusoesAutorizadasState,
-  validacaoDiaLetivo,
-) => {
-  if (
-    Object.keys(dadosValoresInclusoesAutorizadasState).some((key) =>
-      String(key).includes(`__dia_${dia}__categoria_${categoria.id}`),
-    )
-  ) {
-    if (
-      Number(values[`frequencia__dia_${dia}__categoria_${categoria.id}`]) ===
-        0 ||
-      !validacaoDiaLetivo(dia)
-    ) {
-      return true;
-    }
-  }
-};
-
 const campoComInclusaoSemObservacaoCEI = (
   column,
   categoria,
@@ -362,22 +340,6 @@ export const botaoAdicionarObrigatorioTabelaAlimentacao = (
     categoria,
     inclusoesAutorizadas,
     value,
-  );
-};
-
-export const botaoAdicionarObrigatorio = (
-  values,
-  dia,
-  categoria,
-  diasSobremesaDoce,
-  location,
-) => {
-  return repeticaoSobremesaDoceComValorESemObservacao(
-    values,
-    dia,
-    categoria,
-    diasSobremesaDoce,
-    location,
   );
 };
 
